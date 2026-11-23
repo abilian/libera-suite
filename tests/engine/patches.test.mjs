@@ -159,3 +159,16 @@ test("sdkjs 0030: a 3D shape's contour and extrusion colours go to JSON and back
   assert.deepEqual(rgb(back.contourClr), [255, 0, 0]);
   assert.deepEqual(rgb(back.extrusionClr), [0, 0, 255]);
 });
+
+test("sdkjs 0032: a Symbol font without symbol codes is read by Unicode", () => {
+  const { AscFonts } = load("word");
+  const fonts = AscFonts.g_fontApplication;
+  const replaced = (charset) => {
+    const font = { Name: "Symbol" };
+    return fonts.CheckReplaceGlyphsMap("Symbol", font, { m_ulCodePageRange1: charset });
+  };
+  // Symbol.ttf on a Mac, whose charset is Latin 1; then Microsoft's.
+  assert.equal(fonts.GetReplaceGlyph(0xf0b7, replaced(1)), 0x2022);
+  assert.equal(fonts.GetReplaceGlyph(0xf061, replaced(1)), 0x3b1);
+  assert.equal(replaced(0x80000000), null);
+});

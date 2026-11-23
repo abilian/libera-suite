@@ -1,0 +1,86 @@
+From 060254fe25eb5fd2bf0deb5d6a7b1ae84cf424eb Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 00:04:50 +0100
+Subject: [PATCH] fix(libfont): a Symbol font without symbol codes is read by
+ Unicode
+
+A document names Symbol's characters 0xF0xx, which Symbol.ttf on every
+Mac does not have: it is a Unicode font. Its name alone made it taken for
+the real one, so each character came from any font with that code: the
+round bullet was Wingdings' clock, alpha a zodiac sign. A font without
+the symbol charset is now mapped as a substitute is.
+---
+ common/libfont/map.js                    | 13 +++++++------
+ tests/common/libfont/fontSubstitution.js |  4 ++++
+ 2 files changed, 11 insertions(+), 6 deletions(-)
+
+diff --git a/common/libfont/map.js b/common/libfont/map.js
+index 289b36f..637db39 100644
+--- a/common/libfont/map.js
++++ b/common/libfont/map.js
+@@ -2907,7 +2907,7 @@
+ 			if (undefined !== objDst)
+ 			{
+ 				objDst.Name = _font.m_wsFontName;
+-				objDst.Replace = this.CheckReplaceGlyphsMap(name, objDst);
++				objDst.Replace = this.CheckReplaceGlyphsMap(name, objDst, _font);
+ 			}
+ 
+ 			// используем стиль, пришедший извне, а не стиль _font
+@@ -2916,7 +2916,7 @@
+ 		};
+ 		this.LoadFont = this.LoadFontWithoutEmbed;
+ 
+-		this.CheckReplaceGlyphsMap = function(name, objDst)
++		this.CheckReplaceGlyphsMap = function(name, objDst, font)
+ 		{
+ 			var _replaceInfoArray = this.g_fontDictionary.ChangeGlyphsMap[name];
+ 			if (!_replaceInfoArray)
+@@ -2926,8 +2926,9 @@
+ 			{
+ 				if (_replaceInfoArray[i].Name === objDst.Name || _replaceInfoArray[i].Name === "-")
+ 					return _replaceInfoArray[i];
+-				// "*": any substitute, but never the requested (installed) symbol font itself
+-				if (_replaceInfoArray[i].Name === "*" && objDst.Name !== name)
++				// "*": any substitute, but never the requested (installed) symbol font itself; unless it has no
++				// symbol charset (bit 31): Symbol.ttf on a Mac has Unicode codes only, not the 0xF0xx a document names
++				if (_replaceInfoArray[i].Name === "*" && (objDst.Name !== name || (font && 0 === (font.m_ulCodePageRange1 >>> 31))))
+ 					return _replaceInfoArray[i];
+ 			}
+ 
+@@ -3103,7 +3104,7 @@
+ 			if (undefined !== objDst)
+ 			{
+ 				objDst.Name = _font.m_wsFontName;
+-				objDst.Replace = this.CheckReplaceGlyphsMap(name, objDst);
++				objDst.Replace = this.CheckReplaceGlyphsMap(name, objDst, _font);
+ 			}
+ 
+ 			return AscFonts.g_font_infos[font_name_index];
+@@ -3117,7 +3118,7 @@
+ 			if (undefined !== objDst)
+ 			{
+ 				objDst.Name = _font.m_wsFontName;
+-				objDst.Replace = this.CheckReplaceGlyphsMap(name, objDst);
++				objDst.Replace = this.CheckReplaceGlyphsMap(name, objDst, _font);
+ 			}
+ 
+ 			return _font.m_wsFontName;
+diff --git a/tests/common/libfont/fontSubstitution.js b/tests/common/libfont/fontSubstitution.js
+index 6530f2f..9a2f9e5 100644
+--- a/tests/common/libfont/fontSubstitution.js
++++ b/tests/common/libfont/fontSubstitution.js
+@@ -160,6 +160,10 @@ $(function ()
+ 	{
+ 		assert.strictEqual(replace("Wingdings", "Wingdings", 0xF04A), 0xF04A);
+ 		assert.strictEqual(replace("Symbol", "Symbol", 0xF061), 0xF061);
++		const oMac = {Name : "Symbol"};
++		oMac.Replace = oApp.CheckReplaceGlyphsMap("Symbol", oMac, {m_ulCodePageRange1 : 1});
++		assert.strictEqual(oApp.GetReplaceGlyph(0xF0B7, oMac.Replace), 0x2022, "a Symbol with Unicode codes only");
++		assert.strictEqual(oApp.CheckReplaceGlyphsMap("Symbol", {Name : "Symbol"}, {m_ulCodePageRange1 : 0x80000000}), null);
+ 	});
+ 
+ 	QUnit.test("Symbol codes become Unicode", function (assert)
+-- 
+2.55.0
+
