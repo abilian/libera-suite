@@ -8,6 +8,7 @@ installed. Against a real git repository, with the uv commands stood in for.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import zipfile
 from pathlib import Path
@@ -34,6 +35,7 @@ TREE = {
         '[build-system]\nrequires = ["libera-core==9.9.9"]\n'
     ),
     "uv.lock": "lock\n",
+    ".gitignore": "/build/out/\n",
     "CHANGES.md": "# Changelog\n\n## [Unreleased]\n\n- a fix\n\n## [9.9.9] - 2026-01-01\n",
 }
 
@@ -49,7 +51,15 @@ def git(root: Path, *args: str) -> str:
 
 @pytest.fixture
 def tree(tmp_path, monkeypatch) -> Path:
-    """A checkout at 9.9.9, committed; uv's builds stood in for."""
+    """A checkout at 9.9.9, committed; uv's builds stood in for.
+
+    Git reads no global configuration: a global excludes file that ignores
+    build/ hid the run directory here, and CI has none.
+    """
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "t")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "t@t")
     root = tmp_path / "repo"
     for path, text in TREE.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
