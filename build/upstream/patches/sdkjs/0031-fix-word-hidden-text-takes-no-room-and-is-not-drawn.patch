@@ -1,0 +1,386 @@
+From 94b79ac6e2ebdb30a8092cea6204bce1d476a44f Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Mon, 23 Nov 2026 23:42:31 +0100
+Subject: [PATCH] fix(word): hidden text takes no room and is not drawn
+
+The engine read and wrote w:vanish and laid the text out all the same, so
+what a document hides was shown and printed. A hidden run's elements are
+now left out of the layout, the drawing, the selection and the caret's
+path, as a field's hidden part already was, and shown with the formatting
+marks. A paragraph hidden whole, mark included, keeps its empty line. The
+need as in ElixirOffice (leag1234/sdkjs e76a20814); written anew, since
+that one left a hidden run's tabs, breaks and field characters aside.
+---
+ word/Editor/Document.js                       | 21 +++++++++
+ word/Editor/Paragraph/complex-field-stack.js  |  5 +-
+ word/Editor/Paragraph/draw-selection.js       |  5 +-
+ .../Paragraph/draw/content-draw-state.js      |  2 +-
+ .../Paragraph/draw/highlight-draw-state.js    |  2 +-
+ word/Editor/Paragraph/draw/line-draw-state.js |  2 +-
+ word/Editor/Paragraph/position-calculator.js  |  7 ++-
+ .../Paragraph/search-position-by-coords.js    |  2 +-
+ word/Editor/Run.js                            | 47 ++++++++++++-------
+ word/api.js                                   |  6 +++
+ 10 files changed, 74 insertions(+), 25 deletions(-)
+
+diff --git a/word/Editor/Document.js b/word/Editor/Document.js
+index 93d2ab9..8f40acc 100644
+--- a/word/Editor/Document.js
++++ b/word/Editor/Document.js
+@@ -14756,6 +14756,27 @@ CDocument.prototype.SetUseTextShd = function(isUse)
+ {
+ 	this.UseTextShd = isUse;
+ };
++/**
++ * Hidden text appears and disappears with the formatting marks, and the document is laid out again
++ */
++CDocument.prototype.RecalculateHiddenText = function()
++{
++	let paragraphs = this.GetAllParagraphs({All : true});
++	for (let index = 0, count = paragraphs.length; index < count; ++index)
++	{
++		let found = false;
++		paragraphs[index].CheckRunContent(function(run)
++		{
++			found = !!run.Get_CompiledPr(false).Vanish;
++			return found;
++		});
++		if (found)
++		{
++			this.RecalculateFromStart(true);
++			return;
++		}
++	}
++};
+ CDocument.prototype.RecalculateFromStart = function(bUpdateStates)
+ {
+ 	var RecalculateData = {
+diff --git a/word/Editor/Paragraph/complex-field-stack.js b/word/Editor/Paragraph/complex-field-stack.js
+index 09db9b3..64b9743 100644
+--- a/word/Editor/Paragraph/complex-field-stack.js
++++ b/word/Editor/Paragraph/complex-field-stack.js
+@@ -79,11 +79,12 @@
+ 	};
+ 	/**
+ 	 * @param element {AscWord.CRunElementBase}
++	 * @param run {AscWord.CRun}
+ 	 * @returns {boolean}
+ 	 */
+-	ParagraphComplexFieldStack.prototype.checkRunElement = function(element)
++	ParagraphComplexFieldStack.prototype.checkRunElement = function(element, run)
+ 	{
+-		if ((this.isHiddenFieldContent() || this.isHiddenComplexFieldPart())
++		if ((this.isHiddenFieldContent() || this.isHiddenComplexFieldPart() || run.isHiddenText())
+ 			&& para_End !== element.Type
+ 			&& para_FieldChar !== element.Type)
+ 			return false;
+diff --git a/word/Editor/Paragraph/draw-selection.js b/word/Editor/Paragraph/draw-selection.js
+index b76be43..8e3a177 100644
+--- a/word/Editor/Paragraph/draw-selection.js
++++ b/word/Editor/Paragraph/draw-selection.js
+@@ -113,10 +113,11 @@
+ 	/**
+ 	 * @param element {AscWord.CRunElementBase}
+ 	 * @param isSelected {boolean}
++	 * @param run {AscWord.CRun}
+ 	 */
+-	ParagraphDrawSelectionState.prototype.handleRunElement = function(element, isSelected)
++	ParagraphDrawSelectionState.prototype.handleRunElement = function(element, isSelected, run)
+ 	{
+-		if (!this.complexFields.checkRunElement(element))
++		if (!this.complexFields.checkRunElement(element, run))
+ 			return;
+ 		
+ 		if (para_Drawing === element.Type && !element.IsInline())
+diff --git a/word/Editor/Paragraph/draw/content-draw-state.js b/word/Editor/Paragraph/draw/content-draw-state.js
+index 3cc25e5..ceafa6b 100644
+--- a/word/Editor/Paragraph/draw/content-draw-state.js
++++ b/word/Editor/Paragraph/draw/content-draw-state.js
+@@ -132,7 +132,7 @@
+ 	 */
+ 	ParagraphContentDrawState.prototype.handleRunElement = function(element, run)
+ 	{
+-		if (!this.complexFields.checkRunElement(element))
++		if (!this.complexFields.checkRunElement(element, run))
+ 			return;
+ 		
+ 		this.bidiFlow.add([element, run], element.getBidiType());
+diff --git a/word/Editor/Paragraph/draw/highlight-draw-state.js b/word/Editor/Paragraph/draw/highlight-draw-state.js
+index 047e56f..4168356 100644
+--- a/word/Editor/Paragraph/draw/highlight-draw-state.js
++++ b/word/Editor/Paragraph/draw/highlight-draw-state.js
+@@ -260,7 +260,7 @@
+ 	};
+ 	ParagraphHighlightDrawState.prototype.handleRunElement = function(element, run, collaborationColor)
+ 	{
+-		if (!this.complexFields.checkRunElement(element))
++		if (!this.complexFields.checkRunElement(element, run))
+ 			return;
+ 		
+ 		if (para_Drawing === element.Type && !element.IsInline())
+diff --git a/word/Editor/Paragraph/draw/line-draw-state.js b/word/Editor/Paragraph/draw/line-draw-state.js
+index 8c015a2..2ebfcd7 100644
+--- a/word/Editor/Paragraph/draw/line-draw-state.js
++++ b/word/Editor/Paragraph/draw/line-draw-state.js
+@@ -263,7 +263,7 @@
+ 	 */
+ 	ParagraphLineDrawState.prototype.handleRunElement = function(element, run, inRunPos, misspell)
+ 	{
+-		if (!this.complexFields.checkRunElement(element))
++		if (!this.complexFields.checkRunElement(element, run))
+ 			return;
+ 		
+ 		if (para_Drawing === element.Type && !element.IsInline())
+diff --git a/word/Editor/Paragraph/position-calculator.js b/word/Editor/Paragraph/position-calculator.js
+index c67db4e..13677de 100644
+--- a/word/Editor/Paragraph/position-calculator.js
++++ b/word/Editor/Paragraph/position-calculator.js
+@@ -127,8 +127,13 @@
+ 	};
+ 	ParagraphPositionCalculator.prototype.handleRunElement = function(element, run, isCurrent, isNearFootnoteRef, inRunPos)
+ 	{
+-		if (!this.complexFields.checkRunElement(element))
++		if (!this.complexFields.checkRunElement(element, run))
++		{
++			// the cursor is drawn at the next element that is shown
++			if (isCurrent && run.isHiddenText())
++				this.setNextCurrent(run);
+ 			return;
++		}
+ 		
+ 		if (para_Drawing === element.Type && !element.IsInline())
+ 		{
+diff --git a/word/Editor/Paragraph/search-position-by-coords.js b/word/Editor/Paragraph/search-position-by-coords.js
+index c3012cd..50c970e 100644
+--- a/word/Editor/Paragraph/search-position-by-coords.js
++++ b/word/Editor/Paragraph/search-position-by-coords.js
+@@ -291,7 +291,7 @@
+ 	};
+ 	ParagraphSearchPositionXY.prototype.handleRunElement = function(element, run, inRunPos)
+ 	{
+-		if (!this.complexFields.checkRunElement(element))
++		if (!this.complexFields.checkRunElement(element, run))
+ 			return;
+ 		
+ 		if (this.emptyRun)
+diff --git a/word/Editor/Run.js b/word/Editor/Run.js
+index 89fc633..f35e9db 100644
+--- a/word/Editor/Run.js
++++ b/word/Editor/Run.js
+@@ -3723,6 +3723,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
+ 
+ 	// TODO: Сделать возможность показывать инструкцию
+     var isHiddenCFPart = PRS.ComplexFields.isHiddenComplexFieldPart();
++    let isHiddenText   = this.isHiddenText();
+ 
+     PRS.CheckUpdateLBP(Pos, Depth);
+ 
+@@ -3779,7 +3780,7 @@ ParaRun.prototype.Recalculate_Range = function(PRS, ParaPr, Depth)
+ 				}
+ 			}
+ 
+-			if (isHiddenCFPart && para_End !== ItemType && para_FieldChar !== ItemType)
++			if ((isHiddenCFPart || isHiddenText) && para_End !== ItemType && para_FieldChar !== ItemType)
+ 				continue;
+ 
+ 			// Проверяем, не нужно ли добавить нумерацию к данному элементу
+@@ -5064,6 +5065,7 @@ ParaRun.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cur
+ 
+ 	var UpdateLineMetricsText = false;
+ 	var LineRule              = ParaPr.Spacing.LineRule;
++	let isHiddenText          = this.isHiddenText();
+ 	
+ 	let textPr = this.Get_CompiledPr(false);
+ 	if (this.IsUseAscFont(textPr))
+@@ -5079,6 +5081,9 @@ ParaRun.prototype.Recalculate_LineMetrics = function(PRS, ParaPr, _CurLine, _Cur
+ 	for (var CurPos = StartPos; CurPos < EndPos; CurPos++)
+ 	{
+ 		var Item = this.private_CheckInstrText(this.Content[CurPos]);
++		if (isHiddenText && para_End !== Item.Type)
++			continue;
++
+ 		if (Item === Para.Numbering.Item)
+ 		{
+ 			PRS.LineAscent = Para.Numbering.LineAscent;
+@@ -5244,6 +5249,7 @@ ParaRun.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange)
+ 
+ 	// TODO: Сделать возможность показывать инструкцию
+ 	var isHiddenCFPart = PRSC.ComplexFields.isHiddenComplexFieldPart();
++	let isHiddenText   = this.isHiddenText();
+     for ( var Pos = StartPos; Pos < EndPos; Pos++ )
+     {
+ 		var Item = this.private_CheckInstrText(this.Content[Pos]);
+@@ -5252,10 +5258,10 @@ ParaRun.prototype.Recalculate_Range_Width = function(PRSC, _CurLine, _CurRange)
+ 		if (PRSC.ComplexFields.isHiddenFieldContent() && para_End !== ItemType && para_FieldChar !== ItemType)
+ 			continue;
+ 
+-		if (isHiddenCFPart && para_End !== ItemType && para_FieldChar !== ItemType && para_InstrText !== ItemType)
++		if ((isHiddenCFPart || isHiddenText) && para_End !== ItemType && para_FieldChar !== ItemType && para_InstrText !== ItemType)
+ 			continue;
+ 		
+-		if (!isHiddenCFPart && para_InstrText === ItemType)
++		if (!isHiddenCFPart && !isHiddenText && para_InstrText === ItemType)
+ 			ItemType = para_Text;
+ 
+ 		switch( ItemType )
+@@ -5453,6 +5459,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
+ 
+ 	// TODO: Сделать возможность показывать инструкцию
+ 	var isHiddenCFPart = PRSA.ComplexFields.isHiddenComplexFieldPart();
++	let isHiddenText   = this.isHiddenText();
+     for ( var Pos = StartPos; Pos < EndPos; Pos++ )
+     {
+ 		var Item = this.private_CheckInstrText(this.Content[Pos]);
+@@ -5465,7 +5472,7 @@ ParaRun.prototype.Recalculate_Range_Spaces = function(PRSA, _CurLine, _CurRange,
+ 			continue;
+ 		}
+ 
+-		if (isHiddenCFPart && para_End !== ItemType && para_FieldChar !== ItemType)
++		if ((isHiddenCFPart || isHiddenText) && para_End !== ItemType && para_FieldChar !== ItemType)
+ 		{
+ 			Item.WidthVisible = 0;
+ 			continue;
+@@ -6910,7 +6917,7 @@ ParaRun.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseConten
+ 
+ 	var isHiddenPart = SearchPos.isHiddenComplexFieldPart();
+ 	var isFieldValue = SearchPos.isComplexFieldValue();
+-	var isHiddenCF   = SearchPos.isHiddenComplexField();
++	var isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 
+ 	while (true)
+ 	{
+@@ -6923,7 +6930,7 @@ ParaRun.prototype.Get_LeftPos = function(SearchPos, ContentPos, Depth, UseConten
+ 			SearchPos.ProcessComplexFieldChar(-1, Item);
+ 			isHiddenPart = SearchPos.isComplexFieldCode();
+ 			isFieldValue = SearchPos.isComplexFieldValue();
+-			isHiddenCF   = SearchPos.isHiddenComplexField();
++			isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 		}
+ 
+ 		if (CurPos >= 0 && (isHiddenPart || isHiddenCF))
+@@ -6946,7 +6953,7 @@ ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseConte
+ 	
+ 	var isHiddenPart = SearchPos.isHiddenComplexFieldPart();
+ 	var isFieldValue = SearchPos.isComplexFieldValue();
+-	var isHiddenCF   = SearchPos.isHiddenComplexField();
++	var isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 
+ 	var Count = this.Content.length;
+ 	while (true)
+@@ -6969,7 +6976,7 @@ ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseConte
+ 				SearchPos.ProcessComplexFieldChar(1, PrevItem);
+ 				isHiddenPart = SearchPos.isHiddenComplexFieldPart();
+ 				isFieldValue = SearchPos.isComplexFieldValue();
+-				isHiddenCF   = SearchPos.isHiddenComplexField();
++				isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 			}
+ 
+ 			if (isHiddenPart || isHiddenCF)
+@@ -6993,7 +7000,7 @@ ParaRun.prototype.Get_RightPos = function(SearchPos, ContentPos, Depth, UseConte
+ 			SearchPos.ProcessComplexFieldChar(1, Item);
+ 			isHiddenPart = SearchPos.isHiddenComplexFieldPart();
+ 			isFieldValue = SearchPos.isComplexFieldValue();
+-			isHiddenCF   = SearchPos.isHiddenComplexField();
++			isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 		}
+ 
+ 		if (isHiddenPart || isHiddenCF)
+@@ -7024,7 +7031,7 @@ ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseC
+ 
+ 	var isHiddenPart  = SearchPos.isHiddenComplexFieldPart();
+ 	var isFieldValue = SearchPos.isComplexFieldValue();
+-	var isHiddenCF   = SearchPos.isHiddenComplexField();
++	var isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 
+     // На первом этапе ищем позицию первого непробельного элемента
+     if ( 0 === SearchPos.Stage )
+@@ -7041,7 +7048,7 @@ ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseC
+ 				SearchPos.ProcessComplexFieldChar(-1, Item);
+ 				isHiddenPart  = SearchPos.isHiddenComplexFieldPart();
+ 				isFieldValue = SearchPos.isComplexFieldValue();
+-				isHiddenCF   = SearchPos.isHiddenComplexField();
++				isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 			}
+ 
+             if ( para_Space === Type || para_Tab === Type || ( para_Text === Type && true === Item.IsNBSP() ) || ( para_Drawing === Type && true !== Item.Is_Inline() ) )
+@@ -7097,7 +7104,7 @@ ParaRun.prototype.Get_WordStartPos = function(SearchPos, ContentPos, Depth, UseC
+ 			SearchPos.ProcessComplexFieldChar(-1, Item);
+ 			isHiddenPart  = SearchPos.isHiddenComplexFieldPart();
+ 			isFieldValue = SearchPos.isComplexFieldValue();
+-			isHiddenCF   = SearchPos.isHiddenComplexField();
++			isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 		}
+ 
+ 		if (isHiddenPart || isHiddenCF)
+@@ -7128,7 +7135,7 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
+ 	
+ 	var isHiddenPart = SearchPos.isHiddenComplexFieldPart();
+ 	var isFieldValue = SearchPos.isComplexFieldValue();
+-	var isHiddenCF   = SearchPos.isHiddenComplexField();
++	var isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 
+     if ( 0 === SearchPos.Stage )
+     {
+@@ -7144,7 +7151,7 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
+ 				SearchPos.ProcessComplexFieldChar(1, Item);
+ 				isHiddenPart = SearchPos.isHiddenComplexFieldPart();
+ 				isFieldValue = SearchPos.isComplexFieldValue();
+-				isHiddenCF   = SearchPos.isHiddenComplexField();
++				isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 			}
+ 
+             if ( (para_Text === Type || para_Math_Text === Type) && true != Item.IsNBSP() && ( true === SearchPos.First || ( SearchPos.Punctuation === Item.IsPunctuation() ) ) )
+@@ -7242,7 +7249,7 @@ ParaRun.prototype.Get_WordEndPos = function(SearchPos, ContentPos, Depth, UseCon
+ 				SearchPos.ProcessComplexFieldChar(1, Item);
+ 				isHiddenPart = SearchPos.isHiddenComplexFieldPart();
+ 				isFieldValue = SearchPos.isComplexFieldValue();
+-				isHiddenCF   = SearchPos.isHiddenComplexField();
++				isHiddenCF   = SearchPos.isHiddenComplexField() || this.isHiddenText();
+ 			}
+ 
+ 			if (isHiddenPart || isHiddenCF)
+@@ -7586,7 +7593,7 @@ ParaRun.prototype.drawSelectionInRange = function(line, range, drawSelectionStat
+ 	for (let pos = rangeStart; pos < rangeEnd; ++pos)
+ 	{
+ 		let item = this.private_CheckInstrText(this.Content[pos]);
+-		drawSelectionState.handleRunElement(item, selectionStart <= pos && pos < selectionEnd);
++		drawSelectionState.handleRunElement(item, selectionStart <= pos && pos < selectionEnd, this);
+ 	}
+ };
+ 
+@@ -7795,6 +7802,14 @@ ParaRun.prototype.Get_CompiledPr = function(bCopy)
+  * Return a reference to the compiled textPr object
+  * @returns {AscWord.CTextPr}
+  */
++/**
++ * Hidden text (w:vanish) takes no room and is not drawn, unless the formatting marks are shown
++ * @returns {boolean}
++ */
++ParaRun.prototype.isHiddenText = function()
++{
++	return !!(this.Get_CompiledPr(false).Vanish && !(Asc.editor && Asc.editor.ShowParaMarks));
++};
+ ParaRun.prototype.getCompiledPr = function()
+ {
+ 	return this.Get_CompiledPr(false);
+diff --git a/word/api.js b/word/api.js
+index c1e11e7..8590336 100644
+--- a/word/api.js
++++ b/word/api.js
+@@ -4716,7 +4716,13 @@ background-repeat: no-repeat;\
+ 		if (this.isRestrictionForms() || this.isRestrictionComments())
+ 			isShow = false;
+ 
++		let isChanged      = isShow !== this.ShowParaMarks;
+ 		this.ShowParaMarks = isShow;
++
++		let logicDocument = this.WordControl.m_oLogicDocument;
++		if (isChanged && logicDocument && logicDocument.RecalculateHiddenText)
++			logicDocument.RecalculateHiddenText();
++
+ 		this.WordControl.OnRePaintAttack();
+ 
+ 		if (true === this.isMarkerFormat)
+-- 
+2.55.0
+

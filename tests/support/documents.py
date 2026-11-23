@@ -43,6 +43,22 @@ SET_FIELD = (
     "<w:r><w:t>after</w:t></w:r></w:p>"
 )
 
+# Hidden text (`w:vanish`, sdkjs 0031): a word, a run with a tab and a line
+# break, a page break, a field's result, and an index entry, whose field is
+# hidden as Word hides it. The last word is not hidden.
+_HIDDEN = "<w:rPr><w:vanish/></w:rPr>"
+HIDDEN_TEXT = (
+    '<w:p><w:r><w:t xml:space="preserve">Shown </w:t></w:r>'
+    f"<w:r>{_HIDDEN}<w:t>zqxword</w:t></w:r><w:r><w:t>end</w:t></w:r></w:p>"
+    f"<w:p><w:r><w:t>AB</w:t></w:r><w:r>{_HIDDEN}<w:tab/><w:t>zqxtab</w:t><w:br/>"
+    "<w:t>zqxline</w:t></w:r><w:r><w:t>CD</w:t></w:r></w:p>"
+    f'<w:p><w:r>{_HIDDEN}<w:br w:type="page"/></w:r><w:r><w:t>Same</w:t></w:r></w:p>'
+    f'<w:p><w:r>{_HIDDEN}<w:fldChar w:fldCharType="begin"/></w:r>'
+    f'<w:r>{_HIDDEN}<w:instrText xml:space="preserve"> XE "zqxentry" </w:instrText>'
+    f'</w:r><w:r>{_HIDDEN}<w:fldChar w:fldCharType="end"/></w:r>'
+    '<w:r><w:rPr><w:vanish w:val="0"/></w:rPr><w:t>Last</w:t></w:r></w:p>'
+)
+
 # A built-in style and a custom one based on it, each with its id, and a
 # paragraph in each (sdkjs 0022).
 STYLES = (

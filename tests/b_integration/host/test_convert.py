@@ -19,7 +19,7 @@ import pytest
 from support import ScriptedShell, repo_root
 from support.blank import with_body
 from support.charts import linked_as_chart_docx, sunburst_docx
-from support.documents import PTABS, SET_FIELD
+from support.documents import HIDDEN_TEXT, PTABS, SET_FIELD
 from support.make_sample_docx import solid_png
 from support.pictures import (
     RELATIONSHIPS,
@@ -1302,6 +1302,17 @@ def test_a_set_fields_result_is_not_drawn(tmp_path):
     text = _read_text(pdf).decode()
     assert "Before" in text, text
     assert "2001" not in text, text
+
+
+def test_hidden_text_is_not_printed_and_takes_no_room(tmp_path):
+    """Word leaves hidden text out of a page; the engine kept the mark and laid
+    the text out, so a worksheet's hidden answers were printed (sdkjs 0031)."""
+    words = open_in(apps.WORDS, with_body(tmp_path, HIDDEN_TEXT), tmp_path / "session")
+    pdf = tmp_path / "hidden.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    assert _read_text(pdf).decode().split() == ["Shown", "end", "ABCD", "Same", "Last"]
 
 
 EMU_PER_TWIP = 635

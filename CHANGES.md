@@ -12,6 +12,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 
 ### Fixed
 
+- **Hidden text is hidden.** Text a Word document marks as hidden was shown and printed, a worksheet's answers for example. It now takes no room and is not printed, and the formatting marks show it. A paragraph hidden whole keeps its empty line.
 - **On macOS, the question about unsaved changes is shown in front** when a document is opened from a terminal. It stayed behind every window, and the launch looked hung, deaf to Ctrl-C.
 
 ## [0.7.4] - 2026-11-23
