@@ -1,0 +1,42 @@
+From fded49a969ce000f29d6b0a94662ec640f110cf2 Mon Sep 17 00:00:00 2001
+From: Libera build <build@libera.invalid>
+Date: Mon, 23 Nov 2026 15:52:09 +0100
+Subject: [PATCH] config: fill a form in and save it, from the wrapper page
+
+The desktop host asks for a form to be filled in with mode=fillforms. The
+editor fills one in, and saves it, when edit is refused and fillForms is
+given; asked as the view mode, it fills in and never saves.
+---
+ apps/api/documents/index.html.desktop | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/apps/api/documents/index.html.desktop b/apps/api/documents/index.html.desktop
+index e0e2d931..96af3d3e 100644
+--- a/apps/api/documents/index.html.desktop
++++ b/apps/api/documents/index.html.desktop
+@@ -92,6 +92,13 @@
+                     }
+                 };
+ 
++                // A form filled in, and saved: the editor fills one in with
++                // edit refused and fillForms given. Asked for as the view
++                // mode instead, it fills in and never saves (Main.js decides
++                // canSaveToFile before it lets a viewer fill a form).
++                if (urlParams['mode'] == 'fillforms')
++                    docparams.permissions = { edit: false, fillForms: true, download: true };
++
+                 if (urlParams['mode'] == 'review')
+                     docparams.permissions.edit = !(docparams.permissions.review = true);
+ 
+@@ -118,7 +125,7 @@
+                         , macros: false
+                         , uiTheme: urlParams["uitheme"]
+                     },
+-                    mode            : urlParams["mode"] || 'edit',
++                    mode            : urlParams["mode"] == 'fillforms' ? 'edit' : urlParams["mode"] || 'edit',
+                     lang            : urlParams["lang"] || 'en',
+                     createUrl       : 'desktop://create.new',
+                     user: {
+-- 
+2.55.0
+

@@ -77,6 +77,9 @@ class Shell(Protocol):
     def reload(self, session: Session) -> None:
         """File > Reload: rebuild the editor in that window, keeping the edits."""
 
+    def edit_form(self, session: Session) -> None:
+        """File > Edit Form: that window's form, in the Words editor."""
+
     def ask_to_recover(self, document: Path) -> bool:
         """Whether to open the edits that never reached this document's file."""
 
@@ -130,6 +133,9 @@ class HeadlessShell:
 
     def reload(self, session: Session) -> None:
         logger.warning("reload: no window to reload")
+
+    def edit_form(self, session: Session) -> None:
+        logger.warning("edit form: no window to edit it in")
 
     def confirm_unprotected(self, document: Path) -> bool:
         return False

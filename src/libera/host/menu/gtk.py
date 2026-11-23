@@ -118,6 +118,7 @@ def make_menubar() -> list:
                 MenuAction(language.translate("Print…"), actions.print_document),
                 MenuSeparator(),
                 MenuAction(language.translate("Reload"), actions.reload_document),
+                MenuAction(language.translate("Edit Form"), actions.edit_form),
                 MenuAction(language.translate("Close"), actions.close_window),
             ],
         ),

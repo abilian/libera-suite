@@ -129,9 +129,11 @@ Todavía no se puede convertir un PDF en un documento.
 
 ## Formularios {#forms}
 
-**Archivo ▸ Nuevo ▸ Formulario**, o *Formulario* en la ventana de inicio, crea un formulario PDF rellenable en **Libera Words**. Su pestaña **Formularios** añade un campo donde está el cursor: *Campo de texto*, *Cuadro combinado*, *Lista desplegable*, *Casilla*, *Botón de opción*, *Imagen* y otros. Todo lo demás se escribe como en cualquier documento.
+**Un formulario se abre para rellenarlo.** Haz clic en **Campo siguiente**, luego escribe, marca o elige, y **Guardar** conserva lo que rellenaste, en los campos de formulario del propio PDF, donde también lo encuentran otros lectores de PDF. **Eliminar campos** los vacía.
 
-**Guardar** escribe un PDF cuyos campos son campos de formulario PDF corrientes. El PDF también lleva el formulario tal como lo escribiste, así que un formulario hecho en Libera Suite o en Euro-Office se vuelve a abrir en Libera Words, para modificarlo.
+**Archivo ▸ Nuevo ▸ Formulario**, o *Formulario* en la ventana de inicio, crea un formulario nuevo en **Libera Words**. Su pestaña **Formularios** añade un campo donde está el cursor: *Campo de texto*, *Cuadro combinado*, *Lista desplegable*, *Casilla*, *Botón de opción*, *Imagen* y otros. Todo lo demás se escribe como en cualquier documento. **Archivo ▸ Editar formulario** modifica un formulario abierto, con lo que se haya rellenado.
+
+Esto vale para los formularios hechos en Libera Suite o en Euro-Office, que llevan el documento del que están hechos. Cualquier otro formulario PDF se abre en Libera PDF y se rellena allí, como arriba.
 
 ## Documentos con contraseña {#passwords}
 

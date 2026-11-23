@@ -129,9 +129,11 @@ Non è ancora possibile convertire un PDF in un documento.
 
 ## Moduli {#forms}
 
-**File ▸ Nuovo ▸ Modulo**, oppure *Modulo* nella finestra iniziale, crea un modulo PDF compilabile in **Libera Words**. La sua scheda **Forme** aggiunge un campo nel punto del cursore: *Campo di testo*, *Casella combinata*, *Menù a discesa*, *Casella di controllo*, *Pulsante Radio*, *Immagine* e altri. Tutto il resto si scrive come in qualsiasi documento.
+**Un modulo si apre per essere compilato.** Fai clic su **Campo successivo**, poi scrivi, spunta o scegli, e **Salva** conserva ciò che hai compilato, nei campi del modulo del PDF stesso, dove lo trovano anche gli altri lettori PDF. **Cancella campi** li svuota.
 
-**Salva** scrive un PDF i cui campi sono normali campi di modulo PDF. Il PDF contiene anche il modulo così come l'hai scritto, quindi un modulo creato in Libera Suite o in Euro-Office si riapre in Libera Words, per essere modificato.
+**File ▸ Nuovo ▸ Modulo**, oppure *Modulo* nella finestra iniziale, crea un nuovo modulo in **Libera Words**. La sua scheda **Forme** aggiunge un campo nel punto del cursore: *Campo di testo*, *Casella combinata*, *Menù a discesa*, *Casella di controllo*, *Pulsante Radio*, *Immagine* e altri. Tutto il resto si scrive come in qualsiasi documento. **File ▸ Modifica modulo** modifica un modulo aperto, con ciò che vi è stato compilato.
+
+Vale per i moduli creati in Libera Suite o in Euro-Office, che contengono il documento da cui sono fatti. Qualsiasi altro modulo PDF si apre in Libera PDF e si compila lì, come sopra.
 
 ## Documenti protetti da password {#passwords}
 

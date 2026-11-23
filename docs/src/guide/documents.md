@@ -127,9 +127,11 @@ Converting a PDF into a document is not possible yet.
 
 ## Forms {#forms}
 
-**File ▸ New ▸ Form**, or *Form* in the start window, makes a fillable PDF form in **Libera Words**. Its **Forms** tab adds a field where the cursor is: *Text Field*, *Combo Box*, *Dropdown*, *Checkbox*, *Radio Button*, *Image* and others. Everything else is written as in any document.
+**A form opens to be filled in.** Click **Next Field**, then type, tick or choose, and **Save** keeps what you filled in, in the PDF's own form fields, where other PDF readers find it too. **Clear Fields** empties them.
 
-**Save** writes a PDF whose fields are ordinary PDF form fields. The PDF also carries the form as you wrote it, so a form made in Libera Suite or Euro-Office opens in Libera Words again, to be changed.
+**File ▸ New ▸ Form**, or *Form* in the start window, makes a new form in **Libera Words**. Its **Forms** tab adds a field where the cursor is: *Text Field*, *Combo Box*, *Dropdown*, *Checkbox*, *Radio Button*, *Image* and others. Everything else is written as in any document. **File ▸ Edit Form** changes a form you have open, with what was filled in.
+
+This is for forms made in Libera Suite or Euro-Office, which carry the document they were made from. Any other PDF form opens in Libera PDF, and is filled in there, as above.
 
 ## Documents with a password {#passwords}
 

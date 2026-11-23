@@ -74,7 +74,7 @@ def _ask_editor(what: str, js: str) -> None:
     _run_in_background(ask)
 
 
-CONDITIONAL = frozenset({"undo:", "redo:", "saveDocument:"})
+CONDITIONAL = frozenset({"undo:", "redo:", "saveDocument:", "editForm:"})
 
 
 def is_enabled(action: str, front: session.Session | None) -> bool:
@@ -96,6 +96,8 @@ def is_enabled(action: str, front: session.Session | None) -> bool:
         return True
     if action == "saveDocument:":
         return bool(front and front.unsaved_marker.is_file())
+    if action == "editForm:":
+        return bool(front and session.fills_form(front))
     # Absent means the editor has not said yet: leave it available, since
     # greying it out could disable something that would have worked.
     return bool(front.abilities.get(action.rstrip(":"), True)) if front else True
@@ -159,6 +161,17 @@ def open_recent(path: str) -> None:
             hooks.shell.open_window(Path(path))
 
     _run_in_background(open_it)
+
+
+def edit_form() -> None:
+    def edit() -> None:
+        front = window.find_front_session()
+        if front is None:
+            logger.warning("edit form: no window")
+            return
+        hooks.shell.edit_form(front)
+
+    _run_in_background(edit)
 
 
 def reload_document() -> None:

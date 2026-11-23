@@ -40,6 +40,7 @@ from libera.host.session import (
     configure,
     create_session,
     drop_session,
+    fills_form,
     find_session_showing,
     new_work,
     sweep_sessions,
@@ -354,6 +355,21 @@ class WindowedShell:
     def reload(self, session: Session) -> None:
         # File > Reload, the way out when the editor has told the user itself
         # and the host therefore stayed quiet.
+        dialogs.reload(session, self.port)
+
+    def edit_form(self, session: Session) -> None:
+        # The Linux and Windows bars cannot grey the item out: say why not.
+        if not fills_form(session):
+            self.tell(
+                language.translate("Edit Form"),
+                language.translate(
+                    "Only a form being filled in can be edited as a form."
+                ),
+            )
+            return
+        # A reload, in the editing mode: the edits folded in first, as File >
+        # Reload does, so what was filled in is in the form being edited.
+        session.editing_form = True
         dialogs.reload(session, self.port)
 
     def confirm_unprotected(self, document: Path) -> bool:

@@ -41,6 +41,9 @@ class LiberaMenuTarget(AppKit.NSObject):
     def reloadDocument_(self, _sender):
         actions.reload_document()
 
+    def editForm_(self, _sender):
+        actions.edit_form()
+
     def openDocument_(self, _sender):
         actions.open_document()
 
@@ -210,6 +213,7 @@ def install() -> None:
     # No key equivalent. Reloading is rare; a shortcut here would be one more
     # key the page also handles -- see PAGE_YIELDS.
     file_menu.addItem_(_item(language.translate("Reload"), "reloadDocument:"))
+    file_menu.addItem_(_item(language.translate("Edit Form"), "editForm:"))
     file_menu.addItem_(AppKit.NSMenuItem.separatorItem())
     # performClose: is the standard one: it goes through the window's delegate,
     # which is where Libera Suite asks about unsaved changes.

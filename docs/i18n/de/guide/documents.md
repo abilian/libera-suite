@@ -129,9 +129,11 @@ Ein PDF in ein Dokument umzuwandeln ist noch nicht möglich.
 
 ## Formulare {#forms}
 
-**Datei ▸ Neu ▸ Formular**, oder *Formular* im Startfenster, erstellt ein ausfüllbares PDF-Formular in **Libera Words**. Die Registerkarte **Formulare** fügt an der Cursorposition ein Feld ein: *Textfeld*, *Combobox*, *Dropdown*, *Kontrollkästchen*, *Radiobutton*, *Bild* und weitere. Alles andere schreiben Sie wie in jedem Dokument.
+**Ein Formular öffnet sich zum Ausfüllen.** Klicken Sie auf **Nächstes Feld**, dann tippen, ankreuzen oder auswählen, und **Speichern** behält, was Sie ausgefüllt haben, in den Formularfeldern des PDFs selbst, wo es auch andere PDF-Reader finden. **Felder löschen** leert sie.
 
-**Speichern** schreibt ein PDF, dessen Felder gewöhnliche PDF-Formularfelder sind. Das PDF enthält außerdem das Formular so, wie Sie es geschrieben haben: Ein in Libera Suite oder Euro-Office erstelltes Formular öffnet sich daher wieder in Libera Words, um es zu ändern.
+**Datei ▸ Neu ▸ Formular**, oder *Formular* im Startfenster, erstellt ein neues Formular in **Libera Words**. Die Registerkarte **Formulare** fügt an der Cursorposition ein Feld ein: *Textfeld*, *Combobox*, *Dropdown*, *Kontrollkästchen*, *Radiobutton*, *Bild* und weitere. Alles andere schreiben Sie wie in jedem Dokument. **Datei ▸ Formular bearbeiten** ändert ein geöffnetes Formular, mit dem, was darin ausgefüllt wurde.
+
+Das gilt für Formulare, die in Libera Suite oder Euro-Office erstellt wurden und das Dokument enthalten, aus dem sie gemacht sind. Jedes andere PDF-Formular öffnet sich in Libera PDF und wird dort ausgefüllt, wie oben beschrieben.
 
 ## Kennwortgeschützte Dokumente {#passwords}
 

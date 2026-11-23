@@ -16,8 +16,9 @@ macOS, so they run everywhere.
 from __future__ import annotations
 
 import pytest
+from support import EUROFORM_HEAD
 
-from libera.host import menu
+from libera.host import apps, menu
 from libera.host.session import Session
 
 
@@ -64,3 +65,20 @@ def test_undo_follows_what_the_editor_last_said(front, action):
 def test_an_editor_that_has_not_said_yet_leaves_it_available(front, action):
     """Greying out something that would have worked is the worse mistake."""
     assert menu.is_enabled(action, front) is True
+
+
+def test_edit_form_is_offered_for_a_form_being_filled_in(front):
+    """Not for a form already being changed, nor for any other document."""
+    form = front.work / "Form.pdf"
+    form.write_bytes(EUROFORM_HEAD)
+    front.document = form
+    front.app = apps.FORMS
+    assert menu.is_enabled("editForm:", front) is True
+
+    front.editing_form = True
+    assert menu.is_enabled("editForm:", front) is False
+
+    front.editing_form = False
+    front.app = apps.WORDS
+    assert menu.is_enabled("editForm:", front) is False
+    assert menu.is_enabled("editForm:", None) is False

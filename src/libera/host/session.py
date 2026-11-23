@@ -13,7 +13,6 @@ came from reading `H` on a thread that had bound none, or the wrong one.
 from __future__ import annotations
 
 import contextlib
-import functools
 import json
 import logging
 import os
@@ -130,6 +129,8 @@ class Session:
     password_asked: PasswordAsked | None = field(default=None, repr=False)
     # The certificate this window signs with, once chosen in its dialog.
     certificate: ChosenCertificate | None = field(default=None, repr=False)
+    # File > Edit Form was chosen: the form is changed, no longer filled in.
+    editing_form: bool = False
 
     @property
     def id(self) -> str:
@@ -142,11 +143,8 @@ class Session:
         """
         return self.work.name
 
-    @functools.cached_property
+    @property
     def editor(self) -> apps.App:
-        """Decided once: a form is told from a PDF by its content, which a
-        file renamed or replaced while its window is open would no longer
-        say."""
         if self.app is not None:
             return self.app
         return apps.choose_for(self.document) if self.document else apps.WORDS
@@ -399,6 +397,18 @@ def is_inside(root: pathlib.Path, f: pathlib.Path) -> bool:
     installed payload, or a link into a build tree.
     """
     return f.is_file() and root.resolve() in f.resolve().parents
+
+
+def fills_form(session: Session) -> bool:
+    """Whether the window fills its form in, rather than changing it.
+
+    A form opened is filled in, as every reader of PDFs does. One File > New
+    made, still a copy of the blank in the untitled folder, is being made;
+    and File > Edit Form says the user means to change it.
+    """
+    document = session.document
+    new = document is not None and document.parent == session.scratch
+    return session.editor is apps.FORMS and not new and not session.editing_form
 
 
 class NotReadyError(RuntimeError):

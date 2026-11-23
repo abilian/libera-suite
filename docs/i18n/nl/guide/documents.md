@@ -129,9 +129,11 @@ Een pdf omzetten naar een document kan nog niet.
 
 ## Formulieren {#forms}
 
-**Bestand ▸ Nieuw ▸ Formulier**, of *Formulier* in het startvenster, maakt een invulbaar pdf-formulier in **Libera Words**. Het tabblad **Formulieren** voegt een veld in waar de cursor staat: *Tekstvak*, *Keuzelijst*, *Dropdown*, *Checkbox*, *Radial knop*, *Afbeelding* en meer. De rest schrijf je zoals in elk document.
+**Een formulier opent om ingevuld te worden.** Klik op **Volgend veld**, typ, vink aan of kies, en **Opslaan** bewaart wat je invulde, in de formuliervelden van de pdf zelf, waar andere pdf-lezers het ook vinden. **Velden wissen** maakt ze leeg.
 
-**Opslaan** schrijft een pdf waarvan de velden gewone pdf-formuliervelden zijn. De pdf bevat ook het formulier zoals je het schreef, dus een formulier dat in Libera Suite of Euro-Office is gemaakt, opent weer in Libera Words, om het te wijzigen.
+**Bestand ▸ Nieuw ▸ Formulier**, of *Formulier* in het startvenster, maakt een nieuw formulier in **Libera Words**. Het tabblad **Formulieren** voegt een veld in waar de cursor staat: *Tekstvak*, *Keuzelijst*, *Dropdown*, *Checkbox*, *Radial knop*, *Afbeelding* en meer. De rest schrijf je zoals in elk document. **Bestand ▸ Formulier bewerken** wijzigt een geopend formulier, met wat erin is ingevuld.
+
+Dit geldt voor formulieren die in Libera Suite of Euro-Office zijn gemaakt en het document bevatten waarvan ze zijn gemaakt. Elk ander pdf-formulier opent in Libera PDF en wordt daar ingevuld, zoals hierboven.
 
 ## Documenten met een wachtwoord {#passwords}
 

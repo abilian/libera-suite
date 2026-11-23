@@ -129,9 +129,11 @@ Convertir un PDF en document n'est pas encore possible.
 
 ## Formulaires {#forms}
 
-**Fichier ▸ Nouveau ▸ Formulaire**, ou *Formulaire* dans la fenêtre d'accueil, crée un formulaire PDF à remplir dans **Libera Words**. Son onglet **Formulaires** ajoute un champ à l'emplacement du curseur : *Champ texte*, *Zone de liste déroulante*, *Liste déroulante*, *Case à cocher*, *Bouton radio*, *Image* et d'autres. Le reste s'écrit comme dans n'importe quel document.
+**Un formulaire s'ouvre pour être rempli.** Cliquez sur **Champ suivant**, puis tapez, cochez ou choisissez, et **Enregistrer** garde ce que vous avez rempli, dans les champs de formulaire du PDF lui-même, où les autres lecteurs de PDF le trouvent aussi. **Effacer les champs** les vide.
 
-**Enregistrer** écrit un PDF dont les champs sont des champs de formulaire PDF ordinaires. Le PDF contient aussi le formulaire tel que vous l'avez écrit : un formulaire créé dans Libera Suite ou Euro-Office se rouvre donc dans Libera Words, pour être modifié.
+**Fichier ▸ Nouveau ▸ Formulaire**, ou *Formulaire* dans la fenêtre d'accueil, crée un nouveau formulaire dans **Libera Words**. Son onglet **Formulaires** ajoute un champ à l'emplacement du curseur : *Champ texte*, *Zone de liste déroulante*, *Liste déroulante*, *Case à cocher*, *Bouton radio*, *Image* et d'autres. Le reste s'écrit comme dans n'importe quel document. **Fichier ▸ Modifier le formulaire** modifie un formulaire ouvert, avec ce qui y a été rempli.
+
+Cela vaut pour les formulaires créés dans Libera Suite ou Euro-Office, qui contiennent le document dont ils sont faits. Tout autre formulaire PDF s'ouvre dans Libera PDF et se remplit là, comme ci-dessus.
 
 ## Documents protégés par un mot de passe {#passwords}
 

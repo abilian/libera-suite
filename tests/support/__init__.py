@@ -4,6 +4,7 @@ from __future__ import annotations
 # installs, and Alpine's CI leaves that group out (no musl wheels). Imported
 # here, it made every tier fail to collect there. Take it from its module.
 from support.make_sample_pdf import (
+    EUROFORM_HEAD,
     FORM_FIELDS,
     NESTED,
     make_form_pdf,
@@ -15,6 +16,7 @@ from support.paths import build_roots, built_dist, repo_root
 from support.shells import ScriptedShell
 
 __all__ = [
+    "EUROFORM_HEAD",
     "FORM_FIELDS",
     "NESTED",
     "ScriptedShell",

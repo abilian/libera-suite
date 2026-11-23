@@ -24,8 +24,12 @@ goes through x2t byte for byte, and without its id a plain Save asked for
 a new file in a format that has nowhere to keep it.
 
 A form is a PDF of Euro-Office's own: the `.docx` it was made from, kept
-inside it, which the Words editor opens with its form tools (FORMS). Only
-its first bytes tell it from any other PDF, so `choose_for` reads them.
+inside it, which the Words editor opens (FORMS). Only its first bytes tell
+it from any other PDF, so `choose_for` reads them. Opened, it is filled in,
+as every reader of PDFs does; File > New > Form makes one and File > Edit
+Form changes one (`session.fills_form`). The PDF editor would fill its
+fields in and lose them: x2t saves a form from its .docx, which it leaves
+as it was (measured 2026-11-23).
 
 Diagrams is a viewer. x2t refuses every DRAW id -- 16385 and its siblings all
 come back rc=88 -- and `document-templates` ships no blank for one, so there

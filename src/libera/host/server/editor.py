@@ -18,6 +18,7 @@ from libera.host import apps, desktop, hooks, instance, language, shortcuts
 from libera.host.desktop import editor_user_id, lookup_local_user
 from libera.host.server import diagnostics
 from libera.host.server.api import NO_CONTENT, Refused, Request, Response, endpoint
+from libera.host.session import fills_form
 
 if TYPE_CHECKING:
     from libera.host.session import Session
@@ -210,6 +211,9 @@ def make_editor_url(port: int, session: Session, title: str) -> str:
     user_name = lookup_local_user()[1]
     app = session.editor
     mode = "edit" if app.editable else "view"
+    # A form filled in, which web-apps 0013 makes the editor fill in, and save.
+    if fills_form(session):
+        mode = "fillforms"
     ext = pathlib.Path(title).suffix.lstrip(".").lower() or app.ext
     # A form is the Words editor's, told by isForm: api.js knows no document
     # type of the name, and stops with an alert at one it does not know.

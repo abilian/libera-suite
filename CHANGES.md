@@ -8,7 +8,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 
 ### Added
 
-- **Fillable PDF forms, made in Libera Words.** File ▸ New ▸ Form, or Form in the start window, opens a blank form on the editor's Forms tab: text fields, combo boxes, dropdowns, checkboxes, radio buttons, pictures and the rest. It saves as a PDF whose fields are ordinary PDF form fields, which Libera PDF fills in, and which also carries the form as written, so a form made in Libera Suite or Euro-Office opens in Libera Words again to be changed. The editors are built with Euro-Office's forms addon, `sdkjs-forms`, for this.
+- **Fillable PDF forms, made, filled in and changed in Libera Words.** File ▸ New ▸ Form, or Form in the start window, opens a blank form on the editor's Forms tab: text fields, combo boxes, dropdowns, checkboxes, radio buttons, pictures and the rest. It saves as a PDF whose fields are ordinary PDF form fields, and which also carries the form as written. Such a form, made in Libera Suite or Euro-Office, opens to be filled in, with Next Field and Clear Fields, and saves what was filled in to both; File ▸ Edit Form changes it. Any other PDF form is still filled in in Libera PDF. The editors are built with Euro-Office's forms addon, `sdkjs-forms`, for this, and the editor's page fills a form in and saves it with a patch of ours (web-apps 0013).
 
 ## [0.7.4] - 2026-11-23
 

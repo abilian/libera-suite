@@ -110,3 +110,13 @@ def write_pdf(path: Path, objects: list[bytes]) -> None:
         xref,
     )
     path.write_bytes(out)
+
+
+# The head of a form of Euro-Office's, as the payload's blank form,
+# empty/new.pdf, starts: object 1 names the form's metadata, then its stream,
+# the .docx it was made from, starts. Enough for apps.is_form.
+EUROFORM_HEAD = (
+    b"%PDF-1.7\r%\xcd\xca\xd2\xa9\r1 0 obj\n<<\n/ID <06863E9BF83AAD67>\n"
+    b"/Length 8296      \n/ONLYOFFICEFORM [ 0 8296 ]\n/Type /MetaOForm\n>>\n"
+    b"stream\r\nPK\x03\x04"
+)
