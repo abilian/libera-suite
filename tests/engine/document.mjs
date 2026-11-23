@@ -117,7 +117,11 @@ export async function openDocument(
     () => typeof engine.AscFonts.HB_StartString === "function",
     "the font engine",
   );
-  await until(() => engine.AscCommon.CZLibEngineJS?.prototype.isModuleInit, "zlib");
+  // On the module's exports, which the zip reader calls, not on the engine's
+  // flag: once in four runs the flag was up on a module not yet instantiated,
+  // its exports undefined (2026-11-23), and a document saved with the forms
+  // addon, which zips a part, failed to open again.
+  await until(() => engine.__modules.zlib.asm, "zlib");
 
   const data = typeof file === "string" ? fs.readFileSync(file) : Buffer.from(file);
   const version = Number(/;v(\d+);/.exec(data.subarray(0, 32).toString("latin1"))?.[1]);
