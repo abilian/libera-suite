@@ -49,7 +49,14 @@ TAGS = {
 CORE_SOURCES = ("core",)
 
 # The sources the editors are built from, and the fonts and blanks they ship.
-WEB_SOURCES = ("sdkjs", "web-apps", "document-templates", "dictionaries", "core-fonts")
+WEB_SOURCES = (
+    "sdkjs",
+    "sdkjs-forms",
+    "web-apps",
+    "document-templates",
+    "dictionaries",
+    "core-fonts",
+)
 
 
 def build_web(repo: Path, into: Path, core_bin: Path) -> None:

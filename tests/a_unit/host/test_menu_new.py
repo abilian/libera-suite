@@ -18,8 +18,13 @@ from libera.host.menu import actions, gtk
 
 
 def test_new_offers_every_kind_that_can_be_created():
-    # Diagrams is a viewer, with no blank to start from.
-    assert actions.list_creatable() == (apps.WORDS, apps.TABLES, apps.SLIDES)
+    # Diagrams and the PDF editor are not: no blank to start from.
+    assert actions.list_creatable() == (
+        apps.WORDS,
+        apps.TABLES,
+        apps.SLIDES,
+        apps.FORMS,
+    )
 
 
 def test_each_new_item_on_the_linux_bar_makes_its_own_kind(monkeypatch):
@@ -29,10 +34,15 @@ def test_each_new_item_on_the_linux_bar_makes_its_own_kind(monkeypatch):
     file_menu = next(m for m in gtk.make_menubar() if m.title == "File")
     new = next(i for i in file_menu.items if isinstance(i, Menu) and i.title == "New")
 
-    assert [i.title for i in new.items] == ["Document", "Spreadsheet", "Presentation"]
+    assert [i.title for i in new.items] == [
+        "Document",
+        "Spreadsheet",
+        "Presentation",
+        "Form",
+    ]
     for item in new.items:
         item.function()
-    assert made == [apps.WORDS, apps.TABLES, apps.SLIDES]
+    assert made == [apps.WORDS, apps.TABLES, apps.SLIDES, apps.FORMS]
 
 
 @pytest.fixture

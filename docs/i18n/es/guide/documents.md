@@ -29,7 +29,7 @@ También puedes abrir un documento desde la ventana del documento, con **Archivo
 
 **Un documento que sueltas** sobre una ventana de Libera Suite, incluida la ventana de inicio, se abre en una ventana propia. Una imagen que sueltas sobre un documento se inserta en él.
 
-**Archivo ▸ Nuevo** ofrece, desde cualquier ventana, un documento, una hoja de cálculo o una presentación, cada uno en su propia ventana. En macOS, `⌘N` crea uno del mismo tipo que la ventana en primer plano. En la propia ventana del documento, **Archivo ▸ Crear nuevo** te pregunta cuál de los tres quieres crear.
+**Archivo ▸ Nuevo** ofrece, desde cualquier ventana, un documento, una hoja de cálculo, una presentación o un formulario, cada uno en su propia ventana. En macOS, `⌘N` crea uno del mismo tipo que la ventana en primer plano. En la propia ventana del documento, **Archivo ▸ Crear nuevo** te pregunta cuál quieres crear.
 
 ## Guardar
 
@@ -125,7 +125,13 @@ Un `.pdf` se abre en **Libera PDF**. Libera Suite se ofrece en *Abrir con* para 
 
 **Un PDF que pide una contraseña** se abre cuando das la contraseña, y se guarda con tus cambios, con la misma contraseña. **Un PDF certificado no se puede guardar**, aunque su certificación permita comentarios: el guardado falla con un mensaje de error genérico, el archivo queda como estaba y tus cambios siguen en la ventana.
 
-Todavía no se puede crear un formulario, ni convertir un PDF en un documento.
+Todavía no se puede convertir un PDF en un documento.
+
+## Formularios {#forms}
+
+**Archivo ▸ Nuevo ▸ Formulario**, o *Formulario* en la ventana de inicio, crea un formulario PDF rellenable en **Libera Words**. Su pestaña **Formularios** añade un campo donde está el cursor: *Campo de texto*, *Cuadro combinado*, *Lista desplegable*, *Casilla*, *Botón de opción*, *Imagen* y otros. Todo lo demás se escribe como en cualquier documento.
+
+**Guardar** escribe un PDF cuyos campos son campos de formulario PDF corrientes. El PDF también lleva el formulario tal como lo escribiste, así que un formulario hecho en Libera Suite o en Euro-Office se vuelve a abrir en Libera Words, para modificarlo.
 
 ## Documentos con contraseña {#passwords}
 

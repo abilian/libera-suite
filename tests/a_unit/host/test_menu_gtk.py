@@ -93,6 +93,7 @@ def test_ctrl_n_is_on_the_new_item_of_the_front_kind_alone():
         "_File_New_Document": [],
         "_File_New_Spreadsheet": ["<Control>n"],
         "_File_New_Presentation": [],
+        "_File_New_Form": [],
         "_File_Open…": ["<Control>o"],
         "_File_Save": ["<Control>s"],
         "_File_Save_As…": ["<Control><Shift>s"],

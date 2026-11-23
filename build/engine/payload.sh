@@ -4,7 +4,7 @@
 #
 #   build/engine/payload.sh
 #
-# Needs `build.sh fetch sdkjs web-apps` and a built core (build.sh build).
+# Needs `build.sh fetch sdkjs sdkjs-forms web-apps` and a built core (build.sh build).
 # Output is $BUILD_ROOT/out/payload:
 #
 #   sdkjs/          editor bundles (SDK_PLATFORM=desktop -> the offline layer)
@@ -83,7 +83,7 @@ else
 fi
 
 [ -x "$CORE_BIN/x2t$EXE" ] || { echo "FATAL: no x2t -- run build.sh build" >&2; exit 1; }
-for repo in sdkjs web-apps; do
+for repo in sdkjs sdkjs-forms web-apps; do
     [ -d "$SRC/$repo" ] || { echo "FATAL: no $SRC/$repo -- run build.sh fetch $repo" >&2; exit 1; }
 done
 
@@ -111,6 +111,8 @@ echo "==> sdkjs ($COMPANY_NAME $EO_VERSION, desktop)"
 # SDK_PLATFORM=desktop is what adds common/Local/common.js, word/Local/api.js
 # and common/Local/license.js -- the entire JS delta between the web build and
 # the offline one. Without it the bundle has no AscDesktopEditor support at all.
+# SDK_ADDONS adds sdkjs-forms, the Words editor's form tools: without it
+# AscOForm is undefined and the editor offers no way to make a form.
 # The pipeline takes everything through the environment and rejects argv.
 # Both pipelines read BUILD_ROOT as the DocumentServer *root* and append their
 # own directory to it -- sdkjs via resolveBuildRoot(), web-apps directly. Give
@@ -121,6 +123,7 @@ echo "==> sdkjs ($COMPANY_NAME $EO_VERSION, desktop)"
     COMPANY_NAME="$COMPANY_NAME" \
     PUBLISHER_URL="$PUBLISHER_URL" APP_COPYRIGHT="$APP_COPYRIGHT" \
     SDK_PLATFORM=desktop \
+    SDK_ADDONS="$SRC/sdkjs-forms" \
     node scripts/build-pipeline.cjs)
 
 # Our themes live in this repo, not in the pinned tree. Assemble the active one

@@ -4,6 +4,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The **application** is this package, `libera`. The **editor payload** is the Euro-Office build, from 0.7 as two more packages (`libera-core` and `libera-web`). Up to 0.7.0 the two were versioned separately; from 0.7.2 the three packages share one version. `libera --version` prints both.
 
+## [Unreleased]
+
+### Added
+
+- **Fillable PDF forms, made in Libera Words.** File ▸ New ▸ Form, or Form in the start window, opens a blank form on the editor's Forms tab: text fields, combo boxes, dropdowns, checkboxes, radio buttons, pictures and the rest. It saves as a PDF whose fields are ordinary PDF form fields, which Libera PDF fills in, and which also carries the form as written, so a form made in Libera Suite or Euro-Office opens in Libera Words again to be changed. The editors are built with Euro-Office's forms addon, `sdkjs-forms`, for this.
+
 ## [0.7.4] - 2026-11-23
 
 ### Changed

@@ -29,7 +29,7 @@ Puoi anche aprire un documento dalla finestra del documento, con **File ▸ Apri
 
 **Un documento trascinato** su una finestra di Libera Suite, compresa la finestra iniziale, si apre in una finestra tutta sua. Un'immagine trascinata su un documento vi viene inserita.
 
-**File ▸ Nuovo** propone, da qualsiasi finestra, un documento, un foglio di calcolo o una presentazione, ciascuno nella propria finestra. Su macOS, `⌘N` ne crea uno dello stesso tipo della finestra in primo piano. Nella finestra del documento, **File ▸ Crea nuovo** ti chiede quale dei tre creare.
+**File ▸ Nuovo** propone, da qualsiasi finestra, un documento, un foglio di calcolo, una presentazione o un modulo, ciascuno nella propria finestra. Su macOS, `⌘N` ne crea uno dello stesso tipo della finestra in primo piano. Nella finestra del documento, **File ▸ Crea nuovo** ti chiede quale creare.
 
 ## Salvare
 
@@ -125,7 +125,13 @@ Un `.pdf` si apre in **Libera PDF**. Libera Suite è proposto in *Apri con* per 
 
 **Un PDF che chiede una password** si apre quando dai la password, e si salva con le tue modifiche, sempre sotto la stessa password. **Un PDF certificato non si può salvare**, anche se la sua certificazione consente i commenti: il salvataggio non riesce con un messaggio di errore generico, il file resta com'era, e le tue modifiche restano nella finestra.
 
-Non è ancora possibile creare un modulo, né convertire un PDF in un documento.
+Non è ancora possibile convertire un PDF in un documento.
+
+## Moduli {#forms}
+
+**File ▸ Nuovo ▸ Modulo**, oppure *Modulo* nella finestra iniziale, crea un modulo PDF compilabile in **Libera Words**. La sua scheda **Forme** aggiunge un campo nel punto del cursore: *Campo di testo*, *Casella combinata*, *Menù a discesa*, *Casella di controllo*, *Pulsante Radio*, *Immagine* e altri. Tutto il resto si scrive come in qualsiasi documento.
+
+**Salva** scrive un PDF i cui campi sono normali campi di modulo PDF. Il PDF contiene anche il modulo così come l'hai scritto, quindi un modulo creato in Libera Suite o in Euro-Office si riapre in Libera Words, per essere modificato.
 
 ## Documenti protetti da password {#passwords}
 

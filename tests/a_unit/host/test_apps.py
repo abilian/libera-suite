@@ -67,3 +67,34 @@ def test_only_an_editor_has_a_blank(app: apps.App):
 def test_recent_id_is_the_id_its_own_extension_is_written_with(app):
     """Two tables naming one number: they must not drift apart."""
     assert app.recent_id == app.ids_by_ext[app.ext]
+
+
+# The head of the payload's blank form, empty/new.pdf: object 1 names the
+# form's metadata, then its stream, the .docx it was made from, starts.
+FORM_HEAD = (
+    b"%PDF-1.7\r%\xcd\xca\xd2\xa9\r1 0 obj\n<<\n/ID <06863E9BF83AAD67>\n"
+    b"/Length 8296      \n/ONLYOFFICEFORM [ 0 8296 ]\n/Type /MetaOForm\n>>\n"
+    b"stream\r\nPK\x03\x04"
+)
+
+
+@pytest.mark.parametrize(
+    ("head", "expected"),
+    [
+        (FORM_HEAD, apps.FORMS),
+        (b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n", apps.PDFS),
+        # The word in a PDF's stream, as any PDF about forms may hold it.
+        (
+            FORM_HEAD.replace(b"/ONLYOFFICEFORM [ 0 8296 ]\n", b"") + b"ONLYOFFICEFORM",
+            apps.PDFS,
+        ),
+    ],
+)
+def test_a_form_is_told_from_a_pdf_by_its_content(tmp_path, head, expected):
+    document = tmp_path / "Form.pdf"
+    document.write_bytes(head)
+    assert apps.choose_for(document) is expected
+
+
+def test_a_pdf_not_there_yet_is_the_pdf_editors(tmp_path):
+    assert apps.choose_for(tmp_path / "missing.pdf") is apps.PDFS

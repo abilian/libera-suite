@@ -29,7 +29,7 @@ Sie können ein Dokument auch aus dem Dokumentfenster heraus öffnen, über **Da
 
 **Ein Dokument, das Sie** auf ein Fenster von Libera Suite ziehen, das Startfenster eingeschlossen, öffnet sich in einem eigenen Fenster. Ein Bild, das Sie auf ein Dokument ziehen, wird darin eingefügt.
 
-**Datei ▸ Neu** bietet aus jedem Fenster ein Dokument, eine Tabelle oder eine Präsentation an, jeweils in einem eigenen Fenster. Unter macOS erzeugt `⌘N` eines von der Art des vorderen Fensters. Im Dokumentfenster selbst fragt **Datei ▸ Neues Dokument erstellen**, welches der drei Sie anlegen möchten.
+**Datei ▸ Neu** bietet aus jedem Fenster ein Dokument, eine Tabelle, eine Präsentation oder ein Formular an, jeweils in einem eigenen Fenster. Unter macOS erzeugt `⌘N` eines von der Art des vorderen Fensters. Im Dokumentfenster selbst fragt **Datei ▸ Neues Dokument erstellen**, welches Sie anlegen möchten.
 
 ## Speichern
 
@@ -125,7 +125,13 @@ Eine `.pdf`-Datei öffnet sich in **Libera PDF**. Libera Suite wird für ein PDF
 
 **Ein PDF, das ein Kennwort verlangt,** öffnet sich, sobald Sie das Kennwort angeben, und wird mit Ihren Änderungen gespeichert, weiterhin unter demselben Kennwort. **Ein zertifiziertes PDF lässt sich nicht speichern**, auch wenn seine Zertifizierung Kommentare erlaubt: Das Speichern schlägt mit einer allgemeinen Fehlermeldung fehl, die Datei bleibt, wie sie war, und Ihre Änderungen bleiben im Fenster.
 
-Ein Formular zu erstellen ist noch nicht möglich, ebenso wenig, ein PDF in ein Dokument umzuwandeln.
+Ein PDF in ein Dokument umzuwandeln ist noch nicht möglich.
+
+## Formulare {#forms}
+
+**Datei ▸ Neu ▸ Formular**, oder *Formular* im Startfenster, erstellt ein ausfüllbares PDF-Formular in **Libera Words**. Die Registerkarte **Formulare** fügt an der Cursorposition ein Feld ein: *Textfeld*, *Combobox*, *Dropdown*, *Kontrollkästchen*, *Radiobutton*, *Bild* und weitere. Alles andere schreiben Sie wie in jedem Dokument.
+
+**Speichern** schreibt ein PDF, dessen Felder gewöhnliche PDF-Formularfelder sind. Das PDF enthält außerdem das Formular so, wie Sie es geschrieben haben: Ein in Libera Suite oder Euro-Office erstelltes Formular öffnet sich daher wieder in Libera Words, um es zu ändern.
 
 ## Kennwortgeschützte Dokumente {#passwords}
 

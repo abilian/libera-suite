@@ -150,10 +150,11 @@ TEXT_SUFFIXES = {*CSV_SUFFIXES, ".txt", ".md"}
 CANVAS_WORD, CANVAS_SPREADSHEET, CANVAS_PRESENTATION = 8193, 8194, 8195
 CANVASES = {
     "word": CANVAS_WORD,
+    "form": CANVAS_WORD,
     "cell": CANVAS_SPREADSHEET,
     "slide": CANVAS_PRESENTATION,
 }
-SIGNATURES = {"word": b"DOCY", "cell": b"XLSY", "slide": b"PPTY"}
+SIGNATURES = {"word": b"DOCY", "form": b"DOCY", "cell": b"XLSY", "slide": b"PPTY"}
 
 
 def is_utf8(data: bytes) -> bool:
@@ -348,12 +349,13 @@ def _convert_in(session: Session, src: pathlib.Path) -> None:
                 **secret,
             )
             run = run_x2t(session, str(job))
-        elif suffix in {".xlsb", ".fods", ".fodp"} or secret:
+        elif suffix in {".xlsb", ".fods", ".fodp", ".pdf"} or secret:
             # The three-argument form picks the kind of document itself, and
             # picked wrong for these, exit 0 each time: an .xlsb as an empty
             # presentation (PPTY), so no .xlsb ever opened, Excel's included; a
             # flat ODF spreadsheet or presentation as a text document (DOCY),
-            # which then saved as nothing but PDF. The job names the editor's own.
+            # which then saved as nothing but PDF. A form, a PDF only the Words
+            # editor opens, it refuses outright (88). The job names the editor's own.
             # It has no place for a password either.
             job = write_job(
                 session,

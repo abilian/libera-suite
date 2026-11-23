@@ -12,6 +12,7 @@ L'interfaccia di Libera Suite è in inglese: menu e pulsanti sono citati qui com
 | **Aprire e salvare** | Words `.docx .odt .rtf .txt .md`, Tables `.xlsx .ods .csv`, Slides `.pptx .odp`. Save, Save As, New. |
 | **Esportare** | Save As propone un elenco di formati per ogni applicazione, PDF compreso. Ogni formato proposto è verificato con una conversione reale, di cui si rilegge il testo. |
 | **PDF** | Commenti, evidenziazioni e disegni, moduli compilati, pagine aggiunte, eliminate, ruotate e spostate, piccole correzioni di testo. Il salvataggio aggiunge le tue modifiche dopo l'originale, che resta com'era. [Lavorare con i documenti](../guide/documents.md#pdfs) ha i dettagli. |
+| **Moduli** | File ▸ Nuovo ▸ Modulo crea un modulo PDF compilabile in Libera Words: campi di testo, elenchi, caselle di controllo e altro. [Lavorare con i documenti](../guide/documents.md#forms) ha i dettagli. |
 | **Documenti protetti da password** | Documenti, fogli di calcolo, presentazioni e PDF protetti da password la chiedono, e il salvataggio la conserva. File ▸ Proteggi ne dà una, la cambia o la toglie, tranne che per un PDF firmato o limitato dal suo autore. [Lavorare con i documenti](../guide/documents.md#passwords) ha i dettagli. |
 | **Firme digitali** | I documenti Word, Excel e PowerPoint mostrano le loro firme, valide o no, e restano in sola lettura finché sono firmati. Per firmare servono un file di chiave, PKCS#12 o PEM, e la sua passphrase. [Lavorare con i documenti](../guide/documents.md#signatures) ha i dettagli. |
 | **Immagini** | Conservate all'apertura e al salvataggio; Inserisci ▸ Immagine funziona. |
@@ -72,7 +73,6 @@ Se incontri qualcosa che *non* è in questo elenco, [segnalacelo](../feedback.md
 ### Altrove
 
 - **Modificare i diagrammi.** Diagrams apre un file `.vsdx` e lo mostra. Il convertitore non sa scrivere alcun formato Visio: non c'è quindi nulla da salvare né un modello vuoto da cui partire.
-- **Moduli PDF tuoi.** Libera PDF compila un modulo; crearne uno non è costruito.
 - **Collaborazione, archiviazione in cloud, account, telemetria.** Nulla di tutto ciò è costruito, né è in lavorazione. [La roadmap](/en/develop/roadmap/), in inglese, descrive come sarebbe ciascuno se arrivasse. [Cosa lascia la tua macchina](../index.md#what-leaves-your-machine) elenca tutto l'uso della rete da parte dell'applicazione.
 
 ## Note su alcune mancanze

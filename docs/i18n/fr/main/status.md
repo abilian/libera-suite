@@ -12,6 +12,7 @@ L'interface de Libera Suite est en anglais : les noms des menus et des boutons s
 | **Ouvrir et enregistrer** | Words `.docx .odt .rtf .txt .md`, Tables `.xlsx .ods .csv`, Slides `.pptx .odp`. Save, Save As, New. |
 | **Exporter** | Save As propose une liste de formats pour chaque application, PDF compris. Chaque format proposé est vérifié par une conversion réelle, dont le texte est relu. |
 | **PDF** | Commentaires, surlignages et dessins, formulaires remplis, pages ajoutées, supprimées, pivotées et déplacées, petites corrections de texte. L'enregistrement ajoute vos modifications après l'original, qui reste tel quel. [Travailler avec les documents](../guide/documents.md#pdfs) donne le détail. |
+| **Formulaires** | Fichier ▸ Nouveau ▸ Formulaire crée un formulaire PDF à remplir dans Libera Words : champs texte, listes, cases à cocher et d'autres. [Travailler avec les documents](../guide/documents.md#forms) donne le détail. |
 | **Documents protégés par un mot de passe** | Les documents, classeurs, présentations et PDF protégés par un mot de passe le demandent, et l'enregistrement le garde. Fichier ▸ Protéger en donne un, le change ou le retire, sauf pour un PDF signé ou restreint par son auteur. [Travailler avec les documents](../guide/documents.md#passwords) donne le détail. |
 | **Signatures numériques** | Les documents Word, Excel et PowerPoint montrent leurs signatures, valides ou non, et restent en lecture seule tant qu'ils sont signés. Signer demande un fichier de clé, PKCS#12 ou PEM, et sa phrase secrète. [Travailler avec les documents](../guide/documents.md#signatures) donne le détail. |
 | **Images** | Conservées à l'ouverture et à l'enregistrement ; Insertion ▸ Image fonctionne. |
@@ -72,7 +73,6 @@ Si vous rencontrez un problème qui ne figure *pas* dans cette liste, [signalez-
 ### Ailleurs
 
 - **La modification des diagrammes.** Diagrams ouvre un `.vsdx` et l'affiche. Le convertisseur ne sait écrire aucun format Visio : il n'y a donc rien à enregistrer, ni de modèle vierge pour commencer.
-- **Vos propres formulaires PDF.** Libera PDF remplit un formulaire ; en créer un n'est pas construit.
 - **La collaboration, le stockage en ligne, les comptes, la télémétrie.** Rien de tout cela n'est construit, ni en cours. [La feuille de route](/en/develop/roadmap/), en anglais, décrit à quoi chacun ressemblerait s'il arrivait. [Vos données restent chez vous](../index.md#what-leaves-your-machine) recense toute l'utilisation du réseau par l'application.
 
 ## Précisions sur certains manques

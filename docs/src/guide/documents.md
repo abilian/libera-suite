@@ -27,7 +27,7 @@ You can also open a document from inside the document window, through **File ▸
 
 **Dropping a document** on any Libera Suite window, the start window included, opens it in a window of its own. An image dropped on a document is inserted into it.
 
-**File ▸ New** offers a Document, a Spreadsheet or a Presentation from any window, each in a window of its own. On macOS, `⌘N` makes one of the same kind as the front window. Inside the document window, you get the same choice from **File ▸ Create New**.
+**File ▸ New** offers a Document, a Spreadsheet, a Presentation or a Form from any window, each in a window of its own. On macOS, `⌘N` makes one of the same kind as the front window. Inside the document window, you get the same choice from **File ▸ Create New**.
 
 ## Save
 
@@ -123,7 +123,13 @@ A `.pdf` opens in **Libera PDF**. Libera Suite is offered in *Open With* for a P
 
 **A PDF that asks for a password** opens once you give it, and saves with your changes, still under the same password. **A certified PDF cannot be saved**, even one whose certification permits comments: the save fails with a general error message, the file is left as it was, and your changes stay in the window.
 
-Creating a form is not possible yet, nor converting a PDF into a document.
+Converting a PDF into a document is not possible yet.
+
+## Forms {#forms}
+
+**File ▸ New ▸ Form**, or *Form* in the start window, makes a fillable PDF form in **Libera Words**. Its **Forms** tab adds a field where the cursor is: *Text Field*, *Combo Box*, *Dropdown*, *Checkbox*, *Radio Button*, *Image* and others. Everything else is written as in any document.
+
+**Save** writes a PDF whose fields are ordinary PDF form fields. The PDF also carries the form as you wrote it, so a form made in Libera Suite or Euro-Office opens in Libera Words again, to be changed.
 
 ## Documents with a password {#passwords}
 

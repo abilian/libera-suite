@@ -28,7 +28,7 @@ from support.browsers import launch
 
 from c_e2e.conftest import SYNC_REPORTS, flush_reports
 from libera import payload as payload_mod
-from libera.host import opening, server, session as sessions
+from libera.host import apps, opening, server, session as sessions
 from libera.host.session import Session
 
 if TYPE_CHECKING:
@@ -233,6 +233,7 @@ def editor_with(tmp_path, sample_document, monkeypatch, shared_browser):
         document: Path,
         locked_by: str | None,
         fonts: Path | None,
+        app: apps.App | None,
     ) -> Iterator[Editor]:
         monkeypatch.setattr(server.editor, "list_owned_keys", lambda: owned)
         sessions.SESSIONS.clear()
@@ -241,6 +242,7 @@ def editor_with(tmp_path, sample_document, monkeypatch, shared_browser):
             work=tmp_path / "0",
             document=document,
             fonts=fonts,
+            app=app,
         )
         sessions.configure(opened)
         opening.open_document(opened, document)
@@ -268,9 +270,11 @@ def editor_with(tmp_path, sample_document, monkeypatch, shared_browser):
         init_script: str | None = None,
         password: str | tuple[str, ...] | None = None,
         ready: bool = True,
+        app: apps.App | None = None,
     ) -> Editor:
+        """`app` is the editor's, when it is not the one the document picks."""
         document = document or sample
-        httpd, port, opened = _open(owned, document, locked_by, fonts)
+        httpd, port, opened = _open(owned, document, locked_by, fonts, app)
         made.append(httpd)
         context = shared_browser.new_context()
         made.append(context)

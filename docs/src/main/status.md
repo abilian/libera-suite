@@ -10,6 +10,7 @@ Libera Suite is early. This page is a status list: it says what is built, what i
 | **Open and save** | Words `.docx .odt .rtf .txt .md`, Tables `.xlsx .ods .csv`, Slides `.pptx .odp`. Save, Save As, New. |
 | **Export** | Save As offers a format popup per application, PDF included. Every format offered is checked by converting a document to it and reading its text back. |
 | **PDFs** | Comments, highlights and drawings, forms filled in, pages added, deleted, rotated and moved, small text corrections. Saving adds your changes after the original, which stays as it was. [Work with documents](../guide/documents.md#pdfs) has the detail. |
+| **Forms** | File ▸ New ▸ Form makes a fillable PDF form in Libera Words: text fields, lists, checkboxes and more. [Work with documents](../guide/documents.md#forms) has the detail. |
 | **Documents with a password** | Documents, spreadsheets, presentations and PDFs protected by a password ask for it, and saving keeps it. File ▸ Protect gives one, changes or removes it, but for a signed PDF or one whose author restricted it. [Work with documents](../guide/documents.md#passwords) has the detail. |
 | **Digital signatures** | Word, Excel and PowerPoint documents show their signatures, valid or not, and stay read-only while signed. Signing takes a key file, PKCS#12 or PEM, and its passphrase. [Work with documents](../guide/documents.md#signatures) has the detail. |
 | **Images** | Preserved on open and save; Insert ▸ Image works. |
@@ -70,7 +71,6 @@ If you hit something that is *not* on this list, [tell us about it](../feedback.
 ### Elsewhere
 
 - **Editing diagrams.** Diagrams opens `.vsdx` and shows it. The converter cannot write any Visio format, so there is nothing to save and no blank to start from.
-- **PDF forms of your own.** Libera PDF fills in a form; creating one is not built.
 - **Collaboration, cloud storage, accounts, telemetry.** None of it is built. None of it is being worked on. [The roadmap](../develop/roadmap.md) says what each would look like if it arrived. [What leaves your machine](../index.md#what-leaves-your-machine) lists the application's entire network use.
 
 ## Notes on specific gaps

@@ -1863,11 +1863,14 @@ member Asc.asc_docs_api.asc_AddAudioUrl(sImageUrlLocal, sAudioUrl, obj)  slide
 member Asc.asc_docs_api.asc_AddAudioUrlCallback(sImageUrlLocal, sAudioUrl, obj)  slide
 member Asc.asc_docs_api.asc_AddBlankPage()  word
 member Asc.asc_docs_api.asc_AddComplexFieldWithInstruction(instruction)  word
+member Asc.asc_docs_api.asc_AddComplexForm(json, formPr)  word
 member Asc.asc_docs_api.asc_AddContentControl(nType, oContentControlPr)  word
-member Asc.asc_docs_api.asc_AddContentControlCheckBox(oPr, oInternalPr, oCommonPr)  word
+member Asc.asc_docs_api.asc_AddContentControlCheckBox(oPr, oFormPr, oCommonPr)  word
 member Asc.asc_docs_api.asc_AddContentControlDatePicker(oPr, oCommonPr)  word
-member Asc.asc_docs_api.asc_AddContentControlList(isComboBox, oPr, oInternalPr, oCommonPr)  word
-member Asc.asc_docs_api.asc_AddContentControlPicture(oInternalPr, oCommonPr)  word
+member Asc.asc_docs_api.asc_AddContentControlList(isComboBox, oPr, oFormPr, oCommonPr)  word
+member Asc.asc_docs_api.asc_AddContentControlPicture(oFormPr, oCommonPr, isSignature)  word
+member Asc.asc_docs_api.asc_AddContentControlSignature(oFormPr, oCommonPr)  word
+member Asc.asc_docs_api.asc_AddContentControlTextForm(contentControlPr)  word
 member Asc.asc_docs_api.asc_AddCrossRefToBookmark(sName, nType, bHyperlink, bAboveBelow, sSeparator)  word
 member Asc.asc_docs_api.asc_AddCrossRefToCaption(sCaption, oParagraph, nType, bHyperlink, bAboveBelow)  word
 member Asc.asc_docs_api.asc_AddCrossRefToNote(oParagraph, nType, bHyperlink, bAboveBelow)  word
@@ -1919,6 +1922,7 @@ member Asc.asc_docs_api.asc_CompletePreparingOForm(disconnect)  word
 member Asc.asc_docs_api.asc_ContinueNumbering()  word
 member Asc.asc_docs_api.asc_ConvertEquationToMath(oEquation, isAll)  slide word
 member Asc.asc_docs_api.asc_ConvertFootnoteType(isCurrent, isFootnotes, isEndnotes)  word
+member Asc.asc_docs_api.asc_ConvertFormToJson(form)  word
 member Asc.asc_docs_api.asc_ConvertMathDisplayMode(isInline)  word
 member Asc.asc_docs_api.asc_ConvertMathView(isToLinear, isAll)  slide word
 member Asc.asc_docs_api.asc_ConvertTableToText(sep_type, sep, nested)  word
@@ -1964,6 +1968,7 @@ member Asc.asc_docs_api.asc_GetContentControlProperties()  word
 member Asc.asc_docs_api.asc_GetContentControlRightAnchorPosition(sId)  word
 member Asc.asc_docs_api.asc_GetCurrentColumnWidth()  word
 member Asc.asc_docs_api.asc_GetCurrentComplexField()  word
+member Asc.asc_docs_api.asc_GetCurrentComplexForm()  word
 member Asc.asc_docs_api.asc_GetCurrentContentControl()  word
 member Asc.asc_docs_api.asc_GetCurrentLevelTOC()  word
 member Asc.asc_docs_api.asc_GetCurrentNumberingId()  word
@@ -1980,6 +1985,7 @@ member Asc.asc_docs_api.asc_GetFirstLetterAutoCorrectExceptions(lang)  slide wor
 member Asc.asc_docs_api.asc_GetFontThumbnailsPath()  slide word
 member Asc.asc_docs_api.asc_GetFootnoteProps()  word
 member Asc.asc_docs_api.asc_GetFormKeysByType(type)  word
+member Asc.asc_docs_api.asc_GetFormValue(formId)  word
 member Asc.asc_docs_api.asc_GetFormsCountByKey(sKey)  word
 member Asc.asc_docs_api.asc_GetGlobalContentControlHighlightColor(isDefault)  word
 member Asc.asc_docs_api.asc_GetGlobalContentControlShowHighlight()  word
@@ -2127,6 +2133,7 @@ member Asc.asc_docs_api.asc_SetFastCollaborative(isOn)  slide word
 member Asc.asc_docs_api.asc_SetFirstLetterAutoCorrectExceptions(exceptions, lang)  slide word
 member Asc.asc_docs_api.asc_SetFixedForm(sId, isFixed)  word
 member Asc.asc_docs_api.asc_SetFootnoteProps(oFootnotePr, bApplyToAll)  word
+member Asc.asc_docs_api.asc_SetFormValue(value2, formId)  word
 member Asc.asc_docs_api.asc_SetGlobalContentControlHighlightColor(r, g, b)  word
 member Asc.asc_docs_api.asc_SetGlobalContentControlShowHighlight(isShow, r, g, b)  word
 member Asc.asc_docs_api.asc_SetGlobalTrackRevisions(bTrack)  word
@@ -3048,6 +3055,11 @@ member AscCommon.COpenProgress.asc_getCurrentImage()  cell slide visio word
 member AscCommon.COpenProgress.asc_getFontsCount()  cell slide visio word
 member AscCommon.COpenProgress.asc_getImagesCount()  cell slide visio word
 member AscCommon.COpenProgress.asc_getType()  cell slide visio word
+member AscCommon.CRoleSettings.asc_getColor()  word
+member AscCommon.CRoleSettings.asc_getFieldCount()  word
+member AscCommon.CRoleSettings.asc_getName()  word
+member AscCommon.CRoleSettings.asc_putColor(ascColor)  word
+member AscCommon.CRoleSettings.asc_putName(name)  word
 member AscCommon.CStyleImage.asc_getDisplayName()  cell slide visio word
 member AscCommon.CStyleImage.asc_getId()  cell slide visio word
 member AscCommon.CStyleImage.asc_getImage()  cell slide visio word
@@ -3677,6 +3689,16 @@ member AscFormat.asc_CChartSeria.asc_setTitle(title)  cell slide visio word
 member AscFormat.asc_CChartSeria.asc_setTitleFormula(val)  cell slide visio word
 member AscFormat.asc_CChartSeria.asc_setValFormula(formula)  cell slide visio word
 member AscFormat.asc_CChartSeria.asc_setxValFormula(formula)  cell slide visio word
+member AscOForm.CRole.asc_getSettings()  word
+member AscOForm.OForm.asc_addRole(roleSettings)  word
+member AscOForm.OForm.asc_canFillRole(roleName)  word
+member AscOForm.OForm.asc_editRole(name, roleSettings)  word
+member AscOForm.OForm.asc_getAllRoles()  word
+member AscOForm.OForm.asc_getRole(name)  word
+member AscOForm.OForm.asc_haveRole(name)  word
+member AscOForm.OForm.asc_moveDownRole(name)  word
+member AscOForm.OForm.asc_moveUpRole(name)  word
+member AscOForm.OForm.asc_removeRole(name, delegateName)  word
 member AscPDF.CTextField.asc_GetValue()  word
 member AscWord.Paragraph.asc_canAddRefToCaptionText(sCaption)  cell slide visio word
 member AscWord.Paragraph.asc_getText()  cell slide visio word
@@ -4058,6 +4080,8 @@ event asc_onMouseUp  cell
 event asc_onNeedUpdateExternalReference  cell
 event asc_onNeedUpdateExternalReferenceOnOpen  cell slide visio word
 event asc_onNotesShow  slide
+event asc_onOFormChangeFinal  word
+event asc_onOFormRoleFilled  word
 event asc_onOnTrackRevisionsChange  word
 event asc_onOpenDocumentProgress  cell slide visio word
 event asc_onOpenFilePdfForm  cell slide visio word
@@ -4217,6 +4241,7 @@ event asc_onUpdateExternalReference  cell slide word
 event asc_onUpdateExternalReferenceList  cell slide visio word
 event asc_onUpdateFormulasViewSettings  cell slide visio word
 event asc_onUpdateLayout  slide
+event asc_onUpdateOFormRoles  word
 event asc_onUpdateRedactState  word
 event asc_onUpdateRevisionsChangesPosition  word
 event asc_onUpdateScrolls  slide visio word

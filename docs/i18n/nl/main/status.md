@@ -12,6 +12,7 @@ De menubalk, het startvenster en de dialoogvensters van Libera Suite zijn in het
 | **Openen en opslaan** | Words `.docx .odt .rtf .txt .md`, Tables `.xlsx .ods .csv`, Slides `.pptx .odp`. Opslaan, Opslaan als, Nieuw. |
 | **Exporteren** | Save As biedt per programma een lijst met formaten, pdf inbegrepen. Elk aangeboden formaat is gecontroleerd door er een document naar te converteren en de tekst ervan terug te lezen. |
 | **Pdf's** | Opmerkingen, markeringen en tekeningen, ingevulde formulieren, pagina's toegevoegd, verwijderd, gedraaid en verplaatst, kleine tekstcorrecties. Bij het opslaan komen je wijzigingen achter het origineel, dat blijft zoals het was. [Werken met documenten](../guide/documents.md#pdfs) heeft de details. |
+| **Formulieren** | Bestand ▸ Nieuw ▸ Formulier maakt een invulbaar pdf-formulier in Libera Words: tekstvakken, lijsten, checkboxes en meer. [Werken met documenten](../guide/documents.md#forms) heeft de details. |
 | **Documenten met een wachtwoord** | Documenten, spreadsheets, presentaties en pdf's met een wachtwoord vragen erom, en bij het opslaan blijft het behouden. Bestand ▸ Beveiligen geeft er een, wijzigt of verwijdert het, behalve bij een ondertekende pdf of een die de auteur heeft beperkt. [Werken met documenten](../guide/documents.md#passwords) geeft de details. |
 | **Digitale handtekeningen** | Word-, Excel- en PowerPoint-documenten tonen hun handtekeningen, geldig of niet, en blijven alleen-lezen zolang ze ondertekend zijn. Ondertekenen vraagt een sleutelbestand, PKCS#12 of PEM, en het wachtwoord ervan. [Werken met documenten](../guide/documents.md#signatures) geeft de details. |
 | **Afbeeldingen** | Blijven behouden bij openen en opslaan; Invoegen ▸ Afbeelding werkt. |
@@ -72,7 +73,6 @@ Loop je tegen iets aan dat *niet* op deze lijst staat, [laat het ons weten](../f
 ### Elders
 
 - **Diagrammen bewerken.** Diagrams opent een `.vsdx` en toont die. De converter kan geen enkel Visio-formaat schrijven, dus er valt niets op te slaan en er is geen leeg sjabloon om mee te beginnen.
-- **Eigen pdf-formulieren.** Libera PDF vult een formulier in; er een maken is niet gebouwd.
 - **Samenwerken, cloudopslag, accounts, telemetrie.** Niets daarvan is gebouwd, en aan niets daarvan wordt gewerkt. [De roadmap](/en/develop/roadmap/), in het Engels, beschrijft hoe elk ervan eruit zou zien als het er kwam. [Wat je computer verlaat](../index.md#what-leaves-your-machine) noemt al het netwerkgebruik van de toepassing.
 
 ## Toelichting bij enkele ontbrekende onderdelen

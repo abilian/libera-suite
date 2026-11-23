@@ -57,10 +57,10 @@ def _write_source(app: apps.App, tmp_path: pathlib.Path) -> pathlib.Path:
 
     Words reads it from a .txt and Tables from a .csv: x2t's Editor.bin from a
     .txt has no section properties, the shape that made Save As RTF write no
-    text through payloads 0.2 to 0.4. Slides has no plain-text source, so the
-    sentence goes into the blank's title.
+    text through payloads 0.2 to 0.4. A form is a Words document too. Slides
+    has no plain-text source, so the sentence goes into the blank's title.
     """
-    if app.name == "words":
+    if app.name in {"words", "forms"}:
         source = tmp_path / "source.txt"
         source.write_text(SENTENCE + "\n", encoding="utf-8")
         return source

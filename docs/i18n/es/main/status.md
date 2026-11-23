@@ -12,6 +12,7 @@ La interfaz de Libera Suite está en inglés: los menús y botones se citan aqu�
 | **Abrir y guardar** | Words `.docx .odt .rtf .txt .md`, Tables `.xlsx .ods .csv`, Slides `.pptx .odp`. Save, Save As, New. |
 | **Exportar** | Save As ofrece una lista de formatos para cada aplicación, PDF incluido. Cada formato ofrecido se comprueba con una conversión real, cuyo texto se vuelve a leer. |
 | **PDF** | Comentarios, resaltados y dibujos, formularios rellenados, páginas añadidas, eliminadas, giradas y movidas, pequeñas correcciones de texto. Al guardar, tus cambios van después del original, que queda como estaba. [Trabajar con documentos](../guide/documents.md#pdfs) tiene el detalle. |
+| **Formularios** | Archivo ▸ Nuevo ▸ Formulario crea un formulario PDF rellenable en Libera Words: campos de texto, listas, casillas y más. [Trabajar con documentos](../guide/documents.md#forms) tiene el detalle. |
 | **Documentos con contraseña** | Los documentos, hojas de cálculo, presentaciones y PDF protegidos con contraseña la piden, y al guardar se conserva. Archivo ▸ Proteger pone una, la cambia o la quita, salvo en un PDF firmado o restringido por su autor. [Trabajar con documentos](../guide/documents.md#passwords) tiene los detalles. |
 | **Firmas digitales** | Los documentos de Word, Excel y PowerPoint muestran sus firmas, válidas o no, y quedan en solo lectura mientras están firmados. Para firmar hace falta un archivo de clave, PKCS#12 o PEM, y su contraseña. [Trabajar con documentos](../guide/documents.md#signatures) tiene los detalles. |
 | **Imágenes** | Se conservan al abrir y al guardar; Insertar ▸ Imagen funciona. |
@@ -72,7 +73,6 @@ Si te encuentras con algo que *no* está en esta lista, [cuéntanoslo](../feedba
 ### En otros ámbitos
 
 - **Editar diagramas.** Diagrams abre un archivo `.vsdx` y lo muestra. El conversor no sabe escribir ningún formato de Visio: no hay nada que guardar ni una plantilla en blanco con la que empezar.
-- **Formularios PDF propios.** Libera PDF rellena un formulario; crear uno no está construido.
 - **Colaboración, almacenamiento en la nube, cuentas, telemetría.** Nada de esto está hecho ni en marcha. [La hoja de ruta](/en/develop/roadmap/), en inglés, describe cómo sería cada uno si llegara. [Qué sale de tu máquina](../index.md#what-leaves-your-machine) recoge todo el uso de la red por parte de la aplicación.
 
 ## Notas sobre algunas carencias

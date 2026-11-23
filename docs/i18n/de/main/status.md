@@ -12,6 +12,7 @@ Die Oberfläche von Libera Suite ist englisch: Menüs und Schaltflächen werden 
 | **Öffnen und speichern** | Words `.docx .odt .rtf .txt .md`, Tables `.xlsx .ods .csv`, Slides `.pptx .odp`. Save, Save As, New. |
 | **Exportieren** | Save As bietet für jede Anwendung eine Formatliste an, PDF eingeschlossen. Jedes angebotene Format wird durch eine echte Konvertierung geprüft, deren Text danach wieder gelesen wird. |
 | **PDFs** | Kommentare, Markierungen und Zeichnungen, ausgefüllte Formulare, eingefügte, gelöschte, gedrehte und verschobene Seiten, kleine Textkorrekturen. Beim Speichern kommen Ihre Änderungen hinter das Original, das bleibt, wie es war. [Mit Dokumenten arbeiten](../guide/documents.md#pdfs) hat die Einzelheiten. |
+| **Formulare** | Datei ▸ Neu ▸ Formular erstellt ein ausfüllbares PDF-Formular in Libera Words: Textfelder, Listen, Kontrollkästchen und mehr. [Mit Dokumenten arbeiten](../guide/documents.md#forms) hat die Einzelheiten. |
 | **Kennwortgeschützte Dokumente** | Kennwortgeschützte Dokumente, Tabellen, Präsentationen und PDFs fragen nach ihrem Kennwort, und beim Speichern bleibt es erhalten. Datei ▸ Schützen gibt eines, ändert oder entfernt es, außer bei einem signierten oder von seinem Autor eingeschränkten PDF. [Mit Dokumenten arbeiten](../guide/documents.md#passwords) beschreibt die Einzelheiten. |
 | **Digitale Signaturen** | Word-, Excel- und PowerPoint-Dokumente zeigen ihre Signaturen, gültig oder nicht, und bleiben schreibgeschützt, solange sie signiert sind. Zum Signieren braucht es eine Schlüsseldatei, PKCS#12 oder PEM, und ihr Kennwort. [Mit Dokumenten arbeiten](../guide/documents.md#signatures) beschreibt die Einzelheiten. |
 | **Bilder** | Bleiben beim Öffnen und Speichern erhalten; Einfügen ▸ Bild funktioniert. |
@@ -72,7 +73,6 @@ Wenn Sie auf etwas stoßen, das *nicht* auf dieser Liste steht, [melden Sie es u
 ### Anderswo
 
 - **Diagramme bearbeiten.** Diagrams öffnet eine `.vsdx`-Datei und zeigt sie an. Der Konverter kann kein Visio-Format schreiben, also gibt es nichts zu speichern und keine leere Vorlage für den Anfang.
-- **Eigene PDF-Formulare.** Libera PDF füllt ein Formular aus; eines zu erstellen ist nicht gebaut.
 - **Zusammenarbeit, Cloud-Speicher, Konten, Telemetrie.** Nichts davon ist gebaut, und an nichts davon wird gearbeitet. [Die Roadmap](/en/develop/roadmap/), auf Englisch, beschreibt, wie jedes davon aussähe, falls es käme. [Was Ihren Rechner verlässt](../index.md#what-leaves-your-machine) führt die gesamte Netzwerknutzung der Anwendung auf.
 
 ## Hinweise zu einzelnen Lücken

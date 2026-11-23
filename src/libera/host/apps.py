@@ -23,6 +23,10 @@ ppsm 134) are here for a plain Save, not for Save As: a document's VBA
 goes through x2t byte for byte, and without its id a plain Save asked for
 a new file in a format that has nowhere to keep it.
 
+A form is a PDF of Euro-Office's own: the `.docx` it was made from, kept
+inside it, which the Words editor opens with its form tools (FORMS). Only
+its first bytes tell it from any other PDF, so `choose_for` reads them.
+
 Diagrams is a viewer. x2t refuses every DRAW id -- 16385 and its siblings all
 come back rc=88 -- and `document-templates` ships no blank for one, so there
 is nothing to save and nothing to create. It opens .vsdx and shows it.
@@ -216,7 +220,25 @@ PDFS = App(
     converted=False,
 )
 
-ALL = (WORDS, TABLES, SLIDES, DIAGRAMS, PDFS)
+FORMS = App(
+    name="forms",
+    title="Libera Words",
+    noun="Form",
+    # Ours alone: web-apps opens a PDF that says isForm in the Words editor
+    # whatever the document type, so this only names the kind to the host.
+    doctype="form",
+    ext="pdf",
+    # A .pdf is the PDF editor's unless its content says form: choose_for.
+    opens=frozenset(),
+    # AVS_OFFICESTUDIO_FILE_DOCUMENT_OFORM_PDF: x2t writes the PDF with its
+    # fields, and the .docx inside it again.
+    formats={0: ("pdf", 87), 87: ("pdf", 87)},
+    recent_id=87,
+    save_formats=(("PDF (.pdf)", "pdf"),),
+    blank="new.pdf",
+)
+
+ALL = (WORDS, TABLES, SLIDES, DIAGRAMS, PDFS, FORMS)
 BY_NAME = {app.name: app for app in ALL}
 
 
@@ -228,7 +250,31 @@ def choose_for(document: pathlib.Path) -> App:
     spreadsheet.
     """
     ext = document.suffix.lstrip(".").lower()
+    if ext == "pdf" and is_form(document):
+        return FORMS
     return next((app for app in ALL if ext in app.opens), WORDS)
+
+
+# What core's format checker looks for (isPdfOformFormatFile), in the first
+# 4 KB it reads: after this marker, object 1 names the form's metadata
+# before its stream starts.
+FORM_START = b"%\xcd\xca\xd2\xa9\r1 0 obj\n<<\n"
+
+
+def is_form(document: pathlib.Path) -> bool:
+    """Whether a PDF is a form of Euro-Office's, which carries the .docx it
+    was made from. A file not there yet is no form."""
+    try:
+        with document.open("rb") as f:
+            head = f.read(4096)
+    except FileNotFoundError:
+        return False
+    start = head.find(FORM_START)
+    if start < 0:
+        return False
+    rest = head[start + len(FORM_START) :]
+    meta, stream = rest.find(b"ONLYOFFICEFORM"), rest.find(b"stream\r\n")
+    return 0 <= meta < stream
 
 
 def is_document(path: pathlib.Path) -> bool:

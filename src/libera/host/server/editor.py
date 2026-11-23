@@ -14,7 +14,7 @@ import urllib.parse
 from typing import TYPE_CHECKING
 
 from libera import timeline
-from libera.host import desktop, hooks, instance, language, shortcuts
+from libera.host import apps, desktop, hooks, instance, language, shortcuts
 from libera.host.desktop import editor_user_id, lookup_local_user
 from libera.host.server import diagnostics
 from libera.host.server.api import NO_CONTENT, Refused, Request, Response, endpoint
@@ -211,15 +211,18 @@ def make_editor_url(port: int, session: Session, title: str) -> str:
     app = session.editor
     mode = "edit" if app.editable else "view"
     ext = pathlib.Path(title).suffix.lstrip(".").lower() or app.ext
+    # A form is the Words editor's, told by isForm: api.js knows no document
+    # type of the name, and stops with an alert at one it does not know.
+    form = app is apps.FORMS
     return (
         f"http://127.0.0.1:{port}/web-apps/apps/api/documents/index.html"
-        f"?doctype={app.doctype}&mode={mode}"
+        f"?doctype={'word' if form else app.doctype}&mode={mode}"
         f"&lang={urllib.parse.quote(language.get_language())}"
         f"&title={urllib.parse.quote(title)}"
         f"&filetype={ext}&session={urllib.parse.quote(session.id)}"
         f"&key={instance.TOKEN}"
         f"&userid={editor_user_id()}"
-        f"&username={urllib.parse.quote(user_name)}"
+        f"&username={urllib.parse.quote(user_name)}" + ("&isForm=true" if form else "")
     )
 
 

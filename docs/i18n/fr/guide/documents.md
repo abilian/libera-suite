@@ -29,7 +29,7 @@ Vous pouvez aussi ouvrir un document depuis la fenêtre du document, par **Fichi
 
 **Un document déposé** sur une fenêtre de Libera Suite, fenêtre de démarrage comprise, s'ouvre dans sa propre fenêtre. Une image déposée sur un document y est insérée.
 
-**Fichier ▸ Nouveau** propose un document, une feuille de calcul ou une présentation depuis n'importe quelle fenêtre, chacun dans sa propre fenêtre. Sous macOS, `⌘N` en crée un du même type que la fenêtre au premier plan. Dans la fenêtre du document, **Fichier ▸ Nouveau document** vous demande lequel des trois créer.
+**Fichier ▸ Nouveau** propose un document, une feuille de calcul, une présentation ou un formulaire depuis n'importe quelle fenêtre, chacun dans sa propre fenêtre. Sous macOS, `⌘N` en crée un du même type que la fenêtre au premier plan. Dans la fenêtre du document, **Fichier ▸ Nouveau document** vous demande lequel créer.
 
 ## Enregistrer
 
@@ -125,7 +125,13 @@ Un `.pdf` s'ouvre dans **Libera PDF**. Libera Suite est proposé dans *Ouvrir av
 
 **Un PDF qui demande un mot de passe** s'ouvre une fois le mot de passe donné, et s'enregistre avec vos modifications, toujours sous le même mot de passe. **Un PDF certifié ne s'enregistre pas**, même si sa certification autorise les commentaires : l'enregistrement échoue avec un message d'erreur général, le fichier reste tel quel, et vos modifications restent dans la fenêtre.
 
-Créer un formulaire n'est pas encore possible, ni convertir un PDF en document.
+Convertir un PDF en document n'est pas encore possible.
+
+## Formulaires {#forms}
+
+**Fichier ▸ Nouveau ▸ Formulaire**, ou *Formulaire* dans la fenêtre d'accueil, crée un formulaire PDF à remplir dans **Libera Words**. Son onglet **Formulaires** ajoute un champ à l'emplacement du curseur : *Champ texte*, *Zone de liste déroulante*, *Liste déroulante*, *Case à cocher*, *Bouton radio*, *Image* et d'autres. Le reste s'écrit comme dans n'importe quel document.
+
+**Enregistrer** écrit un PDF dont les champs sont des champs de formulaire PDF ordinaires. Le PDF contient aussi le formulaire tel que vous l'avez écrit : un formulaire créé dans Libera Suite ou Euro-Office se rouvre donc dans Libera Words, pour être modifié.
 
 ## Documents protégés par un mot de passe {#passwords}
 

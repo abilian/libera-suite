@@ -78,11 +78,13 @@ def start_window(tmp_path, shared_browser):
 
 
 def test_it_offers_a_new_document_of_each_kind_that_can_be_made(start_window):
-    """Three editors can create; Diagrams is a viewer and must not be offered."""
+    """Four kinds can be made; Diagrams and the PDF editor have no blank and
+    must not be offered."""
     assert start_window.locator("#new .kind").all_inner_texts() == [
         "Document",
         "Spreadsheet",
         "Presentation",
+        "Form",
     ]
 
 

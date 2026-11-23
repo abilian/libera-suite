@@ -2097,11 +2097,14 @@ declare namespace Asc {
     asc_AddAudioUrlCallback(sImageUrlLocal?: unknown, sAudioUrl?: unknown, obj?: unknown): unknown;
     asc_AddBlankPage(): unknown;
     asc_AddComplexFieldWithInstruction(instruction?: unknown): unknown;
+    asc_AddComplexForm(json?: unknown, formPr?: unknown): unknown;
     asc_AddContentControl(nType?: unknown, oContentControlPr?: unknown): unknown;
-    asc_AddContentControlCheckBox(oPr?: unknown, oInternalPr?: unknown, oCommonPr?: unknown): unknown;
+    asc_AddContentControlCheckBox(oPr?: unknown, oFormPr?: unknown, oCommonPr?: unknown): unknown;
     asc_AddContentControlDatePicker(oPr?: unknown, oCommonPr?: unknown): unknown;
-    asc_AddContentControlList(isComboBox?: unknown, oPr?: unknown, oInternalPr?: unknown, oCommonPr?: unknown): unknown;
-    asc_AddContentControlPicture(oInternalPr?: unknown, oCommonPr?: unknown): unknown;
+    asc_AddContentControlList(isComboBox?: unknown, oPr?: unknown, oFormPr?: unknown, oCommonPr?: unknown): unknown;
+    asc_AddContentControlPicture(oFormPr?: unknown, oCommonPr?: unknown, isSignature?: unknown): unknown;
+    asc_AddContentControlSignature(oFormPr?: unknown, oCommonPr?: unknown): unknown;
+    asc_AddContentControlTextForm(contentControlPr?: unknown): unknown;
     asc_AddCrossRefToBookmark(sName?: unknown, nType?: unknown, bHyperlink?: unknown, bAboveBelow?: unknown, sSeparator?: unknown): unknown;
     asc_AddCrossRefToCaption(sCaption?: unknown, oParagraph?: unknown, nType?: unknown, bHyperlink?: unknown, bAboveBelow?: unknown): unknown;
     asc_AddCrossRefToNote(oParagraph?: unknown, nType?: unknown, bHyperlink?: unknown, bAboveBelow?: unknown): unknown;
@@ -2153,6 +2156,7 @@ declare namespace Asc {
     asc_ContinueNumbering(): unknown;
     asc_ConvertEquationToMath(oEquation?: unknown, isAll?: unknown): unknown;
     asc_ConvertFootnoteType(isCurrent?: unknown, isFootnotes?: unknown, isEndnotes?: unknown): unknown;
+    asc_ConvertFormToJson(form?: unknown): unknown;
     asc_ConvertMathDisplayMode(isInline?: unknown): unknown;
     asc_ConvertMathView(isToLinear?: unknown, isAll?: unknown): unknown;
     asc_ConvertTableToText(sep_type?: unknown, sep?: unknown, nested?: unknown): unknown;
@@ -2198,6 +2202,7 @@ declare namespace Asc {
     asc_GetContentControlRightAnchorPosition(sId?: unknown): unknown;
     asc_GetCurrentColumnWidth(): unknown;
     asc_GetCurrentComplexField(): unknown;
+    asc_GetCurrentComplexForm(): unknown;
     asc_GetCurrentContentControl(): unknown;
     asc_GetCurrentLevelTOC(): unknown;
     asc_GetCurrentNumberingId(): unknown;
@@ -2214,6 +2219,7 @@ declare namespace Asc {
     asc_GetFontThumbnailsPath(): unknown;
     asc_GetFootnoteProps(): unknown;
     asc_GetFormKeysByType(type?: unknown): unknown;
+    asc_GetFormValue(formId?: unknown): unknown;
     asc_GetFormsCountByKey(sKey?: unknown): unknown;
     asc_GetGlobalContentControlHighlightColor(isDefault?: unknown): unknown;
     asc_GetGlobalContentControlShowHighlight(): unknown;
@@ -2361,6 +2367,7 @@ declare namespace Asc {
     asc_SetFirstLetterAutoCorrectExceptions(exceptions?: unknown, lang?: unknown): unknown;
     asc_SetFixedForm(sId?: unknown, isFixed?: unknown): unknown;
     asc_SetFootnoteProps(oFootnotePr?: unknown, bApplyToAll?: unknown): unknown;
+    asc_SetFormValue(value2?: unknown, formId?: unknown): unknown;
     asc_SetGlobalContentControlHighlightColor(r?: unknown, g?: unknown, b?: unknown): unknown;
     asc_SetGlobalContentControlShowHighlight(isShow?: unknown, r?: unknown, g?: unknown, b?: unknown): unknown;
     asc_SetGlobalTrackRevisions(bTrack?: unknown): unknown;
@@ -3296,6 +3303,13 @@ declare namespace AscCommon {
     asc_getImagesCount(): unknown;
     asc_getType(): unknown;
   }
+  interface CRoleSettings {
+    asc_getColor(): unknown;
+    asc_getFieldCount(): unknown;
+    asc_getName(): unknown;
+    asc_putColor(ascColor?: unknown): unknown;
+    asc_putName(name?: unknown): unknown;
+  }
   interface CStyleImage {
     asc_getDisplayName(): unknown;
     asc_getId(): unknown;
@@ -4026,6 +4040,23 @@ declare namespace AscFormat {
     asc_setTitleFormula(val?: unknown): unknown;
     asc_setValFormula(formula?: unknown): unknown;
     asc_setxValFormula(formula?: unknown): unknown;
+  }
+}
+
+declare namespace AscOForm {
+  interface CRole {
+    asc_getSettings(): unknown;
+  }
+  interface OForm {
+    asc_addRole(roleSettings?: unknown): unknown;
+    asc_canFillRole(roleName?: unknown): unknown;
+    asc_editRole(name?: unknown, roleSettings?: unknown): unknown;
+    asc_getAllRoles(): unknown;
+    asc_getRole(name?: unknown): unknown;
+    asc_haveRole(name?: unknown): unknown;
+    asc_moveDownRole(name?: unknown): unknown;
+    asc_moveUpRole(name?: unknown): unknown;
+    asc_removeRole(name?: unknown, delegateName?: unknown): unknown;
   }
 }
 

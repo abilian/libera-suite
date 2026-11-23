@@ -29,7 +29,7 @@ Je kunt een document ook vanuit een open document openen, via **Bestand ▸ Open
 
 **Een document dat je** op een venster van Libera Suite sleept, het startvenster inbegrepen, opent in een eigen venster. Een afbeelding die je op een document sleept, wordt erin ingevoegd.
 
-**Bestand ▸ Nieuw** biedt vanuit elk venster een Document, een Rekenblad of een Presentatie aan, elk in een eigen venster. Op macOS maakt `⌘N` er een van dezelfde soort als het voorste venster. Binnen het document zelf krijg je dezelfde keuze via **Bestand ▸ Nieuw maken**.
+**Bestand ▸ Nieuw** biedt vanuit elk venster een Document, een Rekenblad, een Presentatie of een Formulier aan, elk in een eigen venster. Op macOS maakt `⌘N` er een van dezelfde soort als het voorste venster. Binnen het document zelf krijg je dezelfde keuze via **Bestand ▸ Nieuw maken**.
 
 ## Opslaan
 
@@ -125,7 +125,13 @@ Een `.pdf` opent in **Libera PDF**. Libera Suite wordt voor een pdf aangeboden o
 
 **Een pdf die om een wachtwoord vraagt** opent zodra je het wachtwoord geeft, en wordt met je wijzigingen opgeslagen, nog steeds met hetzelfde wachtwoord. **Een gecertificeerde pdf kan niet worden opgeslagen**, ook niet als de certificering opmerkingen toestaat: het opslaan mislukt met een algemene foutmelding, het bestand blijft zoals het was, en je wijzigingen blijven in het venster.
 
-Een formulier maken kan nog niet, en een pdf omzetten naar een document ook niet.
+Een pdf omzetten naar een document kan nog niet.
+
+## Formulieren {#forms}
+
+**Bestand ▸ Nieuw ▸ Formulier**, of *Formulier* in het startvenster, maakt een invulbaar pdf-formulier in **Libera Words**. Het tabblad **Formulieren** voegt een veld in waar de cursor staat: *Tekstvak*, *Keuzelijst*, *Dropdown*, *Checkbox*, *Radial knop*, *Afbeelding* en meer. De rest schrijf je zoals in elk document.
+
+**Opslaan** schrijft een pdf waarvan de velden gewone pdf-formuliervelden zijn. De pdf bevat ook het formulier zoals je het schreef, dus een formulier dat in Libera Suite of Euro-Office is gemaakt, opent weer in Libera Words, om het te wijzigen.
 
 ## Documenten met een wachtwoord {#passwords}
 

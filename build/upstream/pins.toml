@@ -7,6 +7,9 @@
 [repos]
 core       = "e58a636f3a23cb0e40c5f6f1d44a38c83ca7bf97"  # 2026-11-21, Euro-Office main
 sdkjs      = "1ee04e9a8019ad7374d49fc1988ca20fea070be4"  # 2026-11-19, Euro-Office main
+# The form creator: the Words editor's form tools, which sdkjs turns on only
+# when it is built with this addon (payload.sh, SDK_ADDONS). AGPL, as sdkjs.
+sdkjs-forms = "5c2f5a010dae3581adda34d9bab20b1903c94081"  # 2026-10-13, Euro-Office main
 web-apps   = "c55256f39a71892e5b55dd081c3880ad4e947a45"  # 2026-11-21, Euro-Office main
 core-fonts = "9cd64d6eedc72b75b7271f325f075cb8c73e59fa"  # 2026-10-13, DesktopEditors v9.3.8
 # Blank and sample documents, per locale. core/Common/empty/*.bin looks like

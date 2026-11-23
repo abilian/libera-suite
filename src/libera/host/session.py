@@ -13,6 +13,7 @@ came from reading `H` on a thread that had bound none, or the wrong one.
 from __future__ import annotations
 
 import contextlib
+import functools
 import json
 import logging
 import os
@@ -85,7 +86,7 @@ class Session:
     document: pathlib.Path | None = None
     shot: pathlib.Path | None = None
     # Which editor this window is. Derived from the document when not given,
-    # so `libera sheet.xlsx` opens Tables.
+    # so `libera sheet.xlsx` opens Tables, and a form the Words editor.
     app: apps.App | None = None
     # pywebview's uid for the window showing this session, once there is one.
     window: str | None = None
@@ -141,8 +142,11 @@ class Session:
         """
         return self.work.name
 
-    @property
+    @functools.cached_property
     def editor(self) -> apps.App:
+        """Decided once: a form is told from a PDF by its content, which a
+        file renamed or replaced while its window is open would no longer
+        say."""
         if self.app is not None:
             return self.app
         return apps.choose_for(self.document) if self.document else apps.WORDS
