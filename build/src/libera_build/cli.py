@@ -38,6 +38,7 @@ from libera_build import (
     linux,
     report,
     tidy,
+    word,
 )
 from libera_build.buildbox import BoxOptions
 from libera_build.containers import host_arch
@@ -546,6 +547,8 @@ def bench(args: argparse.Namespace) -> Steps:
 
 
 def fidelity(args: argparse.Namespace) -> Steps:
+    if args.rest[:1] == ["references"]:
+        return [Call(word.main, (list(args.rest[1:]),))]
     return [Call(fidelity_.main, (list(args.rest),))]
 
 

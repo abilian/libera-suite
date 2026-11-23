@@ -8,13 +8,12 @@ Windows answers, in test_office_signatures.py.
 
 from __future__ import annotations
 
-import pathlib
 import shutil
 import subprocess
-import time
 from typing import TYPE_CHECKING
 
 import pytest
+from libera_build import word
 from support.protected import SECRET, SENTENCE, is_encrypted, make_protected
 
 from libera.host import apps
@@ -22,56 +21,16 @@ from libera.host import apps
 from .conftest import signed_document
 
 if TYPE_CHECKING:
+    import pathlib
     from collections.abc import Iterator
 
     from .driver import Run
 
-WORD = pathlib.Path("/Applications/Microsoft Word.app")
-# Word is sandboxed: anywhere else, opening a file puts up a dialog asking for access.
-# Read here, before a test's home takes the place of the real one.
-WORD_FOLDER = (
-    pathlib.Path.home() / "Library/Containers/com.microsoft.Word/Data/libera-check"
-)
 WORD_PASSWORD = "zqx-Word-Pass-7"
 WORD_SENTENCE = "Word wrote this sentence, zqx-word-sentence."
 MARK = "zqx-typed-4471"
 
-pytestmark = pytest.mark.skipif(not WORD.is_dir(), reason="no Word for Mac here")
-
-
-def stop_word() -> None:
-    """Word 16.95 closes no document for a script, however asked (-1708), and quits
-    only with none open ("User cancelled", -128), measured on 2026-11-05. So it is
-    stopped, with nothing unsaved in it, read only or saved. Its error reporter then
-    says so in a dialog, "A Force Quit was performed", whose OK starts Word again;
-    stopping that too takes the dialog away and leaves Word gone."""
-    subprocess.run(["pkill", "-TERM", "-x", "Microsoft Word"], check=False)
-    deadline = time.monotonic() + 20
-    # The reporter comes about three seconds after, and Word waits for it.
-    settled = 0
-    while settled < 12 and time.monotonic() < deadline:
-        # By its path: `-x` reads a name cut to 16 characters, and this has 25.
-        reporter = subprocess.run(
-            ["pkill", "-TERM", "-f", "Microsoft Error Reporting.app"],
-            check=False,
-            capture_output=True,
-        )
-        settled = 0 if reporter.returncode == 0 or word_is_running() else settled + 1
-        time.sleep(0.25)
-    if word_is_running():
-        # Stuck on a dialog, a Word does not hear the first: nothing of anyone's is in
-        # it, since these only start when it is not running.
-        subprocess.run(["pkill", "-KILL", "-x", "Microsoft Word"], check=False)
-        time.sleep(2)
-        subprocess.run(
-            ["pkill", "-TERM", "-f", "Microsoft Error Reporting.app"],
-            check=False,
-            capture_output=True,
-        )
-    # What a Word that was stopped leaves beside each file, and which holds up the
-    # next Word's opening it: it never answered a script again, on 2026-11-05.
-    for lock in WORD_FOLDER.glob("~$*"):
-        lock.unlink()
+pytestmark = pytest.mark.skipif(not word.APP.is_dir(), reason="no Word for Mac here")
 
 
 def word_script(script: str, *argv: str) -> subprocess.CompletedProcess[str]:
@@ -85,14 +44,7 @@ def word_script(script: str, *argv: str) -> subprocess.CompletedProcess[str]:
             timeout=90,
         )
     finally:
-        stop_word()
-
-
-def word_is_running() -> bool:
-    found = subprocess.run(
-        ["pgrep", "-x", "Microsoft Word"], check=False, capture_output=True
-    )
-    return found.returncode == 0
+        word.stop()
 
 
 WORD_ENCRYPTS = """
@@ -139,12 +91,12 @@ def word_refuses(path: pathlib.Path, password: str) -> bool:
 
 @pytest.fixture
 def word_folder() -> Iterator[pathlib.Path]:
-    if word_is_running():
+    if word.is_running():
         pytest.skip("Word is open, and these stop it")
-    WORD_FOLDER.mkdir(parents=True, exist_ok=True)
-    yield WORD_FOLDER
-    if not word_is_running():
-        shutil.rmtree(WORD_FOLDER, ignore_errors=True)
+    word.FOLDER.mkdir(parents=True, exist_ok=True)
+    yield word.FOLDER
+    if not word.is_running():
+        shutil.rmtree(word.FOLDER, ignore_errors=True)
 
 
 def test_a_file_word_protected_is_edited_here_and_read_back(

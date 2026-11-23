@@ -1,6 +1,7 @@
 """Does the same build print the same document the same way twice?
 
     lb fidelity [DOC...] [--runs N] [--out DIR] [--ref DIR]
+    lb fidelity references [ID...] [--out DIR]    the PDFs --ref reads, by Word
 
 The first stage of measuring fidelity (notes/plans/00-roadmap.md): before a
 score against a reference can mean anything, two runs of one build on one
@@ -23,10 +24,10 @@ on, where they can be looked at. Exit status 1 if any page differs, a page
 count differs, or a conversion fails.
 
 With --ref, the corpus is also scored against reference PDFs, `<id>.pdf` in
-that folder (exported from Word for the web, as notes/plans/release-0.7.md
-says): the first run's PDFs go to candidates/ and ElixirOffice's
-tools/fidelity/compare.py, from the corpus's own checkout, compares them page
-by page into score/, its report at score/report/index.html. It needs numpy,
+that folder (`lb fidelity references` makes them with Word for Mac): the first
+run's PDFs go to candidates/ and ElixirOffice's tools/fidelity/compare.py, from
+the corpus's own checkout, compares them page by page into score/, its
+report at score/report/index.html. It needs numpy,
 OpenCV and scikit-image, which uv installs for it; this module stays standard
 library only. Its main score, the penalty score out of 100, is theirs too,
 so the two projects' numbers compare. Only runs that gave the same pages
