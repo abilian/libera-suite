@@ -133,6 +133,8 @@ Converting a PDF into a document is not possible yet.
 
 This is for forms made in Libera Suite or Euro-Office, which carry the document they were made from. Any other PDF form opens in Libera PDF, and is filled in there, as above.
 
+Keep a copy of a form you may want to change later. Another application that saves it, such as Preview on a Mac, can drop that document: the fields and what was filled in stay, but the form then opens in Libera PDF, and **Edit Form** is no longer possible.
+
 ## Documents with a password {#passwords}
 
 A document protected by a password, by Word, LibreOffice or Libera Suite, asks for it as it opens, and again after a wrong one. Saving keeps the password: the file is written protected, as it was. A print is a PDF protected by the same password. Those formats cannot keep a password: text, CSV, TSV, RTF, HTML, Markdown, EPUB and FB2. Saving as one asks first, and *Save Without Password* writes the file unprotected; the window then has that file open, with no password.

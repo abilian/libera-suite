@@ -135,6 +135,8 @@ Non è ancora possibile convertire un PDF in un documento.
 
 Vale per i moduli creati in Libera Suite o in Euro-Office, che contengono il documento da cui sono fatti. Qualsiasi altro modulo PDF si apre in Libera PDF e si compila lì, come sopra.
 
+Conserva una copia di un modulo che potresti voler modificare in seguito. Un'altra applicazione che lo salva, come Anteprima su un Mac, può eliminarne quel documento: i campi e ciò che vi è stato compilato restano, ma il modulo si apre allora in Libera PDF, e **Modifica modulo** non è più possibile.
+
 ## Documenti protetti da password {#passwords}
 
 Un documento protetto da una password, da Word, LibreOffice o Libera Suite, la chiede all'apertura, e di nuovo dopo una password sbagliata. Il salvataggio conserva la password: il file viene scritto protetto, com'era. Una stampa è un PDF protetto dalla stessa password. Alcuni formati non possono conservare una password: testo, CSV, TSV, RTF, HTML, Markdown, EPUB e FB2. Il salvataggio in uno di essi chiede prima, e *Salva senza password* scrive il file senza protezione; la finestra ha poi quel file aperto, senza password.

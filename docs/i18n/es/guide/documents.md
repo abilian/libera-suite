@@ -135,6 +135,8 @@ Todavía no se puede convertir un PDF en un documento.
 
 Esto vale para los formularios hechos en Libera Suite o en Euro-Office, que llevan el documento del que están hechos. Cualquier otro formulario PDF se abre en Libera PDF y se rellena allí, como arriba.
 
+Guarda una copia de un formulario que quizá quieras modificar más adelante. Otra aplicación que lo guarde, como Vista Previa en un Mac, puede quitarle ese documento: los campos y lo rellenado se conservan, pero el formulario se abre entonces en Libera PDF, y **Editar formulario** ya no es posible.
+
 ## Documentos con contraseña {#passwords}
 
 Un documento protegido con una contraseña, por Word, LibreOffice o Libera Suite, la pide al abrirse, y otra vez tras una contraseña incorrecta. Al guardar se conserva la contraseña: el archivo se escribe protegido, como estaba. Una impresión es un PDF protegido con la misma contraseña. Algunos formatos no pueden conservar una contraseña: texto, CSV, TSV, RTF, HTML, Markdown, EPUB y FB2. Guardar en uno de ellos pregunta primero, y *Guardar sin contraseña* escribe el archivo sin protección; la ventana tiene entonces ese archivo abierto, sin contraseña.

@@ -135,6 +135,8 @@ Convertir un PDF en document n'est pas encore possible.
 
 Cela vaut pour les formulaires créés dans Libera Suite ou Euro-Office, qui contiennent le document dont ils sont faits. Tout autre formulaire PDF s'ouvre dans Libera PDF et se remplit là, comme ci-dessus.
 
+Gardez une copie d'un formulaire que vous voudrez peut-être modifier plus tard. Une autre application qui l'enregistre, comme Aperçu sur un Mac, peut en retirer ce document : les champs et ce qui y a été rempli restent, mais le formulaire s'ouvre alors dans Libera PDF, et **Modifier le formulaire** n'est plus possible.
+
 ## Documents protégés par un mot de passe {#passwords}
 
 Un document protégé par un mot de passe, par Word, LibreOffice ou Libera Suite, le demande à l'ouverture, et le redemande après un mot de passe erroné. L'enregistrement garde le mot de passe : le fichier est écrit protégé, comme il l'était. Une impression est un PDF protégé par le même mot de passe. Certains formats ne peuvent pas garder de mot de passe : texte, CSV, TSV, RTF, HTML, Markdown, EPUB et FB2. Un enregistrement dans l'un d'eux demande d'abord, et *Enregistrer sans mot de passe* écrit le fichier sans protection ; la fenêtre a ensuite ce fichier ouvert, sans mot de passe.

@@ -135,6 +135,8 @@ Ein PDF in ein Dokument umzuwandeln ist noch nicht möglich.
 
 Das gilt für Formulare, die in Libera Suite oder Euro-Office erstellt wurden und das Dokument enthalten, aus dem sie gemacht sind. Jedes andere PDF-Formular öffnet sich in Libera PDF und wird dort ausgefüllt, wie oben beschrieben.
 
+Bewahren Sie eine Kopie eines Formulars auf, das Sie später vielleicht ändern möchten. Eine andere Anwendung, die es speichert, etwa Vorschau auf einem Mac, kann dieses Dokument entfernen: Die Felder und was darin ausgefüllt wurde bleiben erhalten, aber das Formular öffnet sich dann in Libera PDF, und **Formular bearbeiten** ist nicht mehr möglich.
+
 ## Kennwortgeschützte Dokumente {#passwords}
 
 Ein mit einem Kennwort geschütztes Dokument, ob von Word, LibreOffice oder Libera Suite, fragt beim Öffnen danach, und nach einem falschen Kennwort erneut. Beim Speichern bleibt das Kennwort erhalten: Die Datei wird geschützt geschrieben, wie sie war. Ein Ausdruck ist ein PDF, das mit demselben Kennwort geschützt ist. Manche Formate können kein Kennwort behalten: Text, CSV, TSV, RTF, HTML, Markdown, EPUB und FB2. Beim Speichern in einem davon wird zuerst gefragt, und *Ohne Kennwort speichern* schreibt die Datei ungeschützt; das Fenster hat danach diese Datei geöffnet, ohne Kennwort.

@@ -135,6 +135,8 @@ Een pdf omzetten naar een document kan nog niet.
 
 Dit geldt voor formulieren die in Libera Suite of Euro-Office zijn gemaakt en het document bevatten waarvan ze zijn gemaakt. Elk ander pdf-formulier opent in Libera PDF en wordt daar ingevuld, zoals hierboven.
 
+Bewaar een kopie van een formulier dat je later misschien wilt wijzigen. Een ander programma dat het opslaat, zoals Voorvertoning op een Mac, kan dat document eruit verwijderen: de velden en wat erin is ingevuld blijven, maar het formulier opent dan in Libera PDF, en **Formulier bewerken** is niet meer mogelijk.
+
 ## Documenten met een wachtwoord {#passwords}
 
 Een document dat met een wachtwoord is beveiligd, door Word, LibreOffice of Libera Suite, vraagt erom bij het openen, en opnieuw na een verkeerd wachtwoord. Bij het opslaan blijft het wachtwoord behouden: het bestand wordt beveiligd geschreven, zoals het was. Een afdruk is een pdf die met hetzelfde wachtwoord is beveiligd. Sommige indelingen kunnen geen wachtwoord bewaren: tekst, CSV, TSV, RTF, HTML, Markdown, EPUB en FB2. Opslaan in een daarvan vraagt eerst, en *Opslaan zonder wachtwoord* schrijft het bestand onbeveiligd; het venster heeft daarna dat bestand open, zonder wachtwoord.
