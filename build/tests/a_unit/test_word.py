@@ -56,13 +56,13 @@ def test_a_pdf_word_never_wrote_is_a_failure(document, tmp_path):
 
 def test_a_reference_is_kept_and_word_stopped(driven, document, tmp_path):
     answers, stops = driven
-    answers.append((0, "1\nAndika|Lato\n", ""))
-    assert word.export("t01", document, tmp_path / "t01.pdf") == ["Andika", "Lato"]
+    answers.append((0, "1\n", ""))
+    word.export("t01", document, tmp_path / "t01.pdf")
     assert (tmp_path / "t01.pdf").read_bytes() == b"%PDF"
     assert stops == [1]
 
 
-@pytest.mark.parametrize("answer", [(0, "2\n\n", ""), (1, "", "-128")])
+@pytest.mark.parametrize("answer", [(0, "2\n", ""), (1, "", "-128")])
 def test_a_word_not_only_ours_is_left_alone(driven, document, tmp_path, answer):
     answers, stops = driven
     answers.append(answer)

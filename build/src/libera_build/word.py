@@ -58,9 +58,7 @@ on run argv
             set show revisions and comments of v to false
             save as d file name (item 2 of argv) file format format PDF ¬
                 add to recent files false
-            set missing to unavailable fonts of d
-            set text item delimiters to "|"
-            return ((count of documents) as text) & linefeed & (missing as text)
+            return count of documents
         end tell
     end timeout
 end run
@@ -143,10 +141,9 @@ def check(document: Path, pdf: Path) -> str | None:
     return None
 
 
-def export(name: str, document: Path, pdf: Path) -> list[str]:
-    """Saves the document as a PDF, and gives the fonts Word lacked. Stops
-    here, with Word as it is, on anything unexpected: it may be asking
-    something, or hold a document of the user's."""
+def export(name: str, document: Path, pdf: Path) -> None:
+    """Saves the document as a PDF. Stops here, with Word as it is, on anything
+    unexpected: it may be asking something, or hold a document of the user's."""
     if is_running():
         msg = "Word is open: quit it first, since this stops it after each document"
         raise SystemExit(msg)
@@ -168,7 +165,7 @@ def export(name: str, document: Path, pdf: Path) -> list[str]:
     if done.returncode != 0:
         msg = f"{name}: {done.stderr.strip()}; see what Word shows, quit it"
         raise SystemExit(msg)
-    opened, _, missing = done.stdout.rstrip("\n").partition("\n")
+    opened = done.stdout.strip()
     if opened != "1":
         msg = f"{name}: {opened} documents open in Word, not only ours; left as it is"
         raise SystemExit(msg)
@@ -179,7 +176,6 @@ def export(name: str, document: Path, pdf: Path) -> list[str]:
         raise SystemExit(msg)
     shutil.move(made, pdf)
     copy.unlink()
-    return [font for font in missing.split("|") if font]
 
 
 def read_source(out: Path) -> dict[str, object]:
@@ -204,7 +200,6 @@ def read_source(out: Path) -> dict[str, object]:
         "exported_utc": dt.datetime.now(dt.UTC).date().isoformat(),
         "settings": "tracked changes shown as accepted, comments hidden",
         "corpus": fidelity.CORPUS_SHA,
-        "unavailable_fonts": {},
     }
 
 
@@ -233,23 +228,16 @@ def main(argv: list[str]) -> int:
     if unknown:
         parser.error(f"not in the corpus: {', '.join(sorted(unknown))}")
     args.out.mkdir(parents=True, exist_ok=True)
-    source = read_source(args.out)
-    fonts = source["unavailable_fonts"]
-    assert isinstance(fonts, dict)
+    # Written before the PDFs: one is never there without what made it.
+    (args.out / "SOURCE.json").write_text(
+        json.dumps(read_source(args.out), indent=2) + "\n", encoding="utf-8"
+    )
     for name, document in corpus:
         pdf = args.out / f"{name}.pdf"
         if pdf.is_file() or (args.ids and name not in args.ids):
             continue
-        # Written before the PDF: one is never there without what made it.
-        (args.out / "SOURCE.json").write_text(
-            json.dumps(source, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
-        fonts[name] = export(name, document, pdf)
-        (args.out / "SOURCE.json").write_text(
-            json.dumps(source, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
-        lacking = f"  (Word lacks {', '.join(fonts[name])})" if fonts[name] else ""
-        print(f"{name}  {pdf}{lacking}", flush=True)
+        export(name, document, pdf)
+        print(f"{name}  {pdf}", flush=True)
     made = sum((args.out / f"{name}.pdf").is_file() for name, _ in corpus)
     print(f"\n{made} of {len(corpus)} references in {args.out}")
     if made == len(corpus):
