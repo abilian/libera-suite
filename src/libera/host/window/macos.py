@@ -15,7 +15,9 @@ because it waits for a completion handler.
 
 from __future__ import annotations
 
+import contextlib
 import logging
+import signal
 import threading
 from importlib import resources
 from pathlib import Path
@@ -32,7 +34,7 @@ from libera.host.window.portable import Answer, Question
 from libera.payload import locate
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Sequence
+    from collections.abc import Callable, Collection, Generator, Sequence
 
     from webview import Window
     from webview.guilib import GUIType
@@ -254,6 +256,30 @@ def close_window(window: Window) -> None:
     AppHelper.callAfter(native.performClose_, None)
 
 
+@contextlib.contextmanager
+def _in_front() -> Generator[None]:
+    """An alert the user can see, before the application runs too.
+
+    Started from a terminal, the process is at activation policy "prohibited"
+    until webview.start() changes it: the question about unsaved edits, asked
+    before that, stayed behind every window, and the launch looked hung, with
+    Ctrl-C held until a modal loop that never returns to Python was over
+    (2026-11-23). Nothing is lost by a Ctrl-C there: the edits stay on disk.
+    Once the application runs, both are as they should be already.
+    """
+    application = AppKit.NSApplication.sharedApplication()
+    if application.isRunning():
+        yield
+        return
+    application.setActivationPolicy_(AppKit.NSApplicationActivationPolicyRegular)
+    application.activateIgnoringOtherApps_(True)
+    before = signal.signal(signal.SIGINT, signal.SIG_DFL)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, before)
+
+
 def ask(question: Question, parent: Window | None) -> Answer:
     """An NSAlert, run modally on the GUI thread, which the caller is on.
 
@@ -271,7 +297,8 @@ def ask(question: Question, parent: Window | None) -> Answer:
     for label, _ in order:
         alert.addButtonWithTitle_(label)
     alert.setAlertStyle_(AppKit.NSAlertStyleWarning)
-    clicked = int(alert.runModal()) - NS_ALERT_FIRST_BUTTON
+    with _in_front():
+        clicked = int(alert.runModal()) - NS_ALERT_FIRST_BUTTON
     return order[clicked][1] if 0 <= clicked < len(order) else Answer.CANCEL
 
 
@@ -280,7 +307,8 @@ def tell(title: str, message: str, parent: Window | None) -> None:
     alert = AppKit.NSAlert.alloc().init()
     alert.setMessageText_(title)
     alert.setInformativeText_(message)
-    alert.runModal()
+    with _in_front():
+        alert.runModal()
 
 
 def run_save_panel(

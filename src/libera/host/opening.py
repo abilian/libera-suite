@@ -10,7 +10,7 @@ import threading
 from typing import TYPE_CHECKING
 
 from libera import timeline
-from libera.host import convert, hooks, locking, recents
+from libera.host import apps, convert, hooks, locking, recents
 from libera.host.session import SESSIONS, PasswordAsked, Session
 
 if TYPE_CHECKING:
@@ -146,6 +146,11 @@ def _recover(session: Session, document: pathlib.Path, stale: pathlib.Path) -> N
         shutil.move(str(stale / "doc"), str(session.doc))
         shutil.copyfile(stale / "unsaved.json", session.unsaved_marker)
         shutil.rmtree(stale, ignore_errors=True)
+    # A form filled in in the PDF editor, as 0.7 did: Editor.bin is the PDF,
+    # which the Words editor, where a form opens now, cannot read.
+    with session.editor_bin.open("rb") as stream:
+        if session.editor is apps.FORMS and stream.read(4) == b"%PDF":
+            session.app = apps.PDFS
     logger.info("recovered unsaved changes to %s", document)
     session.write_current_document(document)
     recents.remember_recent(session, document)

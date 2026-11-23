@@ -10,6 +10,10 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 
 - **Fillable PDF forms, made, filled in and changed in Libera Words.** File ▸ New ▸ Form, or Form in the start window, opens a blank form on the editor's Forms tab: text fields, combo boxes, dropdowns, checkboxes, radio buttons, pictures and the rest. It saves as a PDF whose fields are ordinary PDF form fields, and which also carries the form as written. Such a form, made in Libera Suite or Euro-Office, opens to be filled in, with Next Field and Clear Fields, and saves what was filled in to both; File ▸ Edit Form changes it. Any other PDF form is still filled in in Libera PDF. The editors are built with Euro-Office's forms addon, `sdkjs-forms`, for this, and the editor's page fills a form in and saves it with a patch of ours (web-apps 0013).
 
+### Fixed
+
+- **On macOS, the question about unsaved changes is shown in front** when a document is opened from a terminal. It stayed behind every window, and the launch looked hung, deaf to Ctrl-C.
+
 ## [0.7.4] - 2026-11-23
 
 ### Changed

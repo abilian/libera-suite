@@ -175,6 +175,11 @@ def run(
     previous_hook = threading.excepthook
     threading.excepthook = _say_thread_failed
 
+    # What the toolkit reads once, as the application is first made: on macOS
+    # the application's name, and its window and Edit-menu defaults. Before
+    # the first document, whose question about unsaved edits makes it.
+    native.prepare()
+
     converting = False
     if first is not None:
         # Before the window: opening a document destroys the previous session,
@@ -183,10 +188,6 @@ def run(
         converting = opening.begin_opening(first_session, first)
     # Anything left by earlier runs that holds no unsaved edits.
     sweep_sessions(work, keep={first_session.id})
-
-    # What the toolkit reads once, as the application is first made: on macOS
-    # the application's name, and its window and Edit-menu defaults.
-    native.prepare()
 
     window = _open_first_window(port, first_session, title)
     timeline.mark("window")
