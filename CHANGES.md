@@ -14,7 +14,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 
 - **Words hyphenates.** Layout ▸ Hyphenation did nothing, and a document that asks for automatic hyphenation was neither shown nor printed with it: the patterns did not ship, the editor asked for them at a wrong address, and the converter was not told where they are. English, French, German, Spanish, Italian and Dutch, 1.5 MB. In columns it hyphenates as often as Word.
 - **A picture or a text box stays with its paragraph in balanced columns**, as in a newsletter. It could be drawn in the column before, or under the section.
-- **A footer in a table Word took out of a frame is at the bottom of the page.** It was drawn at the top, over the header, and the text ran down to where it belongs.
+- **A footer in a table Word took out of a frame is at the bottom of the page.** It was drawn at the top, and the text ran down to where it belongs.
 - **A document that ends with a table can be continued after it**: it now ends with an empty paragraph, as in Word.
 - **A title's coloured band is as tall as its text**, as in Word, and no longer fills the space before and after it.
 - **A frame's borders and background reach the height it is given**, as an address box's in a letter or a quote. They stopped under its text.
