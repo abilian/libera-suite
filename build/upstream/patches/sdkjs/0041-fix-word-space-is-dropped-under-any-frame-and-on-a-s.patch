@@ -1,0 +1,54 @@
+From 4ba493a151dc778aa6bc1cc8d9e7b0dd0e7fb764 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 10:06:51 +0100
+Subject: [PATCH] fix(word): space is dropped under any frame, and on a
+ section's first page
+
+Measured in Word: placed by the page, the margin or the text, in a later
+section as in the first, and in Word 2010's mode.
+---
+ word/Editor/Paragraph_Recalculate.js | 15 +++++++++------
+ 1 file changed, 9 insertions(+), 6 deletions(-)
+
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index c5339dd..90fa62d 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -2720,9 +2720,12 @@ Paragraph.prototype.private_CheckNeedBeforeSpacing = function(CurPage, Parent, P
+ 			oPrevElement = oPrevElement.GetPrevDocumentElement();
+ 		}
+ 
+-		// Only frames placed on the page come before: not the document's first paragraph, and at the top of the
+-		// page, so Word drops the spacing, as it does after a soft page break
+-		if (!oPrevElement && this.IsAfterPageFrame())
++		// Only frames come before, in the document or on the section's first page: not the first paragraph there, and
++		// at the top of the page, so Word drops the spacing, as it does after a soft page break
++		if (this.IsAfterFrame()
++			&& (!oPrevElement
++				|| (oPrevElement.Get_SectionPr && oPrevElement.Get_SectionPr()
++					&& oPrevElement.GetAbsolutePage(oPrevElement.GetPagesCount() - 1) < PageAbs)))
+ 			return false;
+ 
+ 		return (!oPrevElement
+@@ -2767,15 +2770,15 @@ Paragraph.prototype.private_CheckNeedBeforeSpacing = function(CurPage, Parent, P
+ 	return (0 !== sectionIndex && (!firstParagraph || firstParagraph.GetAbsolutePage(0) === PageAbs));
+ };
+ 
+-Paragraph.prototype.IsAfterPageFrame = function()
++Paragraph.prototype.IsAfterFrame = function()
+ {
+-	// Not in a header, a cell or a shape, nor a frame's own paragraph, nor after a drop cap or a frame placed by its text
++	// Not in a header, a cell or a shape, nor a frame's own paragraph, nor after a drop cap
+ 	let prev = this.Get_DocumentPrev();
+ 	if (!(this.Parent instanceof AscWord.Document) || !this.IsInline() || !prev || !prev.IsParagraph())
+ 		return false;
+ 
+ 	let framePr = prev.GetFramePr();
+-	return !!framePr && undefined === framePr.DropCap && Asc.c_oAscVAnchor.Page === framePr.VAnchor;
++	return !!framePr && !prev.IsInline() && undefined === framePr.DropCap;
+ };
+ 
+ Paragraph.prototype.ShapeText = function()
+-- 
+2.55.0
+

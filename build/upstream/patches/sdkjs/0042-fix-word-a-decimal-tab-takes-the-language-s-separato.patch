@@ -1,0 +1,37 @@
+From 00a3affaa53425f364c689264314f3b6bbec5aa2 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 10:06:51 +0100
+Subject: [PATCH] fix(word): a decimal tab takes the language's separators
+
+In French a point ends a number, as Word has it, and was taken for a
+separator of thousands.
+---
+ word/Editor/Paragraph_Recalculate.js | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index 90fa62d..ed7363a 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -2518,6 +2518,7 @@ Paragraph.prototype.getDecimalWidth = function(tab)
+ 		
+ 		let culture = AscCommon.g_aCultureInfos[run.getCompiledPr().Lang.Val];
+ 		let decimal = culture ? culture.NumberDecimalSeparator.charCodeAt(0) : 0x2E;
++		let group   = culture ? culture.NumberGroupSeparator.charCodeAt(0) : 0x2C;
+ 		for (let pos = 0, count = run.Content.length; pos < count; ++pos)
+ 		{
+ 			let item = run.Content[pos];
+@@ -2540,8 +2541,8 @@ Paragraph.prototype.getDecimalWidth = function(tab)
+ 			if (0x30 <= code && code <= 0x39)
+ 				inNumber = true;
+ 			else if (inNumber && (decimal === code
+-				// What groups digits: the other separator, an apostrophe or a no-break space
+-				|| -1 === [0x2C, 0x2E, 0x27, 0x2019, 0xA0, 0x202F].indexOf(code)))
++				// What groups digits: the language's separator, but for a space that breaks, or a no-break space
++				|| (0xA0 !== code && 0x202F !== code && (group !== code || 0x20 === code))))
+ 				return true;
+ 			
+ 			width += item.GetWidth();
+-- 
+2.55.0
+

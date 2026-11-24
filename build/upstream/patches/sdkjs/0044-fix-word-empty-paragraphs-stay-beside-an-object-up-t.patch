@@ -1,0 +1,39 @@
+From 82159547306b9dffbd2690458fb36cd6e02f5be8 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 10:06:51 +0100
+Subject: [PATCH] fix(word): empty paragraphs stay beside an object up to Word
+ 2010's mode
+
+Where their indent starts in the object, as Word lays them out there;
+they were moved under it, and what follows with them.
+---
+ word/Editor/Paragraph_Recalculate.js | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index 415597d..6c31660 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -1691,6 +1691,19 @@ Paragraph.prototype.private_RecalculateLineCheckRanges = function(CurLine, CurPa
+         Ranges2 = this.Parent.CheckRange(Left, Top, Right, Bottom, Top2, Bottom2, PageFields.X, PageFields.XLimit, this.GetRelativePage(CurPage), true, PRS.MathNotInline);
+     else
+         Ranges2 = [];
++	
++	// Up to Word 2010's mode, a paragraph with no text whose indent starts in an object stays beside it, if there is
++	// room between it and the column's edge
++	if (Ranges2.length > 0 && !ParaPr.Bidi
++		&& PRS.getCompatibilityMode() <= AscCommon.document_compatibility_mode_Word14
++		&& Ranges2[0].X0 <= Left && Ranges2[Ranges2.length - 1].X1 >= Right
++		&& this.Is_Empty({SkipAnchor : true}))
++	{
++		let columnX = this.Pages[CurPage].X;
++		let ranges  = this.Parent.CheckRange(columnX, Top, Right, Bottom, Top2, Bottom2, PageFields.X, PageFields.XLimit, this.GetRelativePage(CurPage), true, PRS.MathNotInline);
++		if (ranges.length > 0 && ranges[0].X0 > columnX + 0.001)
++			Ranges2 = [];
++	}
+ 
+     // Проверяем совпали ли промежутки. Если совпали, тогда данная строчка рассчитана верно, и мы переходим к
+     // следующей, если нет, тогда заново рассчитываем данную строчку, но с новыми промежутками.
+-- 
+2.55.0
+

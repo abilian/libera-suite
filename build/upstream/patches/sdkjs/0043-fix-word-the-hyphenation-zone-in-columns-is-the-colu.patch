@@ -1,0 +1,27 @@
+From 30f61526daf1bfd983a4415b42334ab3fd371432 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 10:06:51 +0100
+Subject: [PATCH] fix(word): the hyphenation zone in columns is the column's up
+ to Word 2010
+
+The page's margins are Word 2013's and later.
+---
+ word/Editor/Paragraph_Recalculate.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index ed7363a..415597d 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -4541,7 +4541,7 @@ CParagraphRecalculateStateWrap.prototype.checkHyphenationZone = function(x)
+ 		shift += paraPr.Ind.FirstLine;
+ 	
+ 	let limit = this.XLimit;
+-	if (this.Paragraph.ColumnsCount > 1)
++	if (this.Paragraph.ColumnsCount > 1 && this.getCompatibilityMode() >= AscCommon.document_compatibility_mode_Word15)
+ 	{
+ 		// The margins are the page's in a column too, so the zone seldom forbids a hyphen in columns
+ 		let frame = this.Paragraph.Get_SectPr().GetContentFrame(this.PageAbs);
+-- 
+2.55.0
+

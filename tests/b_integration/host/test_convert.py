@@ -1360,6 +1360,22 @@ def test_space_before_is_dropped_under_a_page_frame_alone(tmp_path):
     # them, in Word as here.
     kept = date_top("first", "")
     assert kept - date_top("framed", frame) == pytest.approx(130.4, abs=2)
+    # Placed by the margin or the text, or in a later section, the same
+    # (measured in Word, sdkjs 0041).
+    section = (
+        '<w:p><w:pPr><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440"'
+        ' w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720"'
+        ' w:gutter="0"/></w:sectPr></w:pPr><w:r><w:t>First</w:t></w:r></w:p>'
+    )
+    tops = [date_top("framed2", frame)]
+    for name, anchor in (("margin", "margin"), ("text", "text")):
+        tops.append(
+            date_top(name, frame.replace('vAnchor="page"', f'vAnchor="{anchor}"'))
+        )
+    assert max(tops) - min(tops) < 2, tops
+    without = date_top("unframed", section)
+    # Less the space after the paragraph before it, which the two share.
+    assert without - date_top("section", section + frame) > 100
     # A drop cap is a frame too, and is part of its paragraph's text.
     cap = frame.replace("<w:framePr ", '<w:framePr w:dropCap="drop" w:lines="3" ')
     assert date_top("cap", cap) == pytest.approx(kept, abs=2)
@@ -1504,6 +1520,52 @@ def test_a_background_leaves_out_the_space_around_its_paragraph(tmp_path):
     assert band("two", 2) == pytest.approx(2 * line + 60, abs=3)
 
 
+def test_empty_paragraphs_stay_beside_a_picture_in_word_2010s_mode(tmp_path):
+    """Indented to where the picture is, with room left of it: Word lays them
+    out beside it up to its 2010 mode, under it since (sdkjs 0044)."""
+    picture = anchored(
+        "rIdBlue",
+        1,
+        (8000 * EMU_PER_TWIP, 2880 * EMU_PER_TWIP),
+        '<wp:positionH relativeFrom="column"><wp:posOffset>900000</wp:posOffset>'
+        "</wp:positionH>",
+        '<wp:wrapSquare wrapText="bothSides"/>',
+    )
+    indent = (
+        '<w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'
+        '<w:ind w:left="1500"/></w:pPr>'
+    )
+    body = (
+        f"<w:p>{indent}{picture}</w:p>"
+        + f"<w:p>{indent}</w:p>" * 12
+        + "<w:p><w:r><w:t>Zqxafter</w:t></w:r></w:p>"
+        + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440"'
+        ' w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720"'
+        ' w:gutter="0"/></w:sectPr>'
+    )
+
+    def after(mode: int) -> float:
+        folder = tmp_path / str(mode)
+        folder.mkdir()
+        document = with_red_and_blue(folder, body)
+        with zipfile.ZipFile(document) as z:
+            package = {n: z.read(n) for n in z.namelist()}
+        settings = package["word/settings.xml"].decode()
+        package["word/settings.xml"] = re.sub(
+            r'(w:name="compatibilityMode"[^>]*w:val=)"\d+"', rf'\1"{mode}"', settings
+        ).encode()
+        with zipfile.ZipFile(document, "w") as z:
+            for name, data in package.items():
+                z.writestr(name, data)
+        words = open_in(apps.WORDS, document, folder / "session")
+        pdf = folder / "beside.pdf"
+        export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+        return _top_of(pdf, "Zqxafter")
+
+    # The picture is 144 points high.
+    assert after(15) - after(14) == pytest.approx(144, abs=15)
+
+
 def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):
     """A table cell's amounts, on a decimal stop with no tab character, as Word
     aligns them, and a body's, after a tab: all on their comma (sdkjs 0034)."""
@@ -1527,6 +1589,8 @@ def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):
         f'<w:tcW w:w="4000" w:type="dxa"/></w:tcPr>{cell}</w:tc></w:tr></w:tbl>'
         + amount("77,60", "<w:tab/>")
         + amount("1234,70", "<w:tab/>")
+        # A point ends a number in French, as in Word (sdkjs 0042).
+        + amount("41.50", "<w:tab/>")
         # No tab, and not in a cell: not aligned.
         + amount("55,80")
     )
@@ -1539,6 +1603,7 @@ def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):
     assert max(cells) - min(cells) < 0.5, cells
     tabbed = [_end_of(pdf, text) for text in ("77,60", "1234,70")]
     assert max(tabbed) - min(tabbed) < 0.5, tabbed
+    assert _end_of(pdf, "41.50") == pytest.approx(tabbed[0], abs=0.5)
     # 72 points from the margin, then the comma and the decimals.
     assert tabbed[0] - _end_of(pdf, "55,80") > 40
 
