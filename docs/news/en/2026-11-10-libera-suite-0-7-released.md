@@ -21,7 +21,7 @@ A PDF opens in Libera PDF. You can add comments, highlights, drawings and text b
 
 Saving adds your changes after the original, which stays in the file as it was. This means a page you delete or text you correct can still be recovered from the saved file, so don't rely on either to remove something confidential from a PDF you send.
 
-Edited text does not reflow. A certified PDF cannot be saved, even one whose certification permits comments: the save fails, and the file is left as it was. You can't create a form or convert a PDF into a document yet. Libera Suite is offered in *Open With* for a PDF, never as the default. [Work with documents](../guide/documents.md#pdfs) has the detail.
+Edited text does not reflow. A certified PDF cannot be saved, even one whose certification permits comments: the save fails and leaves the PDF as it was. You can't create a form or convert a PDF into a document yet. Libera Suite is offered in *Open With* for a PDF, never as the default. [Work with documents](../guide/documents.md#pdfs) has the detail.
 
 ## Passwords
 
@@ -31,15 +31,15 @@ By default, LibreOffice 26 encrypts OpenDocument files in a way Libera Suite can
 
 ## Digital signatures
 
-A signed Word, Excel or PowerPoint document shows its signatures as it opens, each valid or not, and opens read-only. *Protection* ▸ *Signature* signs one with a key file (PKCS#12 or PEM) and its passphrase, and you can remove signatures. We checked signatures made in Libera Suite with Microsoft Office and LibreOffice, and signatures made by both in Libera Suite.
+A signed Word, Excel or PowerPoint document shows its signatures as it opens, each valid or not, and opens read-only. *Protection* ▸ *Signature* signs one with a key file (PKCS#12 or PEM) and its passphrase. You can also remove signatures. We checked signatures made in Libera Suite with Microsoft Office and LibreOffice, and signatures made by both in Libera Suite.
 
-*Valid* means the document has not changed since it was signed: who issued the certificate, and whether it has expired, are not checked yet. Signing a protected document, an OpenDocument file or a PDF is not possible yet. [Work with documents](../guide/documents.md#signatures) has the detail.
+*Valid* means the document has not changed since it was signed: who issued the certificate, and whether it has expired, are not checked yet. Signing a protected document, an OpenDocument one or a PDF is not possible yet. [Work with documents](../guide/documents.md#signatures) has the detail.
 
 ## Other changes
 
 - **Word 97-2003 documents open.** No `.doc` file had ever opened. Web archives (`.mht`), FictionBook (`.fb2`) and EPUB books now open too.
 - **The converter starts in about half the time**, so every open and save is a little quicker.
-- **Dropping a file on a window works on Linux**: a document opens in a window of its own, and a picture goes into the document. The Flatpak can now also open files on USB sticks and mounted drives.
+- **Dropping a file on a window works on Linux**: a document opens in a window of its own, while a picture goes into the document it is dropped on. The Flatpak can now also open files on USB sticks and mounted drives.
 - **A document someone else has open now says so, whichever window it opens in.** Every window was told the state of the first.
 - **On Windows, a window no longer opens larger than the screen.**
 

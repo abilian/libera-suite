@@ -1623,6 +1623,32 @@ def test_a_blank_page_keeps_odd_pages_on_the_front(tmp_path, sides, kind, start,
     assert int(target) == len(pages)
 
 
+def test_letters_are_kerned_from_the_size_asked_for(tmp_path):
+    """`w:kern`, which Word's own template has set since 2023: an A and a V are
+    closer together, as in Word (sdkjs 0046). Nothing was kerned."""
+
+    def line(name: str, size: int, kern: str) -> float:
+        props = (
+            '<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>'
+            f'{kern}<w:sz w:val="{size}"/></w:rPr>'
+        )
+        folder = tmp_path / name
+        folder.mkdir()
+        body = f"<w:p><w:r>{props}<w:t>AVAVAVAVAVAVL\N{RIGHT SINGLE QUOTATION MARK}A</w:t></w:r></w:p>"
+        words = open_in(apps.WORDS, with_body(folder, body), folder / "session")
+        pdf = folder / "kern.pdf"
+        export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+        box = _box_of(pdf, "AVAVAVAV[^<]*")
+        return box["xMax"] - box["xMin"]
+
+    plain = line("plain", 40, "")
+    assert plain - line("kerned", 40, '<w:kern w:val="28"/>') > 10
+    # Smaller than the size asked for, and never.
+    small = line("small", 20, "")
+    assert line("below", 20, '<w:kern w:val="28"/>') == pytest.approx(small, abs=0.1)
+    assert line("off", 40, '<w:kern w:val="0"/>') == pytest.approx(plain, abs=0.1)
+
+
 def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):
     """A table cell's amounts, on a decimal stop with no tab character, as Word
     aligns them, and a body's, after a tab: all on their comma (sdkjs 0034)."""
