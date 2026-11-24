@@ -66,6 +66,10 @@ lint.extend-ignore = [
 # payload.py runs allfontsgen out of the payload it just unpacked: that is the
 # job, and the generated font index cannot be built anywhere but the target.
 # convert.py shells out to x2t for every open and save: that is the host's job.
+"src/libera/host/carrying.py" = [
+    "S314", # ElementTree.fromstring, of parts refused if they declare a DTD
+    "S405", # the xml.etree import that goes with it
+]
 "src/libera/host/convert.py" = [
     "S404",    # subprocess import
     "S603",    # subprocess call -- argv form, no shell, binary from our own payload

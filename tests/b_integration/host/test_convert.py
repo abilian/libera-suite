@@ -2085,6 +2085,62 @@ def test_a_metafile_s_thin_lines_are_drawn_a_pixel_wide(live_payload, tmp_path):
     assert all('vector-effect="non-scaling-stroke"' in line for line in lines)
 
 
+HANDOUT = "http://schemas.openxmlformats.org/presentationml/2006/main"
+
+
+def test_a_save_keeps_a_handout_master_the_engine_does_not_read(tmp_path):
+    """Through a plain save of the open file, which is where it is carried from."""
+    slides = apps.SLIDES
+    document = tmp_path / "handout.pptx"
+    with zipfile.ZipFile(payload_mod.resolve().root / "empty" / slides.blank) as z:
+        parts = {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
+    parts["ppt/handoutMasters/handoutMaster1.xml"] = (
+        f'<p:handoutMaster xmlns:p="{HANDOUT}"><p:cSld name="Ours"/></p:handoutMaster>'
+    ).encode()
+    for name, end, text in (
+        (
+            "[Content_Types].xml",
+            b"</Types>",
+            (
+                '<Override PartName="/ppt/handoutMasters/handoutMaster1.xml" ContentType='
+                '"application/vnd.openxmlformats-officedocument.presentationml.handoutMaster+xml"/>'
+            ),
+        ),
+        (
+            "ppt/_rels/presentation.xml.rels",
+            b"</Relationships>",
+            (
+                f'<Relationship Id="rIdH" Type="{RELATIONSHIPS}/handoutMaster"'
+                ' Target="handoutMasters/handoutMaster1.xml"/>'
+            ),
+        ),
+        (
+            "ppt/presentation.xml",
+            b"<p:sldIdLst",
+            (
+                f'<p:handoutMasterIdLst><p:handoutMasterId xmlns:r="{RELATIONSHIPS}"'
+                ' r:id="rIdH"/></p:handoutMasterIdLst>'
+            ),
+        ),
+    ):
+        assert parts[name].count(end) == 1
+        parts[name] = parts[name].replace(
+            end,
+            text.encode() + end,
+        )
+    with zipfile.ZipFile(document, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    session = open_in(slides, document, tmp_path / "session")
+    write_empty_log(session)
+
+    assert save_document(session, SaveRequest())["error"] == 0
+
+    with zipfile.ZipFile(document) as z:
+        assert b'name="Ours"' in z.read("ppt/handoutMasters/handoutMaster1.xml")
+        assert b"handoutMasterId " in z.read("ppt/presentation.xml")
+
+
 # Wider than the 2000 pixels pictures were cut down to, and noisy, so that a
 # jpeg of it is not the same picture.
 NOISE = bytes((x * 97 + x * x * 31) % 256 for x in range(2400 * 3))
@@ -2095,11 +2151,16 @@ KEPT_PICTURES = {
 }
 
 
-def save_through_the_engine(session: Session, out: pathlib.Path) -> None:
-    """As an edited document is saved, with no edit in it."""
+def write_empty_log(session: Session) -> None:
+    """Without one, a save is x2t's alone and the engine has no part in it."""
     log = session.doc / "changes" / "changes0.json"
     log.parent.mkdir(exist_ok=True)
     log.write_text("[]")
+
+
+def save_through_the_engine(session: Session, out: pathlib.Path) -> None:
+    """As an edited document is saved, with no edit in it."""
+    write_empty_log(session)
     ext = out.suffix.removeprefix(".")
     export(session, out, session.editor.ids_by_ext[ext], None)
 

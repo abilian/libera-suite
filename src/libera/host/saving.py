@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from typing import TYPE_CHECKING
 
-from libera.host import apps, convert, desktop, hooks, language, locking
+from libera.host import apps, carrying, convert, desktop, hooks, language, locking
 from libera.host.session import is_inside
 
 if TYPE_CHECKING:
@@ -412,6 +412,8 @@ def _export(
     staged = aside / f"{stem}.{plan.ext}"
     try:
         convert.export(session, staged, plan.fmt, open_file, printing=plan.printing)
+        if open_file is not None and open_file.is_file():
+            carrying.carry_over(open_file, staged)
     except convert.ConversionError:
         shutil.rmtree(aside, ignore_errors=True)
         return None
