@@ -1,0 +1,139 @@
+From e83194b11c2a917bc41270f5916fa351448d2d31 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 13:29:50 +0100
+Subject: [PATCH] fix(word): a border's style is kept
+
+Every border but none was read as a single line and written back as one: a
+save of an edited document made its double, dotted, dashed, thick and wavy
+borders single, of paragraphs, tables, cells and pages. The style is now
+kept beside the value, which the layout and the drawing go on reading as a
+single line.
+---
+ word/Editor/Serialize2.js |  4 ++--
+ word/Editor/Styles.js     | 29 ++++++++++++++++++++++-------
+ 2 files changed, 24 insertions(+), 9 deletions(-)
+
+diff --git a/word/Editor/Serialize2.js b/word/Editor/Serialize2.js
+index a9d232c..49c983a 100644
+--- a/word/Editor/Serialize2.js
++++ b/word/Editor/Serialize2.js
+@@ -3266,7 +3266,7 @@ function Binary_pPrWriter(memory, oNumIdMap, oBinaryHeaderFooterTableWriter, sav
+ 			if(border_None == border.Value){
+ 				this.memory.WriteLong(-1);
+ 			} else {
+-				this.memory.WriteLong(1);
++				this.memory.WriteLong(border.getValue());
+ 			}
+ 		}
+ 	}
+@@ -10365,7 +10365,7 @@ function Binary_pPrReader(doc, oReadResult, stream)
+ 			if (-1 == val || 0 == val) {
+ 				Border.Value = border_None;
+ 			} else {
+-				Border.Value = border_Single;
++				Border.setValue(val);
+ 			}
+ 		}
+ 		else if( c_oSerPageBorders.ColorTheme === type )
+diff --git a/word/Editor/Styles.js b/word/Editor/Styles.js
+index 03597f5..8d43542 100644
+--- a/word/Editor/Styles.js
++++ b/word/Editor/Styles.js
+@@ -10433,6 +10433,7 @@ function CDocumentBorder()
+ 	this.Space   = 0;                      // Это значение учитывается всегда, даже когда Value = none (поэтому важно, что по умолчанию 0)
+ 	this.Size    = 0.5 * g_dKoef_pt_to_mm; // Размер учитываем в зависимости от Value
+ 	this.Value   = AscWord.BorderType.none;
++	this.Style   = undefined;              // The line's style as w:val numbers them (double, dotted...), if not a single line
+ }
+ CDocumentBorder.FromObject = function(obj)
+ {
+@@ -10480,6 +10481,8 @@ CDocumentBorder.prototype =
+         else
+             Border.Value = this.Value;
+ 
++        Border.Style = this.Style;
++
+         return Border;
+     },
+ 
+@@ -10505,7 +10508,7 @@ CDocumentBorder.prototype =
+         if ( Math.abs( this.Space - Border.Space ) > 0.001 )
+             return false;
+ 
+-        if ( this.Value != Border.Value )
++        if ( this.Value != Border.Value || this.Style !== Border.Style )
+             return false;
+ 
+         return true;
+@@ -10561,6 +10564,7 @@ CDocumentBorder.prototype =
+         this.Space = Border.Space;
+         this.Size  = Border.Size;
+         this.Value = Border.Value;
++        this.Style = Border.Style;
+ 
+         if ( undefined != Border.Color )
+             this.Color = new CDocumentColor( Border.Color.r, Border.Color.g, Border.Color.b );
+@@ -10589,12 +10593,12 @@ CDocumentBorder.prototype =
+     {
+         // Double   : Size
+         // Long     : Space
+-        // Long     : Value
++        // Long     : Value, and the style in the bits above its byte
+         // Variable : Color
+ 
+         Writer.WriteDouble( this.Size );
+         Writer.WriteLong( this.Space );
+-        Writer.WriteLong( this.Value );
++        Writer.WriteLong( undefined !== this.Style ? (this.Value & 0xFF) | (this.Style << 8) : this.Value );
+         this.Color.Write_ToBinary( Writer );
+         if(this.Unifill)
+         {
+@@ -10627,6 +10631,11 @@ CDocumentBorder.prototype =
+         this.Size  = Reader.GetDouble();
+         this.Space = Reader.GetLong();
+         this.Value = Reader.GetLong();
++        if (this.Value > 0xFF)
++        {
++            this.Style = this.Value >> 8;
++            this.Value = this.Value & 0xFF;
++        }
+         this.Color.Read_FromBinary( Reader );
+         if(Reader.GetBool())
+         {
+@@ -10674,15 +10683,20 @@ CDocumentBorder.prototype.getSpaceInPoint = function(val)
+ };
+ CDocumentBorder.prototype.setValue = function(value)
+ {
+-	// Пока мы работаем только с такими типами
+-	if (value === AscWord.BorderType.nil || value === AscWord.BorderType.none)
++	// Laid out as a single line, and the style kept to be written back
++	this.Style = undefined;
++	if (value === AscWord.BorderType.nil || value === AscWord.BorderType.none || value === 0xFFFFFFFF)
+ 		this.Value = AscWord.BorderType.none;
+ 	else
++	{
+ 		this.Value = AscWord.BorderType.single;
++		if (value !== AscWord.BorderType.single)
++			this.Style = value;
++	}
+ };
+ CDocumentBorder.prototype.getValue = function()
+ {
+-	return this.Value;
++	return undefined !== this.Style && !this.IsNone() ? this.Style : this.Value;
+ };
+ /**
+  * Получаем рассчитанную толщину линии в зависимости от типа.
+@@ -10716,7 +10730,8 @@ CDocumentBorder.prototype.IsEqual = function(oBorder)
+ 	return (IsEqualStyleObjects(this.Color, oBorder.Color)
+ 		&& IsEqualStyleObjects(this.Unifill, oBorder.Unifill)
+ 		&& this.Space === oBorder.Space
+-		&& this.Size === oBorder.Size);
++		&& this.Size === oBorder.Size
++		&& this.Style === oBorder.Style);
+ };
+ CDocumentBorder.prototype.WriteToBinary = function(oWriter)
+ {
+-- 
+2.55.0
+
