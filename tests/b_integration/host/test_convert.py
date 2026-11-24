@@ -11,6 +11,7 @@ import csv
 import io
 import re
 import shutil
+import struct
 import subprocess
 import zipfile
 from typing import TYPE_CHECKING
@@ -23,7 +24,10 @@ from support.documents import HIDDEN_TEXT, PTABS, SET_FIELD
 from support.make_sample_docx import solid_png
 from support.pictures import (
     RELATIONSHIPS,
+    bmp,
+    image_docx,
     thin_pen_wmf,
+    tiff,
     wmf_docx,
     write_pic_bullet_docx,
 )
@@ -2079,6 +2083,60 @@ def test_a_metafile_s_thin_lines_are_drawn_a_pixel_wide(live_payload, tmp_path):
     lines = re.findall(r"<(?:polyline|line|path)\b[^>]*>", svg.read_text())
     assert len(lines) == 2
     assert all('vector-effect="non-scaling-stroke"' in line for line in lines)
+
+
+# Wider than the 2000 pixels pictures were cut down to, and noisy, so that a
+# jpeg of it is not the same picture.
+NOISE = bytes((x * 97 + x * x * 31) % 256 for x in range(2400 * 3))
+KEPT_PICTURES = {
+    "8bit.tif": tiff(2400, 16, NOISE),
+    "16bit.tif": tiff(2400, 16, NOISE * 2),
+    "picture.bmp": bmp(2400, 16, NOISE),
+}
+
+
+def save_through_the_engine(session: Session, out: pathlib.Path) -> None:
+    """As an edited document is saved, with no edit in it."""
+    log = session.doc / "changes" / "changes0.json"
+    log.parent.mkdir(exist_ok=True)
+    log.write_text("[]")
+    ext = out.suffix.removeprefix(".")
+    export(session, out, session.editor.ids_by_ext[ext], None)
+
+
+@pytest.mark.parametrize("name", KEPT_PICTURES)
+def test_a_save_keeps_the_file_of_a_picture_drawn_from_a_conversion(
+    live_payload, tmp_path, name
+):
+    """A TIFF came back as a jpeg, at most 2000 pixels wide (core 0213)."""
+    document = tmp_path / "picture.docx"
+    image_docx(live_payload, document, name, KEPT_PICTURES[name])
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+
+    save_through_the_engine(words, tmp_path / "out.docx")
+
+    with zipfile.ZipFile(tmp_path / "out.docx") as z:
+        [picture] = [n for n in z.namelist() if n.startswith("word/media/")]
+        assert z.read(picture) == KEPT_PICTURES[name]
+        kind = "bmp" if name.endswith("bmp") else "tiff"
+        assert f'ContentType="image/{kind}"' in z.read("[Content_Types].xml").decode()
+        assert (
+            picture.removeprefix("word/")
+            in z.read("word/_rels/document.xml.rels").decode()
+        )
+
+
+@pytest.mark.parametrize("name", ["8bit.tif", "picture.bmp"])
+def test_a_picture_is_drawn_from_all_its_pixels(live_payload, tmp_path, name):
+    document = tmp_path / "picture.docx"
+    image_docx(live_payload, document, name, KEPT_PICTURES[name])
+
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+
+    [drawn] = words.media.glob("*.png")
+    width, height = struct.unpack(">II", drawn.read_bytes()[16:24])
+    assert (width, height) == (2400, 16)
+    assert not list(words.media.glob("*.jpg"))
 
 
 def test_a_saved_presentation_has_nothing_for_a_handout_master_it_lacks(tmp_path):

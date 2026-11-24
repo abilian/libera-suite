@@ -18,7 +18,13 @@ if TYPE_CHECKING:
 
 IMAGE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
 
-MIME_TYPES = {"png": "image/png", "svg": "image/svg+xml", "wmf": "image/x-wmf"}
+MIME_TYPES = {
+    "bmp": "image/bmp",
+    "png": "image/png",
+    "svg": "image/svg+xml",
+    "tif": "image/tiff",
+    "wmf": "image/x-wmf",
+}
 
 
 def picture_docx(
@@ -130,6 +136,57 @@ def wmf_docx(payload: pathlib.Path, path: pathlib.Path, wmf: bytes) -> None:
         '<a:blip r:embed="rIdWmf"/>',
         f'<Relationship Id="rIdWmf" Type="{IMAGE}" Target="media/drawing.wmf"/>',
         {"word/media/drawing.wmf": wmf},
+    )
+
+
+def tiff(width: int, height: int, row: bytes) -> bytes:
+    """Uncompressed RGB, every row `row`, 16 bits a channel when it is twice as
+    long as 8 bits would be."""
+    bits = 8 * len(row) // (3 * width)
+    pixels = row * height
+    entries = [
+        (256, 4, 1, width),
+        (257, 4, 1, height),
+        (258, 3, 3, 8 + 2 + 10 * 12 + 4),  # bits: after the directory
+        (259, 3, 1, 1),
+        (262, 3, 1, 2),  # RGB
+        (273, 4, 1, 8 + 2 + 10 * 12 + 4 + 6),
+        (277, 3, 1, 3),
+        (278, 4, 1, height),
+        (279, 4, 1, len(pixels)),
+        (284, 3, 1, 1),
+    ]
+    directory = struct.pack("<H", len(entries)) + b"".join(
+        struct.pack("<HHII", *entry) for entry in entries
+    )
+    return (
+        struct.pack("<2sHI", b"II", 42, 8)
+        + directory
+        + struct.pack("<I", 0)
+        + struct.pack("<3H", bits, bits, bits)
+        + pixels
+    )
+
+
+def bmp(width: int, height: int, row: bytes) -> bytes:
+    """Uncompressed, 24 bits, every row `row`, blue first; `width` a multiple
+    of 4, so that a row needs no padding."""
+    assert width % 4 == 0
+    pixels = row * height
+    header = struct.pack("<IiiHHIIiiII", 40, width, height, 1, 24, 0, 0, 0, 0, 0, 0)
+    return struct.pack("<2sIHHI", b"BM", 54 + len(pixels), 0, 0, 54) + header + pixels
+
+
+def image_docx(
+    payload: pathlib.Path, path: pathlib.Path, name: str, image: bytes
+) -> None:
+    """The blank with one picture, the file `image`, called `name`."""
+    picture_docx(
+        payload,
+        path,
+        '<a:blip r:embed="rIdImage"/>',
+        f'<Relationship Id="rIdImage" Type="{IMAGE}" Target="media/{name}"/>',
+        {f"word/media/{name}": image},
     )
 
 

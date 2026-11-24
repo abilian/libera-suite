@@ -1,0 +1,148 @@
+From d9efe3a6333672559ee8a62f4a3ee65a1d3ac474 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 17:58:20 +0100
+Subject: [PATCH] Pictures drawn from a conversion: keep the original, and all
+ its pixels
+
+A TIFF, BMP or WebP is drawn from a conversion, which was all that was left
+of it: a save wrote a jpeg, at most 2000 pixels wide, in its place. It is
+drawn from a png of its own size, and kept beside it, as WMF and EMF are, to
+be saved as it was.
+---
+ .../Presentation/BinaryFileReaderWriter.cpp   | 17 +++++++++++
+ OOXML/Binary/Presentation/imagemanager.cpp    | 28 ++++++++++++++++---
+ OOXML/Binary/Presentation/imagemanager.h      |  9 +++++-
+ 3 files changed, 49 insertions(+), 5 deletions(-)
+
+diff --git a/OOXML/Binary/Presentation/BinaryFileReaderWriter.cpp b/OOXML/Binary/Presentation/BinaryFileReaderWriter.cpp
+index 911efd0..2eb561a 100644
+--- a/OOXML/Binary/Presentation/BinaryFileReaderWriter.cpp
++++ b/OOXML/Binary/Presentation/BinaryFileReaderWriter.cpp
+@@ -242,6 +242,21 @@ namespace NSBinPptxRW
+ 		int nDisplayType = IsDisplayedImage(strInput);
+ 		size_t nFileNameLength = strFileName.length();
+ 
++		if (0 != (nDisplayType & 16) && strExts == L".png")
++		{
++			// the original, kept beside what it is drawn from
++			std::wstring strWithoutExt = strInput.substr(0, strInput.length() - sizeExt);
++			for (const wchar_t* strKeptExt : { L".tiff", L".bmp", L".webp" })
++			{
++				if (OOX::CSystemUtility::IsFileExist(strWithoutExt + strKeptExt))
++				{
++					strImage = strWithoutExt + strKeptExt;
++					strExts = strKeptExt;
++					break;
++				}
++			}
++		}
++
+ 		std::vector<std::pair<std::wstring, int>> addit;		
+ 		for (auto additionalFile : additionalFiles)
+ 		{
+@@ -480,6 +495,8 @@ namespace NSBinPptxRW
+ 			case _CXIMAGE_FORMAT_EMF:
+ 			case _CXIMAGE_FORMAT_GIF:
+ 			case _CXIMAGE_FORMAT_WEBP:
++			case _CXIMAGE_FORMAT_TIF:
++			case _CXIMAGE_FORMAT_BMP:
+ 			{
+ 				oPathOutput = m_strDstMedia + FILE_SEPARATOR_STR + strImage + strExts;
+ 
+diff --git a/OOXML/Binary/Presentation/imagemanager.cpp b/OOXML/Binary/Presentation/imagemanager.cpp
+index 34f045f..cb4e4bc 100644
+--- a/OOXML/Binary/Presentation/imagemanager.cpp
++++ b/OOXML/Binary/Presentation/imagemanager.cpp
+@@ -44,6 +44,21 @@ namespace NSShapeImageGen
+ {
+ 	const long c_nMaxImageSize = 2000;
+ 
++	std::wstring GetKeptExtension(const std::wstring& strFile)
++	{
++		CImageFileFormatChecker checker;
++		if (!checker.isImageFile(strFile))
++			return L"";
++
++		switch (checker.eFileType)
++		{
++			case _CXIMAGE_FORMAT_TIF:	return L".tiff";
++			case _CXIMAGE_FORMAT_BMP:	return L".bmp";
++			case _CXIMAGE_FORMAT_WEBP:	return L".webp";
++			default:					return L"";
++		}
++	}
++
+ 	CMediaManager::CMediaManager()
+ 	{
+ 		m_lMaxSizeImage = c_nMaxImageSize;
+@@ -296,9 +311,9 @@ namespace NSShapeImageGen
+ 				CBgraFrame oBgraFrame;
+ 				if (oBgraFrame.OpenFile(strFileSrc))
+ 				{
+-					SaveImage(oBgraFrame, oInfo, nWidth, nHeight);
+-
+-					result = true;
++					// Not a jpeg, and not smaller: it may be all that is left of the picture.
++					oInfo.m_eType = itPNG;
++					result = oBgraFrame.SaveFile(m_strDstMedia + FILE_SEPARATOR_STR + oInfo.GetPath2(), _CXIMAGE_FORMAT_PNG);
+ 				}
+ 			}
+ 		}
+@@ -479,7 +494,9 @@ namespace NSShapeImageGen
+ 			if (bVector)
+ 				oInfo.m_eType = (1 == lImageType) ? itWMF : itEMF;
+ 
+-			oInfo.SetNameModificator(oInfo.m_eType, typeAdditionalFile);
++			std::wstring strKeptExt = bVector ? L"" : GetKeptExtension(strFileName);
++
++			oInfo.SetNameModificator(oInfo.m_eType, typeAdditionalFile, !strKeptExt.empty());
+ 
+ 			std::wstring strSaveDir		= m_strDstMedia + FILE_SEPARATOR_STR;
+ 			std::wstring strSaveItemWE	= strSaveDir	+ oInfo.GetPathWithoutExtension();
+@@ -498,6 +515,9 @@ namespace NSShapeImageGen
+ 				CDirectory::CopyFile(strAdditionalFile, sCopyOlePath);
+ 			}
+ 
++			if (!strKeptExt.empty())
++				CDirectory::CopyFile(strFileName, strSaveItemWE + strKeptExt);
++
+ 			if (bVector)
+ 			{
+ 				//copy source vector image
+diff --git a/OOXML/Binary/Presentation/imagemanager.h b/OOXML/Binary/Presentation/imagemanager.h
+index c4d18d0..f45c5c5 100644
+--- a/OOXML/Binary/Presentation/imagemanager.h
++++ b/OOXML/Binary/Presentation/imagemanager.h
+@@ -82,7 +82,7 @@ namespace NSShapeImageGen
+ 
+ 			return *this;
+ 		}
+-		void SetNameModificator(NSShapeImageGen::MediaType eType, int typeAdditionalFile = 0 )
++		void SetNameModificator(NSShapeImageGen::MediaType eType, int typeAdditionalFile = 0, bool bOriginalKept = false)
+ 		{
+ 			if(itMedia == eType)
+ 			{
+@@ -97,6 +97,8 @@ namespace NSShapeImageGen
+ 			
+ 			if(typeAdditionalFile == 1)	nRes += 4;
+ 			if(typeAdditionalFile == 2)	nRes += 8;
++
++			if(bOriginalKept)			nRes += 16;
+ 			
+ 			
+ 			if(0 != nRes)
+@@ -138,6 +140,11 @@ namespace NSShapeImageGen
+ 		}
+ 	};
+ 
++	// What a picture's original is kept as, beside the png it is drawn from:
++	// the formats a document may hold and that are drawn from a conversion.
++	// Empty: it is drawn as it is, or is not kept.
++	std::wstring GetKeptExtension(const std::wstring& strFile);
++
+ 	class CMediaManager
+ 	{
+ 	public:
+-- 
+2.55.0
+
