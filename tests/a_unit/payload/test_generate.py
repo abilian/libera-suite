@@ -162,6 +162,20 @@ def test_each_converter_has_a_code_cache_of_its_own(tmp_path, state):
     assert list(second.parent.iterdir()) == [second]
 
 
+@pytest.mark.usefixtures("state")
+def test_two_processes_may_make_the_same_code_cache(tmp_path, monkeypatch):
+    """Each found it missing, and the second to make it failed its conversion."""
+    root = make_payload_with_allfontsgen(tmp_path, "exit 0")
+    (root / "bin" / "x2t").write_bytes(b"one build")
+    layout = locate.Layout.of(root)
+    made = generate.make_code_cache_dir(layout)
+    # Missing when looked for; there when made.
+    answers = iter([False])
+    monkeypatch.setattr(type(made), "is_dir", lambda _: next(answers, True))
+
+    assert generate.make_code_cache_dir(layout) == made
+
+
 def test_a_quit_stops_the_allfontsgen_still_running(tmp_path):
     """A font index builds on a daemon thread, which a quit ends, and its
     allfontsgen ran on without it."""

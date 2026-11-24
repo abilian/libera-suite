@@ -82,7 +82,8 @@ def make_code_cache_dir(layout: locate.Layout) -> Path:
         / hashlib.sha256(key.encode()).hexdigest()[:16]
     )
     if not folder.is_dir():
-        folder.mkdir(parents=True)
+        # Another process of ours may be making it.
+        folder.mkdir(parents=True, exist_ok=True)
         for other in folder.parent.iterdir():
             if other != folder:
                 shutil.rmtree(other, ignore_errors=True)
