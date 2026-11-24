@@ -1315,6 +1315,46 @@ def test_hidden_text_is_not_printed_and_takes_no_room(tmp_path):
     assert _read_text(pdf).decode().split() == ["Shown", "end", "ABCD", "Same", "Last"]
 
 
+def _top_of(pdf: pathlib.Path, word: str) -> float:
+    """How far down its page the PDF's one `word` starts, in points."""
+    pdftotext = shutil.which("pdftotext")
+    if pdftotext is None:
+        pytest.skip("no pdftotext to read the PDF's text layer")
+    boxes = subprocess.run(
+        [pdftotext, "-bbox", str(pdf), "-"], capture_output=True, text=True, check=True
+    ).stdout
+    return float(re.search(rf'yMin="([\d.]+)"[^>]*>{word}<', boxes).group(1))
+
+
+def test_space_before_is_dropped_under_a_page_frame_alone(tmp_path):
+    """A letter's address frame, then its date, spaced from it: Word puts the
+    date at the top of the page, and we put it below, the spacing kept, so the
+    letter ran to a second page (sdkjs 0033)."""
+
+    def date_top(name: str, first: str) -> float:
+        spaced = '<w:pPr><w:spacing w:before="2608"/></w:pPr>'
+        body = f"{first}<w:p>{spaced}<w:r><w:t>Zqxdate</w:t></w:r></w:p>"
+        folder = tmp_path / name
+        folder.mkdir()
+        words = open_in(apps.WORDS, with_body(folder, body), folder / "session")
+        pdf = folder / "letter.pdf"
+        export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+        return _top_of(pdf, "Zqxdate")
+
+    frame = (
+        '<w:p><w:pPr><w:framePr w:w="4820" w:h="2041" w:hRule="exact"'
+        ' w:wrap="around" w:vAnchor="page" w:hAnchor="page" w:x="6237" w:y="9000"/>'
+        "</w:pPr><w:r><w:t>Address</w:t></w:r></w:p>"
+    )
+    # Its 2608 twips are 130.4 points. The document's first paragraph keeps
+    # them, in Word as here.
+    kept = date_top("first", "")
+    assert kept - date_top("framed", frame) == pytest.approx(130.4, abs=2)
+    # A drop cap is a frame too, and is part of its paragraph's text.
+    cap = frame.replace("<w:framePr ", '<w:framePr w:dropCap="drop" w:lines="3" ')
+    assert date_top("cap", cap) == pytest.approx(kept, abs=2)
+
+
 EMU_PER_TWIP = 635
 RED, BLUE = (220, 0, 0), (0, 0, 220)
 

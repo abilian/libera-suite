@@ -1,0 +1,51 @@
+From 5d06aaf2492b155805ec34729cf7e31c665432e7 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 07:18:14 +0100
+Subject: [PATCH] fix(word): no space before a page's text under a frame alone
+
+A letter's address is often a frame placed on the page, first in the
+document, and the date under it has a spacing before. Word drops that
+spacing when nothing but frames comes first, the date being at the top of
+a page and not the document's first paragraph; the engine kept it, and a
+one-page letter ran to two.
+---
+ word/Editor/Paragraph_Recalculate.js | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index ac1a21f..b7f37f3 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -2633,6 +2633,11 @@ Paragraph.prototype.private_CheckNeedBeforeSpacing = function(CurPage, Parent, P
+ 			oPrevElement = oPrevElement.GetPrevDocumentElement();
+ 		}
+ 
++		// Only frames placed on the page come before: not the document's first paragraph, and at the top of the
++		// page, so Word drops the spacing, as it does after a soft page break
++		if (!oPrevElement && this.IsAfterPageFrame())
++			return false;
++
+ 		return (!oPrevElement
+ 			|| oPrevElement.GetAbsolutePage(oPrevElement.GetPagesCount() - 1) >= PageAbs
+ 			|| !oPrevElement.IsParagraph()
+@@ -2675,6 +2680,17 @@ Paragraph.prototype.private_CheckNeedBeforeSpacing = function(CurPage, Parent, P
+ 	return (0 !== sectionIndex && (!firstParagraph || firstParagraph.GetAbsolutePage(0) === PageAbs));
+ };
+ 
++Paragraph.prototype.IsAfterPageFrame = function()
++{
++	// Not in a header, a cell or a shape, nor after a drop cap or a frame placed by its text
++	let prev = this.Get_DocumentPrev();
++	if (!(this.Parent instanceof AscWord.Document) || !prev || !prev.IsParagraph())
++		return false;
++
++	let framePr = prev.GetFramePr();
++	return !!framePr && undefined === framePr.DropCap && Asc.c_oAscVAnchor.Page === framePr.VAnchor;
++};
++
+ Paragraph.prototype.ShapeText = function()
+ {
+ 	if (!this.RecalcInfo.ShapeText)
+-- 
+2.55.0
+
