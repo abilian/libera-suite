@@ -3,7 +3,7 @@
 # Zensical is a dev dependency of libera itself, so `--project ..` runs it from
 # the repository's venv rather than needing one in here.
 
-.PHONY: all preprocess build serve preview check switcher clean publish deploy figures shots cards images
+.PHONY: all preprocess build serve drafts preview check switcher clean publish deploy figures shots cards images
 
 ZENSICAL = uv run --project .. zensical
 
@@ -32,6 +32,13 @@ build: preprocess
 # edition, and `make preview` for the whole site as it is deployed.
 serve: preprocess
 	$(ZENSICAL) serve $(if $(EDITION),-f zensical.$(EDITION).toml)
+
+# The same, with the drafts, at news/draft-<name>/ and in no menu. They are
+# copied to src/news/, which the next preprocess empties.
+drafts: preprocess
+	cp news/en/draft-*.md src/news/
+	@for post in news/en/draft-*.md; do echo "draft: news/$$(basename $$post .md)/"; done
+	$(ZENSICAL) serve
 
 preview: build
 	python3 -m http.server -d site 8000
