@@ -1,0 +1,150 @@
+From 1e1ff3a02754e4da1c1a9444cdffb9666c7c30ef Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 07:29:55 +0100
+Subject: [PATCH] fix(word): decimal tabs align on the decimal separator
+
+A decimal tab was given no width at all, and a table cell's paragraph that
+starts on a decimal stop, which Word aligns with no tab character, was left
+at the cell's edge: a quote's column of amounts was aligned on the left.
+The separator is the text's language's. Digits grouped by a no-break space
+are one number.
+---
+ word/Editor/Paragraph/RunContent/Tab.js |  2 +-
+ word/Editor/Paragraph_Recalculate.js    | 87 +++++++++++++++++++++++++
+ word/Editor/Run.js                      |  2 +
+ 3 files changed, 90 insertions(+), 1 deletion(-)
+
+diff --git a/word/Editor/Paragraph/RunContent/Tab.js b/word/Editor/Paragraph/RunContent/Tab.js
+index 18dbc6f..3c1b0d4 100644
+--- a/word/Editor/Paragraph/RunContent/Tab.js
++++ b/word/Editor/Paragraph/RunContent/Tab.js
+@@ -50,7 +50,7 @@ let tab_Symbol_Rtl = 0x0021;
+ 		return tabWidth;
+ 	}
+ 
+-	// TODO: Реализовать табы по точке и с чертой (tab_Bar tab_Decimal)
++	// TODO: Реализовать табы с чертой (tab_Bar)
+ 
+ 
+ 	/**
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index e203b4f..de5bff0 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -2133,6 +2133,13 @@ Paragraph.prototype.private_RecalculateLineAlign       = function(CurLine, CurPa
+ 			}
+ 		}
+ 		
++		if (1 === RangesCount && 0 === CurLine && (Line.Info & paralineinfo_End))
++		{
++			let decimalPos = this.getCellDecimalPos(CurPage, ParaPr);
++			if (null !== decimalPos)
++				X = Math.max(X, Math.min(decimalPos - this.getDecimalWidth(null), Range.X + RangeWidth - Range.W));
++		}
++
+         Range.Spaces = PRSC.Spaces + PRSC.SpacesSkip;
+ 
+ 		PRSA.Range = Range;
+@@ -2464,6 +2471,86 @@ Paragraph.prototype.private_RecalculateGetTabPos = function(PRS, X, ParaPr, CurP
+ 	};
+ };
+ 
++/**
++ * As in Word, a one-line paragraph of a table cell that starts on a decimal tab stop is aligned on it, with no tab
++ * character.
++ * @returns {?number}
++ */
++Paragraph.prototype.getCellDecimalPos = function(CurPage, ParaPr)
++{
++	if (!this.bFromDocument || ParaPr.Bidi || AscCommon.align_Left !== ParaPr.Jc
++		|| !ParaPr.Tabs || !this.IsTableCellContent() || this.HaveNumbering())
++		return null;
++	
++	let first = null;
++	for (let i = 0, count = ParaPr.Tabs.GetCount(); i < count && !first; ++i)
++	{
++		let tab = ParaPr.Tabs.Get(i);
++		if (tab_Clear !== tab.Value && tab.Pos > ParaPr.Ind.Left + ParaPr.Ind.FirstLine)
++			first = tab;
++	}
++	if (!first || tab_Decimal !== first.Value)
++		return null;
++	
++	let haveTab = this.CheckRunContent(function(run)
++	{
++		return run.Content.some(function(item) { return item.IsTab(); });
++	});
++	return haveTab ? null : this.GetPageContentFrame(CurPage).X + first.Pos;
++};
++
++/**
++ * Width of what a decimal tab puts before its stop: the text up to the first number's decimal separator or, with
++ * none, the end of that number; all the text, when it has no number.
++ * @param {?CRunTab} tab - measured from this tab on, or from the start of the paragraph
++ * @returns {number}
++ */
++Paragraph.prototype.getDecimalWidth = function(tab)
++{
++	let width    = 0;
++	let started  = null === tab;
++	let inNumber = false;
++	
++	this.CheckRunContent(function(run)
++	{
++		if (run.isHiddenText())
++			return false;
++		
++		let culture = AscCommon.g_aCultureInfos[run.getCompiledPr().Lang.Val];
++		let decimal = culture ? culture.NumberDecimalSeparator.charCodeAt(0) : 0x2E;
++		for (let pos = 0, count = run.Content.length; pos < count; ++pos)
++		{
++			let item = run.Content[pos];
++			if (!started)
++			{
++				started = item === tab;
++				continue;
++			}
++			
++			if (item.IsTab() || para_NewLine === item.Type || para_End === item.Type)
++				return true;
++			
++			if (para_Text !== item.Type && para_Space !== item.Type)
++			{
++				width += para_Drawing === item.Type ? item.GetWidth() : 0;
++				continue;
++			}
++			
++			let code = item.GetCodePoint();
++			if (0x30 <= code && code <= 0x39)
++				inNumber = true;
++			else if (inNumber && (decimal === code
++				// What groups digits: the other separator, an apostrophe or a no-break space
++				|| -1 === [0x2C, 0x2E, 0x27, 0x2019, 0xA0, 0x202F].indexOf(code)))
++				return true;
++			
++			width += item.GetWidth();
++		}
++		return false;
++	});
++	return width;
++};
++
+ /**
+  * Position of an absolute position tab (w:ptab). The result has the shape of private_RecalculateGetTabPos: the tab
+  * stop is the left edge, the center or the right edge of the area between the margins (or the indents).
+diff --git a/word/Editor/Run.js b/word/Editor/Run.js
+index f35e9db..6910e8a 100644
+--- a/word/Editor/Run.js
++++ b/word/Editor/Run.js
+@@ -5969,6 +5969,8 @@ ParaRun.prototype.private_RecalculateLastTab = function(LastTab, X, XEnd, Word,
+             TabCalcW = Math.max( TabPos - (TabStartX + TabRangeW), 0 );
+         else if ( tab_Center === TabValue )
+             TabCalcW = Math.max( TabPos - (TabStartX + TabRangeW / 2), 0 );
++        else if ( tab_Decimal === TabValue )
++            TabCalcW = Math.max( TabPos - (TabStartX + Math.min(this.Paragraph.getDecimalWidth(TabItem), TabRangeW)), 0 );
+ 
+         if ( X + TabCalcW > LastTab.PageXLimit )
+             TabCalcW = LastTab.PageXLimit - X;
+-- 
+2.55.0
+

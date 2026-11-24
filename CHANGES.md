@@ -12,6 +12,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 
 ### Fixed
 
+- **Amounts on a decimal tab are aligned on their decimal separator.** A decimal tab was given no width, and a table's column of amounts aligned on one, as in a quote or an invoice, was shown on the left of its cells.
 - **A letter whose address is in a frame keeps its date at the top of the page**, as in Word, when nothing but the frame comes before the date. The space before it was kept, so the text started lower and a one-page letter could run to two.
 - **Round bullets are round on a Mac.** With the machine's fonts in use, a Word bullet in the Symbol font was drawn as a clock face, and its Greek letters as zodiac signs, because macOS's own Symbol font has different codes.
 - **Hidden text is hidden.** Text a Word document marks as hidden was shown and printed, a worksheet's answers for example. It now takes no room and is not printed, and the formatting marks show it. A paragraph hidden whole keeps its empty line.

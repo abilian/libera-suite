@@ -1315,15 +1315,25 @@ def test_hidden_text_is_not_printed_and_takes_no_room(tmp_path):
     assert _read_text(pdf).decode().split() == ["Shown", "end", "ABCD", "Same", "Last"]
 
 
-def _top_of(pdf: pathlib.Path, word: str) -> float:
-    """How far down its page the PDF's one `word` starts, in points."""
+def _box_of(pdf: pathlib.Path, word: str) -> dict[str, float]:
+    """Where the PDF's one `word` is on its page, in points."""
     pdftotext = shutil.which("pdftotext")
     if pdftotext is None:
         pytest.skip("no pdftotext to read the PDF's text layer")
     boxes = subprocess.run(
         [pdftotext, "-bbox", str(pdf), "-"], capture_output=True, text=True, check=True
     ).stdout
-    return float(re.search(rf'yMin="([\d.]+)"[^>]*>{word}<', boxes).group(1))
+    # pdftotext joins or not what a no-break space separates.
+    (found,) = re.findall(rf"<word ([^>]*)>[^<]*{word}<", boxes)
+    return {name: float(at) for name, at in re.findall(r'(\w+)="([\d.]+)"', found)}
+
+
+def _top_of(pdf: pathlib.Path, word: str) -> float:
+    return _box_of(pdf, word)["yMin"]
+
+
+def _end_of(pdf: pathlib.Path, word: str) -> float:
+    return _box_of(pdf, word)["xMax"]
 
 
 def test_space_before_is_dropped_under_a_page_frame_alone(tmp_path):
@@ -1353,6 +1363,65 @@ def test_space_before_is_dropped_under_a_page_frame_alone(tmp_path):
     # A drop cap is a frame too, and is part of its paragraph's text.
     cap = frame.replace("<w:framePr ", '<w:framePr w:dropCap="drop" w:lines="3" ')
     assert date_top("cap", cap) == pytest.approx(kept, abs=2)
+
+
+def test_a_bordered_frames_lines_stay_together(tmp_path):
+    """The rule above is for the body under a frame: a bordered frame's later
+    paragraphs, after a frame's too, were each given the border's space."""
+    border = 'w:val="single" w:sz="4" w:space="20" w:color="000000"'
+    props = (
+        '<w:pPr><w:framePr w:w="4820" w:wrap="around" w:vAnchor="page"'
+        ' w:hAnchor="page" w:x="6237" w:y="3000"/>'
+        f"<w:pBdr><w:top {border}/><w:bottom {border}/></w:pBdr>"
+        '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>'
+    )
+    lines = ("Zqxa", "Zqxb", "Zqxc", "Zqxd")
+    body = "".join(f"<w:p>{props}<w:r><w:t>{line}</w:t></w:r></w:p>" for line in lines)
+    words = open_in(apps.WORDS, with_body(tmp_path, body), tmp_path / "session")
+    pdf = tmp_path / "framed.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    assert _top_of(pdf, "Zqxd") - _top_of(pdf, "Zqxa") < 3 * 20
+
+
+def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):
+    """A table cell's amounts, on a decimal stop with no tab character, as Word
+    aligns them, and a body's, after a tab: all on their comma (sdkjs 0034)."""
+    tabs = (
+        '<w:pPr><w:tabs><w:tab w:val="decimal" w:pos="1440"/></w:tabs>'
+        '<w:spacing w:after="0"/></w:pPr>'
+    )
+    french = '<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:lang w:val="fr-FR"/></w:rPr>'
+
+    def amount(text: str, tab: str = "") -> str:
+        return f"<w:p>{tabs}<w:r>{french}{tab}<w:t>{text}</w:t></w:r></w:p>"
+
+    # Two amounts with two decimals end together if their commas are aligned;
+    # so does a third, whose thousands are grouped by a no-break space.
+    cell = "".join(
+        amount(text) for text in ("89,50", "245,12", "1\N{NO-BREAK SPACE}840,34")
+    )
+    body = (
+        '<w:tbl><w:tblPr><w:tblW w:w="4000" w:type="dxa"/><w:tblLayout w:type="fixed"/>'
+        '</w:tblPr><w:tblGrid><w:gridCol w:w="4000"/></w:tblGrid><w:tr><w:tc><w:tcPr>'
+        f'<w:tcW w:w="4000" w:type="dxa"/></w:tcPr>{cell}</w:tc></w:tr></w:tbl>'
+        + amount("77,60", "<w:tab/>")
+        + amount("1234,70", "<w:tab/>")
+        # No tab, and not in a cell: not aligned.
+        + amount("55,80")
+    )
+    words = open_in(apps.WORDS, with_body(tmp_path, body), tmp_path / "session")
+    pdf = tmp_path / "amounts.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    cells = [_end_of(pdf, text) for text in ("89,50", "245,12", "840,34")]
+    assert max(cells) - min(cells) < 0.5, cells
+    tabbed = [_end_of(pdf, text) for text in ("77,60", "1234,70")]
+    assert max(tabbed) - min(tabbed) < 0.5, tabbed
+    # 72 points from the margin, then the comma and the decimals.
+    assert tabbed[0] - _end_of(pdf, "55,80") > 40
 
 
 EMU_PER_TWIP = 635

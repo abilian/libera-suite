@@ -1,4 +1,4 @@
-From 5d06aaf2492b155805ec34729cf7e31c665432e7 Mon Sep 17 00:00:00 2001
+From 136aa8b8caceea4dc53e4133c4dcb78526ab0914 Mon Sep 17 00:00:00 2001
 From: Stefane Fermigier <sf@abilian.com>
 Date: Tue, 24 Nov 2026 07:18:14 +0100
 Subject: [PATCH] fix(word): no space before a page's text under a frame alone
@@ -13,7 +13,7 @@ one-page letter ran to two.
  1 file changed, 16 insertions(+)
 
 diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
-index ac1a21f..b7f37f3 100644
+index ac1a21f..e203b4f 100644
 --- a/word/Editor/Paragraph_Recalculate.js
 +++ b/word/Editor/Paragraph_Recalculate.js
 @@ -2633,6 +2633,11 @@ Paragraph.prototype.private_CheckNeedBeforeSpacing = function(CurPage, Parent, P
@@ -34,9 +34,9 @@ index ac1a21f..b7f37f3 100644
  
 +Paragraph.prototype.IsAfterPageFrame = function()
 +{
-+	// Not in a header, a cell or a shape, nor after a drop cap or a frame placed by its text
++	// Not in a header, a cell or a shape, nor a frame's own paragraph, nor after a drop cap or a frame placed by its text
 +	let prev = this.Get_DocumentPrev();
-+	if (!(this.Parent instanceof AscWord.Document) || !prev || !prev.IsParagraph())
++	if (!(this.Parent instanceof AscWord.Document) || !this.IsInline() || !prev || !prev.IsParagraph())
 +		return false;
 +
 +	let framePr = prev.GetFramePr();
