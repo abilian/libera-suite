@@ -1385,6 +1385,43 @@ def test_a_bordered_frames_lines_stay_together(tmp_path):
     assert _top_of(pdf, "Zqxd") - _top_of(pdf, "Zqxa") < 3 * 20
 
 
+def test_a_frames_background_reaches_its_height(tmp_path):
+    """One line in a frame 3000 twips high, an address box: Word's background
+    and borders go down to it, and ours stopped under the line (sdkjs 0035)."""
+    pdftoppm = shutil.which("pdftoppm")
+    if pdftoppm is None:
+        pytest.skip("no pdftoppm to look at the page")
+    body = (
+        '<w:p><w:pPr><w:framePr w:w="4000" w:h="3000" w:hRule="exact"'
+        ' w:wrap="around" w:vAnchor="page" w:hAnchor="page" w:x="3000" w:y="3000"/>'
+        '<w:shd w:val="clear" w:color="auto" w:fill="DC0000"/></w:pPr>'
+        "<w:r><w:t>Address</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Body</w:t></w:r></w:p>"
+    )
+    words = open_in(apps.WORDS, with_body(tmp_path, body), tmp_path / "session")
+    pdf = tmp_path / "box.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    dpi = 72
+    subprocess.run(
+        [
+            pdftoppm,
+            "-png",
+            "-r",
+            str(dpi),
+            "-singlefile",
+            str(pdf),
+            str(tmp_path / "p"),
+        ],
+        check=True,
+    )
+    left, top, right, bottom = colour_box(str(tmp_path / "p.png"), (220, 0, 0))
+    # 3000 twips are 150 points, a pixel each.
+    assert (top, bottom) == pytest.approx((150, 300), abs=2)
+    assert left < right
+
+
 def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):
     """A table cell's amounts, on a decimal stop with no tab character, as Word
     aligns them, and a body's, after a tab: all on their comma (sdkjs 0034)."""

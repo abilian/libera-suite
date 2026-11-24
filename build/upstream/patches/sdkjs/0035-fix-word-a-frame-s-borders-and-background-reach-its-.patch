@@ -1,0 +1,65 @@
+From 82bcc269864720634a2269258a070085fef17374 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 07:46:14 +0100
+Subject: [PATCH] fix(word): a frame's borders and background reach its height
+
+A frame given a height kept it for what wraps around it, and its borders
+and background stopped at its text. Word draws them to the height: an
+address box in a letter or a quote.
+---
+ word/Editor/Paragraph.js | 17 +++++++++++++++--
+ 1 file changed, 15 insertions(+), 2 deletions(-)
+
+diff --git a/word/Editor/Paragraph.js b/word/Editor/Paragraph.js
+index bb45125..918e3ce 100644
+--- a/word/Editor/Paragraph.js
++++ b/word/Editor/Paragraph.js
+@@ -2616,6 +2616,8 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
+ 							|| false === this.Internal_Is_NullBorders(paraPr.Brd))
+ 							TempBottom -= paraPr.Spacing.After;
+ 					}
++
++					TempBottom = Math.max(TempBottom, this.getFrameBottom() - this.Pages[CurPage].Y);
+ 				}
+ 
+ 				let isRtl = Pr.ParaPr.Bidi;
+@@ -3071,8 +3073,9 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
+ 					TempBottom = this.Lines[CurLine].Y + this.Lines[CurLine].Metrics.Descent + this.Lines[CurLine].Metrics.LineGap;
+ 				else if ((true === Pr.ParaPr.Brd.Last || (NextEl && (!NextEl.IsParagraph() || true === NextEl.private_IsEmptyPageWithBreak(0)))) && ( Pr.ParaPr.Brd.Bottom.Value === border_Single || Asc.c_oAscShdClear === Pr.ParaPr.Shd.Value ))
+ 					TempBottom -= Pr.ParaPr.Spacing.After;
+-			}
+ 
++				TempBottom = Math.max(TempBottom, this.getFrameBottom() - this.Pages[CurPage].Y);
++			}
+ 
+ 			if (Pr.ParaPr.Brd.Right.Value === border_Single)
+ 			{
+@@ -3705,7 +3708,7 @@ Paragraph.prototype.Internal_Draw_6 = function(CurPage, pGraphics, Pr)
+ 		}
+ 		else
+ 		{
+-			y = this.Pages[CurPage].Y + this.Lines[CurLine].Bottom - paraPr.Spacing.After;
++			y = Math.max(this.Pages[CurPage].Y + this.Lines[CurLine].Bottom - paraPr.Spacing.After, this.getFrameBottom());
+ 			lineAlign = c_oAscLineDrawingRule.Bottom;
+ 		}
+ 
+@@ -13354,6 +13357,16 @@ Paragraph.prototype.SetCalculatedFrame = function(oFrame)
+ 	this.CalculatedFrame = oFrame;
+ 	oFrame.AddParagraph(this);
+ };
++/**
++ * A frame's borders and background go down to its height, when its text doesn't reach it: the last paragraph's
++ * @returns {number} where that is on the page, -Infinity if this isn't a frame's last paragraph
++ */
++Paragraph.prototype.getFrameBottom = function()
++{
++	let frame = this.CalculatedFrame;
++	let last  = frame ? frame.GetParagraphs()[frame.GetParagraphs().length - 1] : null;
++	return this === last && !this.IsTableCellContent() && !frame.GetFramePr().DropCap ? frame.T + frame.H : -Infinity;
++};
+ Paragraph.prototype.GetCalculatedFrame = function()
+ {
+ 	return this.CalculatedFrame;
+-- 
+2.55.0
+
