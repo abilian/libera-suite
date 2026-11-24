@@ -159,6 +159,8 @@ Misspellings are underlined, and right-click offers suggestions. Which dictionar
 
 Dictionaries for six languages ship: English (US and UK), French, German, Spanish, Italian and Dutch. A language with no dictionary is not an error; its words are simply treated as correct. Words you add through *Add to dictionary* are kept: from then on they are correct in every document and every language.
 
+Words can hyphenate a document in the same languages: **Layout ▸ Hyphenation**, kept in the file and followed by the PDF.
+
 ## Your name in documents
 
 Tracked changes and comments are attributed to a person, whose name is written into the saved file. Libera Suite takes it from your account: your full name as macOS knows it, the display name of your Windows account, or the full-name field of your Unix account on Linux, falling back to your login name.

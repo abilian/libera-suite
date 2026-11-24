@@ -136,6 +136,7 @@ def test_the_converter_configuration_names_the_payload_relatively(tmp_path):
     config = (root / "bin" / "DoctRenderer.config").read_text(encoding="utf-8")
     assert "<file>../sdkjs/common/Native/native.js</file>" in config
     assert "<sdkjs>./../sdkjs</sdkjs>" in config
+    assert "<dictionaries>../dictionaries</dictionaries>" in config
     assert str(tmp_path) not in config
     assert "<allfonts>" not in config
     assert "jquery_native" not in config, "upstream removed it"

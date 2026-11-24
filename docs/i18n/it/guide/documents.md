@@ -161,6 +161,8 @@ Gli errori vengono sottolineati; il clic destro propone dei suggerimenti. Il diz
 
 Sono forniti dizionari per sei lingue: inglese (americano e britannico), francese, tedesco, spagnolo, italiano e olandese. Una lingua senza dizionario non è un errore; le sue parole vengono semplicemente considerate corrette. Le parole aggiunte con *Add to dictionary* vengono conservate: da quel momento sono corrette in tutti i documenti e in tutte le lingue.
 
+Nelle stesse lingue Words può anche dividere le parole a fine riga: **Schema ▸ Trattini**. L'impostazione resta nel file e vale anche per il PDF.
+
 ## Il tuo nome nei documenti {#your-name-in-documents}
 
 Le revisioni e i commenti sono attribuiti a una persona, il cui nome viene scritto nel file salvato. Libera Suite lo prende dal tuo account: il tuo nome completo come lo conosce macOS, il nome visualizzato del tuo account Windows oppure il campo «nome completo» del tuo account Unix su Linux, e in mancanza il tuo nome di accesso.

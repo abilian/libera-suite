@@ -161,6 +161,8 @@ Les fautes sont soulignées ; le clic droit propose des suggestions. Le dictionn
 
 Des dictionnaires sont fournis pour six langues : l'anglais (américain et britannique), le français, l'allemand, l'espagnol, l'italien et le néerlandais. Une langue sans dictionnaire n'est pas une erreur ; ses mots sont simplement considérés comme corrects. Les mots ajoutés par *Add to dictionary* sont conservés : ils sont désormais corrects dans tous les documents et toutes les langues.
 
+Words coupe aussi les mots en fin de ligne dans ces langues : **Mise en page ▸ Coupure de mots**. Le réglage est gardé dans le fichier et vaut aussi pour le PDF.
+
 ## Votre nom dans les documents {#your-name-in-documents}
 
 Les modifications suivies et les commentaires sont attribués à une personne, dont le nom est écrit dans le fichier enregistré. Libera Suite le prend dans votre compte : votre nom complet tel que macOS le connaît, le nom affiché de votre compte Windows, ou le champ « nom complet » de votre compte Unix sous Linux, à défaut votre identifiant de connexion.

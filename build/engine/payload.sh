@@ -320,12 +320,16 @@ grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$BUILD/payload/dictionaries.txt" | whi
         echo "FATAL: no $lang.aff/.dic in $src" >&2; exit 1; }
     mkdir -p "$PAYLOAD/dictionaries/$lang"
     cp "$src/$lang.aff" "$src/$lang.dic" "$PAYLOAD/dictionaries/$lang/"
+    # Automatic hyphenation's patterns, which the editor fetches and x2t reads
+    # when a document asks for it: 1.5 MB for all seven, German's 1.1.
+    [ -f "$src/hyph_$lang.dic" ] || { echo "FATAL: no hyph_$lang.dic in $src" >&2; exit 1; }
+    cp "$src/hyph_$lang.dic" "$PAYLOAD/dictionaries/$lang/"
     # And the readme and licence texts, which their licences ask to travel
-    # with every copy: about 400 KB for all seven. Not the thesaurus's or the
-    # hyphenation's, whose data is left out.
+    # with every copy: about 400 KB for all seven. Not the thesaurus's,
+    # whose data is left out.
     for f in "$src"/*; do
         case "$(basename "$f")" in
-            *.aff|*.dic|*.json|*hyph*|*thes*|th_*) ;;
+            *.aff|*.dic|*.dic.bak|*.json|*thes*|th_*) ;;
             *) cp "$f" "$PAYLOAD/dictionaries/$lang/" ;;
         esac
     done
@@ -389,6 +393,7 @@ cat > "$CORE_BIN/DoctRenderer.config" <<CONF
 <allfonts>$P/AllFonts.js</allfonts>
 <file>$P/web-apps/vendor/xregexp/xregexp-all-min.js</file>
 <sdkjs>$P/sdkjs</sdkjs>
+<dictionaries>$P/dictionaries</dictionaries>
 </Settings>
 CONF
 

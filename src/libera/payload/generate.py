@@ -57,6 +57,8 @@ def write_config(layout: locate.Layout) -> None:
         f"<file>{relative(native / 'native.js')}</file>\n"
         f"<file>{relative(xregexp)}</file>\n"
         f"<sdkjs>./{relative(layout.sdkjs)}</sdkjs>\n"
+        # x2t's hyphenation patterns; without it, it looks beside itself.
+        f"<dictionaries>{relative(layout.root / 'dictionaries')}</dictionaries>\n"
         "</Settings>\n",
         encoding="utf-8",
     )

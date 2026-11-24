@@ -161,6 +161,8 @@ Fehler werden unterstrichen; ein Rechtsklick bietet Vorschläge an. Welches Wör
 
 Mitgeliefert werden Wörterbücher für sechs Sprachen: Englisch (USA und Großbritannien), Französisch, Deutsch, Spanisch, Italienisch und Niederländisch. Eine Sprache ohne Wörterbuch ist kein Fehler; ihre Wörter gelten schlicht als richtig. Wörter, die Sie über *Add to dictionary* hinzufügen, bleiben erhalten: Sie gelten von da an in allen Dokumenten und allen Sprachen als richtig.
 
+In denselben Sprachen kann Words auch Wörter am Zeilenende trennen: **Layout ▸ Trennen**. Die Einstellung bleibt in der Datei und gilt auch für das PDF.
+
 ## Ihr Name in Dokumenten {#your-name-in-documents}
 
 Nachverfolgte Änderungen und Kommentare werden einer Person zugeordnet, deren Name in die gespeicherte Datei geschrieben wird. Libera Suite übernimmt ihn aus Ihrem Konto: Ihren vollständigen Namen, wie macOS ihn kennt, den Anzeigenamen Ihres Windows-Kontos oder das Feld für den vollständigen Namen Ihres Unix-Kontos unter Linux, ersatzweise Ihren Anmeldenamen.

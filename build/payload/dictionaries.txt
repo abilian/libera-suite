@@ -3,10 +3,9 @@
 # AscCommon.spellcheckGetLanguages(), an LCID -> name table).
 #
 # <name>.aff and <name>.dic are copied, with the folder's readme and licence
-# texts, which their licences ask to travel with them. The repository also holds
-# thesauri (*_thes.*) and hyphenation (hyph_*), which the spell checker never
-# reads and which are most of its 327 MB: en_US alone is 15 MB on disk and
-# 544 KB once reduced to the two files that matter.
+# texts, which their licences ask to travel with them, and hyph_<name>.dic, for
+# automatic hyphenation. The repository also holds thesauri (*_thes.*), which
+# nothing here reads and which are most of its 327 MB: en_US alone is 15 MB.
 #
 # Adding a language is one line here plus a payload rebuild. A language that
 # is absent is not an error at runtime: the editor asks about every language

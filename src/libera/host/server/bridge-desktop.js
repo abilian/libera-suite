@@ -760,7 +760,9 @@
     // in rows of this many pixels times the scale, and shows each row this
     // high: at 26 every 28-pixel picture was squeezed, and lost lines of pixels.
     GetFontThumbnailHeight: () => 28,
-    getDictionariesPath: () => "/dictionaries",
+    // Where sdkjs fetches hyphenation patterns. It adds the language to this as
+    // it is (libfont/engine.js), so the slash is ours to give.
+    getDictionariesPath: () => "/dictionaries/",
 
     // --- discovered by POC-0: sdk-all-min.js reads .length on the return of
     //     GetEncryptedHeader at load time, and web-apps asks for the font sprite.

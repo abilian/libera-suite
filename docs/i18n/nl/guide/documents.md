@@ -161,6 +161,8 @@ Spelfouten worden onderstreept, en met de rechtermuisknop krijg je suggesties. W
 
 Er worden woordenboeken voor zes talen meegeleverd: Engels (VS en VK), Frans, Duits, Spaans, Italiaans en Nederlands. Een taal zonder woordenboek is geen fout; de woorden ervan gelden gewoon als juist. Woorden die je toevoegt met *Toevoegen aan woordenboek* blijven bewaard: vanaf dan zijn ze juist in elk document en elke taal.
 
+In dezelfde talen kan Words ook woorden aan het eind van een regel afbreken: **Pagina-indeling ▸ Woordafbreking**. De instelling blijft in het bestand en geldt ook voor de pdf.
+
 ## Je naam in documenten {#your-name-in-documents}
 
 Bijgehouden wijzigingen en opmerkingen worden toegeschreven aan een persoon, wiens naam in het opgeslagen bestand wordt geschreven. Libera Suite haalt die uit je account: je volledige naam zoals macOS die kent, de weergavenaam van je Windows-account, of het veld voor de volledige naam van je Unix-account op Linux, en anders je inlognaam.

@@ -161,6 +161,8 @@ Las faltas se subrayan; el clic derecho ofrece sugerencias. El diccionario que s
 
 Se incluyen diccionarios para seis idiomas: inglés (de Estados Unidos y del Reino Unido), francés, alemán, español, italiano y neerlandés. Un idioma sin diccionario no es un error; sus palabras simplemente se consideran correctas. Las palabras que añades con *Add to dictionary* se conservan: desde ese momento son correctas en todos los documentos y en todos los idiomas.
 
+En esos mismos idiomas, Words también puede dividir las palabras a final de línea: **Diseño ▸ Guiones**. El ajuste se guarda en el archivo y vale también para el PDF.
+
 ## Tu nombre en los documentos {#your-name-in-documents}
 
 Los cambios registrados y los comentarios se atribuyen a una persona, cuyo nombre se escribe en el archivo guardado. Libera Suite lo toma de tu cuenta: tu nombre completo tal como lo conoce macOS, el nombre para mostrar de tu cuenta de Windows o el campo «nombre completo» de tu cuenta Unix en Linux, y si no hay ninguno, tu nombre de inicio de sesión.

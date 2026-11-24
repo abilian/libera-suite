@@ -16,8 +16,7 @@ core-fonts = "9cd64d6eedc72b75b7271f325f075cb8c73e59fa"  # 2026-10-13, DesktopEd
 # it would do instead and does not: see build/README.md.
 document-templates = "40cc88d509bac3283539b80b9534a41191d7c4ff"  # 2026-10-13, DesktopEditors v9.3.8
 # Hunspell dictionaries. Only the languages in build/payload/dictionaries.txt ship;
-# the repository is 327 MB because it also carries thesauri and hyphenation,
-# neither of which the spell checker reads.
+# the repository is 327 MB because it also carries thesauri, which nothing reads.
 dictionaries = "0020f5ed5174e2a213171c4c7da9ec06ca140869"  # 2026-10-13, DesktopEditors v9.3.8
 
 [remote]

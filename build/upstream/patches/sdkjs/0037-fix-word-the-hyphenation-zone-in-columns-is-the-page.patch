@@ -1,0 +1,37 @@
+From eca04a3b719fc4722f4c0ee7a15808c7a4bf76b7 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 08:26:54 +0100
+Subject: [PATCH] fix(word): the hyphenation zone in columns is the page's
+
+Word measures the zone from the page's margins, a line's start taken for
+the left one, so it seldom forbids a hyphen in a column. The engine took
+the column's right edge and hyphenated less.
+---
+ word/Editor/Paragraph_Recalculate.js | 11 ++++++++++-
+ 1 file changed, 10 insertions(+), 1 deletion(-)
+
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index de5bff0..c5339dd 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -4536,7 +4536,16 @@ CParagraphRecalculateStateWrap.prototype.checkHyphenationZone = function(x)
+ 	if (this.UseFirstLine)
+ 		shift += paraPr.Ind.FirstLine;
+ 	
+-	return x - shift < this.XLimit - this.getHyphenationZone();
++	let limit = this.XLimit;
++	if (this.Paragraph.ColumnsCount > 1)
++	{
++		// The margins are the page's in a column too, so the zone seldom forbids a hyphen in columns
++		let frame = this.Paragraph.Get_SectPr().GetContentFrame(this.PageAbs);
++		shift += this.Paragraph.Pages[this.Page].X - frame.Left;
++		limit = frame.Right;
++	}
++	
++	return x - shift < limit - this.getHyphenationZone();
+ };
+ AscWord.ParagraphRecalculationWrapState = CParagraphRecalculateStateWrap;
+ 
+-- 
+2.55.0
+
