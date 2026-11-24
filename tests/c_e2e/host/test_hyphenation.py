@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-import zipfile
 
 import pytest
-from support.blank import DOCUMENT, blank, with_body
+from support.blank import hyphenated
 
 from libera.host import apps
 from libera.host.convert import export
@@ -20,19 +19,6 @@ BREAKS = f"""() => {DOC}.Content[0].Content.flatMap((run) => run.Content ?? [])
   .map((item) => String.fromCodePoint(item.GetCodePoint())
     + (item.isHyphenAfter() ? "-" : "")).join("")"""
 WORD = "anticonstitutionnellement"
-
-
-def hyphenated(tmp_path, body):
-    """A French document that asks for automatic hyphenation."""
-    document = blank(tmp_path, "<w:autoHyphenation/>")
-    with_text = with_body(tmp_path, body)
-    with zipfile.ZipFile(with_text) as z:
-        text = z.read(DOCUMENT)
-    path = tmp_path / "hyphenated.docx"
-    with zipfile.ZipFile(document) as zin, zipfile.ZipFile(path, "w") as zout:
-        for item in zin.infolist():
-            zout.writestr(item, text if item.filename == DOCUMENT else zin.read(item))
-    return path
 
 
 def test_words_are_hyphenated_in_the_editor_and_in_the_pdf(editor_with, tmp_path):

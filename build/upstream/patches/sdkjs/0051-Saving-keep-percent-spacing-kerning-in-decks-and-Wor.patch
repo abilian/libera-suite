@@ -1,0 +1,804 @@
+From 1eeda51c6d5a050d8848d009f8599771d8c709b3 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 21:49:53 +0100
+Subject: [PATCH] Saving: keep percent spacing, kerning in decks, and Word's
+ settings not read
+
+A space before or after a paragraph given in percent was written as none, and
+the kerning of a deck's text was skipped. Of a Word paragraph and section, what
+the editor does not read is given to it as XML and written back (core 0216);
+the ban on hyphens is followed, the side of a picture its text goes on and the
+margins of a picture in a line are kept.
+---
+ common/HistoryCommon.js                     |   2 +
+ common/Shapes/Serialize.js                  |   2 +-
+ common/Shapes/SerializeWriter.js            |  27 ++++-
+ word/Editor/Paragraph.js                    |   2 +-
+ word/Editor/Paragraph/ParaDrawing.js        |  14 +++
+ word/Editor/Paragraph/ParaDrawingChanges.js |  17 +++
+ word/Editor/Paragraph/ParaTextPr.js         |  12 ++
+ word/Editor/Paragraph/ParaTextPrChanges.js  |  24 +++-
+ word/Editor/Paragraph_Recalculate.js        |   2 +-
+ word/Editor/Serialize2.js                   | 121 ++++++++++++++------
+ word/Editor/Styles.js                       |  42 +++++++
+ word/Editor/Styles/para-spacing.js          |   4 +-
+ word/Editor/sections/sect-pr-changes.js     |  21 ++++
+ word/Editor/sections/sect-pr.js             |  11 ++
+ 14 files changed, 256 insertions(+), 45 deletions(-)
+
+diff --git a/common/HistoryCommon.js b/common/HistoryCommon.js
+index 52cbd4b..86d73ef 100644
+--- a/common/HistoryCommon.js
++++ b/common/HistoryCommon.js
+@@ -2019,6 +2019,7 @@
+ 	window['AscDFH'].historyitem_TextPr_BoldCS                = window['AscDFH'].historyitem_type_TextPr | 35;
+ 	window['AscDFH'].historyitem_TextPr_ItalicCS              = window['AscDFH'].historyitem_type_TextPr | 36;
+ 	window['AscDFH'].historyitem_TextPr_Ligatures             = window['AscDFH'].historyitem_type_TextPr | 37;
++	window['AscDFH'].historyitem_TextPr_Kern                  = window['AscDFH'].historyitem_type_TextPr | 100;
+ 	//------------------------------------------------------------------------------------------------------------------
+ 	// Типы изменений в классе ParaDrawing
+ 	//------------------------------------------------------------------------------------------------------------------
+@@ -2042,6 +2043,7 @@
+ 	window['AscDFH'].historyitem_Drawing_SetSizeRelH       = window['AscDFH'].historyitem_type_Drawing | 18;
+ 	window['AscDFH'].historyitem_Drawing_SetSizeRelV       = window['AscDFH'].historyitem_type_Drawing | 19;
+ 	window['AscDFH'].historyitem_Drawing_Form              = window['AscDFH'].historyitem_type_Drawing | 20;
++	window['AscDFH'].historyitem_Drawing_WrapText          = window['AscDFH'].historyitem_type_Drawing | 21;
+ 	//------------------------------------------------------------------------------------------------------------------
+ 	// Типы изменений в классе CTable
+ 	//------------------------------------------------------------------------------------------------------------------
+diff --git a/common/Shapes/Serialize.js b/common/Shapes/Serialize.js
+index 455366a..5634b30 100644
+--- a/common/Shapes/Serialize.js
++++ b/common/Shapes/Serialize.js
+@@ -8981,7 +8981,7 @@ function BinaryPPTYLoader()
+                 }
+                 case 8:
+                 {
+-                    s.Skip2(4); // kern
++                    rPr.Kern = s.GetLong() / 50; // hundredths of a point, kept in half-points
+                     break;
+                 }
+                 case 9:
+diff --git a/common/Shapes/SerializeWriter.js b/common/Shapes/SerializeWriter.js
+index 5fa4f13..4f78481 100644
+--- a/common/Shapes/SerializeWriter.js
++++ b/common/Shapes/SerializeWriter.js
+@@ -1975,7 +1975,16 @@ function CBinaryFileWriter()
+                         break;
+                 }
+ 
+-                if (spacing.After !== undefined && spacing.After !== null)
++                // A percentage is read with no space in points beside it: points set since replace it
++                if (spacing.AfterPct !== undefined && spacing.AfterPct !== null && !spacing.After)
++                {
++                    oThis.StartRecord(1);
++                    oThis.WriteUChar(g_nodeAttributeStart);
++                    oThis._WriteInt1(0, spacing.AfterPct);
++                    oThis.WriteUChar(g_nodeAttributeEnd);
++                    oThis.EndRecord();
++                }
++                else if (spacing.After !== undefined && spacing.After !== null)
+                 {
+                     oThis.StartRecord(1);
+                     oThis.WriteUChar(g_nodeAttributeStart);
+@@ -1991,7 +2000,16 @@ function CBinaryFileWriter()
+                     oThis.EndRecord();
+                 }
+ 
+-                if (spacing.Before !== undefined && spacing.Before !== null)
++                // A percentage is read with no space in points beside it: points set since replace it
++                if (spacing.BeforePct !== undefined && spacing.BeforePct !== null && !spacing.Before)
++                {
++                    oThis.StartRecord(2);
++                    oThis.WriteUChar(g_nodeAttributeStart);
++                    oThis._WriteInt1(0, spacing.BeforePct);
++                    oThis.WriteUChar(g_nodeAttributeEnd);
++                    oThis.EndRecord();
++                }
++                else if (spacing.Before !== undefined && spacing.Before !== null)
+                 {
+                     oThis.StartRecord(2);
+                     oThis.WriteUChar(g_nodeAttributeStart);
+@@ -2157,6 +2175,11 @@ function CBinaryFileWriter()
+             oThis._WriteUChar1(4, _cap);
+         }
+ 
++        if (undefined !== rPr.Kern && null !== rPr.Kern)
++        {
++            oThis._WriteInt1(8, Math.round(rPr.Kern * 50));
++        }
++
+         oThis._WriteString2(10, Asc.g_oLcidIdToNameMap[rPr.Lang.Val]);
+ 
+         var _strike = null;
+diff --git a/word/Editor/Paragraph.js b/word/Editor/Paragraph.js
+index 4e093dd..211f9f6 100644
+--- a/word/Editor/Paragraph.js
++++ b/word/Editor/Paragraph.js
+@@ -18253,7 +18253,7 @@ Paragraph.prototype.isAutoHyphenation = function()
+ {
+ 	let logicDocument = this.GetLogicDocument();
+ 	if (logicDocument && logicDocument.IsDocumentEditor())
+-		return logicDocument.GetDocumentSettings().isAutoHyphenation();
++		return logicDocument.GetDocumentSettings().isAutoHyphenation() && !this.Get_CompiledPr2(false).ParaPr.SuppressAutoHyphens;
+ 	
+ 	return false;
+ };
+diff --git a/word/Editor/Paragraph/ParaDrawing.js b/word/Editor/Paragraph/ParaDrawing.js
+index 9698c93..7bca437 100644
+--- a/word/Editor/Paragraph/ParaDrawing.js
++++ b/word/Editor/Paragraph/ParaDrawing.js
+@@ -86,6 +86,9 @@ function ParaDrawing(W, H, GraphicObj, DrawingDocument, DocumentContent, Parent)
+ 	// Расположение в таблице
+ 	this.LayoutInCell = true;
+ 
++	// The sides text goes on, as the file says: kept, text still goes on both
++	this.WrapText = undefined;
++
+ 	// Z-order
+ 	this.RelativeHeight = undefined;
+ 
+@@ -866,6 +869,14 @@ ParaDrawing.prototype.Set_LayoutInCell = function(LayoutInCell)
+ 	History.Add(new CChangesParaDrawingLayoutInCell(this, this.LayoutInCell, LayoutInCell));
+ 	this.LayoutInCell = LayoutInCell;
+ };
++ParaDrawing.prototype.SetWrapText = function(wrapText)
++{
++	if (this.WrapText === wrapText)
++		return;
++
++	History.Add(new CChangesParaDrawingWrapText(this, this.WrapText, wrapText));
++	this.WrapText = wrapText;
++};
+ ParaDrawing.prototype.SetSizeRelH = function(oSize)
+ {
+ 	History.Add(new CChangesParaDrawingSizeRelH(this, this.SizeRelH, oSize));
+@@ -1348,6 +1359,7 @@ ParaDrawing.prototype.Copy = function(oPr)
+ 	c.Set_Distance(d.L, d.T, d.R, d.B);
+ 	c.Set_AllowOverlap(this.AllowOverlap);
+ 	c.Set_WrappingType(this.wrappingType);
++	c.SetWrapText(this.WrapText);
+ 	if (this.wrappingPolygon)
+ 	{
+ 		c.wrappingPolygon.fromOther(this.wrappingPolygon);
+@@ -3129,6 +3141,7 @@ ParaDrawing.prototype.copy = function()
+ 	c.Set_Distance(d.L, d.T, d.R, d.B);
+ 	c.Set_AllowOverlap(this.AllowOverlap);
+ 	c.Set_WrappingType(this.wrappingType);
++	c.SetWrapText(this.WrapText);
+ 	c.Set_BehindDoc(this.behindDoc);
+ 	c.SetForm(this.Form);
+ 	var EE = this.EffectExtent;
+@@ -3144,6 +3157,7 @@ ParaDrawing.prototype.SetDrawingPrFromDrawing = function(oAnotherDrawing)
+ 	this.Set_Distance(d.L, d.T, d.R, d.B);
+ 	this.Set_AllowOverlap(oAnotherDrawing.AllowOverlap);
+ 	this.Set_WrappingType(oAnotherDrawing.wrappingType);
++	this.SetWrapText(oAnotherDrawing.WrapText);
+ 	this.Set_BehindDoc(oAnotherDrawing.behindDoc);
+ 	this.docPr.setFromOther(oAnotherDrawing.docPr);
+ };
+diff --git a/word/Editor/Paragraph/ParaDrawingChanges.js b/word/Editor/Paragraph/ParaDrawingChanges.js
+index d393735..33f8076 100644
+--- a/word/Editor/Paragraph/ParaDrawingChanges.js
++++ b/word/Editor/Paragraph/ParaDrawingChanges.js
+@@ -45,10 +45,12 @@ AscDFH.changesFactory[AscDFH.historyitem_Drawing_LayoutInCell]      = CChangesPa
+ AscDFH.changesFactory[AscDFH.historyitem_Drawing_SetSizeRelH]       = CChangesParaDrawingSizeRelH;
+ AscDFH.changesFactory[AscDFH.historyitem_Drawing_SetSizeRelV]       = CChangesParaDrawingSizeRelV;
+ AscDFH.changesFactory[AscDFH.historyitem_Drawing_Form]              = CChangesParaDrawingForm;
++AscDFH.changesFactory[AscDFH.historyitem_Drawing_WrapText]          = CChangesParaDrawingWrapText;
+ 
+ //----------------------------------------------------------------------------------------------------------------------
+ // Карта зависимости изменений
+ //----------------------------------------------------------------------------------------------------------------------
++AscDFH.changesRelationMap[AscDFH.historyitem_Drawing_WrapText]          = [AscDFH.historyitem_Drawing_WrapText];
+ AscDFH.changesRelationMap[AscDFH.historyitem_Drawing_DrawingType]       = [AscDFH.historyitem_Drawing_DrawingType];
+ AscDFH.changesRelationMap[AscDFH.historyitem_Drawing_WrappingType]      = [AscDFH.historyitem_Drawing_WrappingType];
+ AscDFH.changesRelationMap[AscDFH.historyitem_Drawing_Distance]          = [AscDFH.historyitem_Drawing_Distance];
+@@ -772,6 +774,21 @@ CChangesParaDrawingLayoutInCell.prototype.private_SetValue = function(Value)
+ {
+ 	this.Class.LayoutInCell = Value;
+ };
++/**
++ * @constructor
++ * @extends {AscDFH.CChangesBaseLongProperty}
++ */
++function CChangesParaDrawingWrapText(Class, Old, New, Color)
++{
++	AscDFH.CChangesBaseLongProperty.call(this, Class, Old, New, Color);
++}
++CChangesParaDrawingWrapText.prototype = Object.create(AscDFH.CChangesBaseLongProperty.prototype);
++CChangesParaDrawingWrapText.prototype.constructor = CChangesParaDrawingWrapText;
++CChangesParaDrawingWrapText.prototype.Type = AscDFH.historyitem_Drawing_WrapText;
++CChangesParaDrawingWrapText.prototype.private_SetValue = function(Value)
++{
++	this.Class.WrapText = Value;
++};
+ /**
+  * @constructor
+  * @extends {AscDFH.CChangesBaseProperty}
+diff --git a/word/Editor/Paragraph/ParaTextPr.js b/word/Editor/Paragraph/ParaTextPr.js
+index 4c5e952..a5e62c8 100644
+--- a/word/Editor/Paragraph/ParaTextPr.js
++++ b/word/Editor/Paragraph/ParaTextPr.js
+@@ -220,6 +220,9 @@ ParaTextPr.prototype.Apply_TextPr = function(TextPr)
+ 
+ 	if (undefined !== TextPr.Ligatures)
+ 		this.SetLigatures(TextPr.Ligatures);
++
++	if (undefined !== TextPr.Kern)
++		this.SetKern(TextPr.Kern);
+ };
+ ParaTextPr.prototype.Clear_Style = function()
+ {
+@@ -700,6 +703,15 @@ ParaTextPr.prototype.SetLigatures = function(nType)
+ 	AscCommon.History.Add(oChange);
+ 	oChange.Redo();
+ };
++ParaTextPr.prototype.SetKern = function(kern)
++{
++	if (this.Value.Kern === kern)
++		return;
++
++	let oChange = new CChangesParaTextPrKern(this, this.Value.Kern, kern);
++	AscCommon.History.Add(oChange);
++	oChange.Redo();
++};
+ /**
+  * Жестко выставляем заданные настройки
+  * @param {CTextPr} textPr
+diff --git a/word/Editor/Paragraph/ParaTextPrChanges.js b/word/Editor/Paragraph/ParaTextPrChanges.js
+index 3bc4d22..7910807 100644
+--- a/word/Editor/Paragraph/ParaTextPrChanges.js
++++ b/word/Editor/Paragraph/ParaTextPrChanges.js
+@@ -62,6 +62,7 @@ AscDFH.changesFactory[AscDFH.historyitem_TextPr_RFonts_EastAsia_Theme] = CChange
+ AscDFH.changesFactory[AscDFH.historyitem_TextPr_BoldCS]                = CChangesParaTextPrBoldCS;
+ AscDFH.changesFactory[AscDFH.historyitem_TextPr_ItalicCS]              = CChangesParaTextPrItalicCS;
+ AscDFH.changesFactory[AscDFH.historyitem_TextPr_Ligatures]             = CChangesParaTextPrLigatures;
++AscDFH.changesFactory[AscDFH.historyitem_TextPr_Kern]                  = CChangesParaTextPrKern;
+ 
+ //----------------------------------------------------------------------------------------------------------------------
+ // Карта зависимости изменений
+@@ -159,7 +160,8 @@ AscDFH.changesRelationMap[AscDFH.historyitem_TextPr_Value]           = [
+ 	AscDFH.historyitem_TextPr_RFonts_EastAsia_Theme,
+ 	AscDFH.historyitem_TextPr_BoldCS,
+ 	AscDFH.historyitem_TextPr_ItalicCS,
+-	AscDFH.historyitem_TextPr_Ligatures
++	AscDFH.historyitem_TextPr_Ligatures,
++	AscDFH.historyitem_TextPr_Kern
+ ];
+ AscDFH.changesRelationMap[AscDFH.historyitem_TextPr_RFonts]          = [
+ 	AscDFH.historyitem_TextPr_RFonts,
+@@ -273,6 +275,10 @@ AscDFH.changesRelationMap[AscDFH.historyitem_TextPr_Ligatures] = [
+ 	AscDFH.historyitem_TextPr_Ligatures,
+ 	AscDFH.historyitem_TextPr_Value
+ ];
++AscDFH.changesRelationMap[AscDFH.historyitem_TextPr_Kern] = [
++	AscDFH.historyitem_TextPr_Kern,
++	AscDFH.historyitem_TextPr_Value
++];
+ 
+ /**
+  * Общая функция объединения изменений, которые зависят только от себя и AscDFH.historyitem_TextPr_Value
+@@ -1678,4 +1684,20 @@ CChangesParaTextPrLigatures.prototype.private_SetValue = function(Value)
+ 	this.Class.Value.Ligatures = Value;
+ };
+ CChangesParaTextPrLigatures.prototype.Merge = private_ParaTextPrChangesOnMergeValue;
++/**
++ * @constructor
++ * @extends {AscDFH.CChangesBaseDoubleProperty}
++ */
++function CChangesParaTextPrKern(Class, Old, New, Color)
++{
++	AscDFH.CChangesBaseDoubleProperty.call(this, Class, Old, New, Color);
++}
++CChangesParaTextPrKern.prototype = Object.create(AscDFH.CChangesBaseDoubleProperty.prototype);
++CChangesParaTextPrKern.prototype.constructor = CChangesParaTextPrKern;
++CChangesParaTextPrKern.prototype.Type = AscDFH.historyitem_TextPr_Kern;
++CChangesParaTextPrKern.prototype.private_SetValue = function(Value)
++{
++	this.Class.Value.Kern = Value;
++};
++CChangesParaTextPrKern.prototype.Merge = private_ParaTextPrChangesOnMergeValue;
+ 
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index 6c31660..12b7399 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -3678,7 +3678,7 @@ CParagraphRecalculateStateWrap.prototype.Reset_Page = function(Paragraph, CurPag
+ 	this.BalanceSBDB     = Paragraph.IsBalanceSingleByteDoubleByteWidth();
+ 	
+ 	let settings = this.getDocumentSettings();
+-	this.autoHyphenation = settings.isAutoHyphenation();
++	this.autoHyphenation = settings.isAutoHyphenation() && !Paragraph.Get_CompiledPr2(false).ParaPr.SuppressAutoHyphens;
+ 	this.autoHyphenLimit = settings.getConsecutiveHyphenLimit();
+ 	this.hyphenationZone = AscCommon.TwipsToMM(settings.getHyphenationZone());
+ 	
+diff --git a/word/Editor/Serialize2.js b/word/Editor/Serialize2.js
+index 49c983a..88ea045 100644
+--- a/word/Editor/Serialize2.js
++++ b/word/Editor/Serialize2.js
+@@ -353,7 +353,10 @@ var c_oSerProp_pPrType = {
+ 	SnapToGrid: 46,
+ 	Bidi: 47,
+ 	Spacing_AfterLines: 48,
+-	Spacing_BeforeLines: 49
++	Spacing_BeforeLines: 49,
++	// Ours, away from the numbers upstream will take
++	SuppressAutoHyphens: 100,
++	Kept: 101
+ };
+ var c_oSerProp_rPrType = {
+     Bold:0,
+@@ -469,7 +472,8 @@ var c_oSerProp_secPrType = {
+ 	footnotePr: 10,
+ 	endnotePr: 11,
+ 	rtlGutter: 12,
+-	lnNumType: 13
++	lnNumType: 13,
++	Kept: 100 // Ours
+ };
+ var c_oSerProp_secPrSettingsType = {
+     titlePg: 0,
+@@ -2721,6 +2725,18 @@ function Binary_pPrWriter(memory, oNumIdMap, oBinaryHeaderFooterTableWriter, sav
+ 			this.memory.WriteByte(c_oSerPropLenType.Byte);
+ 			this.memory.WriteBool(pPr.Bidi);
+ 		}
++		if(null != pPr.SuppressAutoHyphens)
++		{
++			this.memory.WriteByte(c_oSerProp_pPrType.SuppressAutoHyphens);
++			this.memory.WriteByte(c_oSerPropLenType.Byte);
++			this.memory.WriteBool(pPr.SuppressAutoHyphens);
++		}
++		if(null != pPr.Kept)
++		{
++			this.memory.WriteByte(c_oSerProp_pPrType.Kept);
++			this.memory.WriteByte(c_oSerPropLenType.Variable);
++			this.memory.WriteString2(pPr.Kept);
++		}
+     };
+     this.WriteInd = function(Ind)
+     {
+@@ -2975,6 +2991,8 @@ function Binary_pPrWriter(memory, oNumIdMap, oBinaryHeaderFooterTableWriter, sav
+ 			this.bs.WriteItem(c_oSerProp_secPrType.endnotePr, function(){oThis.WriteNotePr(sectPr.EndnotePr, c_oSerNotes.PrEndPos);});
+ 		if(sectPr.IsGutterRTL())
+ 			this.bs.WriteItem(c_oSerProp_secPrType.rtlGutter, function(){oThis.memory.WriteBool(true);});
++		if(null != sectPr.Kept)
++			this.bs.WriteItem(c_oSerProp_secPrType.Kept, function(){oThis.memory.WriteString3(sectPr.Kept);});
+     };
+ 	this.WriteNotePr = function(notePr, posType)
+ 	{
+@@ -6402,6 +6420,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
+ 			this.memory.WriteByte(c_oSerImageType2.Extent);
+ 			this.memory.WriteByte(c_oSerPropLenType.Variable);
+ 			this.bs.WriteItemWithLength(function(){oThis.WriteExtent(img.Extent);});
++			this.WriteDistance(img);
+ 			if(img.EffectExtent)
+ 			{
+ 				this.memory.WriteByte(c_oSerImageType2.EffectExtent);
+@@ -6453,30 +6472,7 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
+ 				this.memory.WriteByte(c_oSerPropLenType.Byte);
+ 				this.memory.WriteBool(img.behindDoc);
+ 			}
+-			if(null != img.Distance.L)
+-			{
+-				this.memory.WriteByte(c_oSerImageType2.DistLEmu);
+-				this.memory.WriteByte(c_oSerPropLenType.Long);
+-				this.bs.writeMmToUEmu(AscFonts.FT_Common.UintToInt(img.Distance.L));
+-			}
+-			if(null != img.Distance.T)
+-			{
+-				this.memory.WriteByte(c_oSerImageType2.DistTEmu);
+-				this.memory.WriteByte(c_oSerPropLenType.Long);
+-				this.bs.writeMmToUEmu(AscFonts.FT_Common.UintToInt(img.Distance.T));
+-			}
+-			if(null != img.Distance.R)
+-			{
+-				this.memory.WriteByte(c_oSerImageType2.DistREmu);
+-				this.memory.WriteByte(c_oSerPropLenType.Long);
+-				this.bs.writeMmToUEmu(AscFonts.FT_Common.UintToInt(img.Distance.R));
+-			}
+-			if(null != img.Distance.B)
+-			{
+-				this.memory.WriteByte(c_oSerImageType2.DistBEmu);
+-				this.memory.WriteByte(c_oSerPropLenType.Long);
+-				this.bs.writeMmToUEmu(AscFonts.FT_Common.UintToInt(img.Distance.B));
+-			}
++			this.WriteDistance(img);
+             if(null != img.LayoutInCell)
+             {
+                 this.memory.WriteByte(c_oSerImageType2.LayoutInCell);
+@@ -6545,17 +6541,18 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
+ 					break;
+ 				case WRAPPING_TYPE_SQUARE:
+ 					this.memory.WriteByte(c_oSerImageType2.WrapSquare);
+-					this.memory.WriteByte(c_oSerPropLenType.Null);
++					this.memory.WriteByte(c_oSerPropLenType.Variable);
++					this.bs.WriteItemWithLength(function(){oThis.WriteWrapText(c_oSerWrapSquare.WrapText, img);});
+ 					break;
+ 				case WRAPPING_TYPE_THROUGH:
+ 					this.memory.WriteByte(c_oSerImageType2.WrapThrough);
+ 					this.memory.WriteByte(c_oSerPropLenType.Variable);
+-					this.bs.WriteItemWithLength(function(){oThis.WriteWrapThroughTight(img.wrappingPolygon, img.getWrapContour());});
++					this.bs.WriteItemWithLength(function(){oThis.WriteWrapThroughTight(img);});
+ 					break;
+ 				case WRAPPING_TYPE_TIGHT:
+ 					this.memory.WriteByte(c_oSerImageType2.WrapTight);
+ 					this.memory.WriteByte(c_oSerPropLenType.Variable);
+-					this.bs.WriteItemWithLength(function(){oThis.WriteWrapThroughTight(img.wrappingPolygon, img.getWrapContour());});
++					this.bs.WriteItemWithLength(function(){oThis.WriteWrapThroughTight(img);});
+ 					break;
+ 				case WRAPPING_TYPE_TOP_AND_BOTTOM:
+ 					this.memory.WriteByte(c_oSerImageType2.WrapTopAndBottom);
+@@ -6589,6 +6586,33 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
+ 			this.memory.WriteString2(img.getBase64Img());
+ 		}
+     };
++	this.WriteDistance = function(img)
++	{
++		if(null != img.Distance.L)
++		{
++			this.memory.WriteByte(c_oSerImageType2.DistLEmu);
++			this.memory.WriteByte(c_oSerPropLenType.Long);
++			this.bs.writeMmToUEmu(AscFonts.FT_Common.UintToInt(img.Distance.L));
++		}
++		if(null != img.Distance.T)
++		{
++			this.memory.WriteByte(c_oSerImageType2.DistTEmu);
++			this.memory.WriteByte(c_oSerPropLenType.Long);
++			this.bs.writeMmToUEmu(AscFonts.FT_Common.UintToInt(img.Distance.T));
++		}
++		if(null != img.Distance.R)
++		{
++			this.memory.WriteByte(c_oSerImageType2.DistREmu);
++			this.memory.WriteByte(c_oSerPropLenType.Long);
++			this.bs.writeMmToUEmu(AscFonts.FT_Common.UintToInt(img.Distance.R));
++		}
++		if(null != img.Distance.B)
++		{
++			this.memory.WriteByte(c_oSerImageType2.DistBEmu);
++			this.memory.WriteByte(c_oSerPropLenType.Long);
++			this.bs.writeMmToUEmu(AscFonts.FT_Common.UintToInt(img.Distance.B));
++		}
++	}
+ 	this.WriteGraphicFramePr = function(locks)
+ 	{
+ 		if (locks & AscFormat.LOCKS_MASKS.noChangeAspect) {
+@@ -6754,9 +6778,20 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
+ 			this.bs.writeMmToEmu(oSimplePos.Y);
+ 		}
+ 	}
+-	this.WriteWrapThroughTight = function(wrappingPolygon, Contour)
++	this.WriteWrapText = function(type, img)
++	{
++		if (undefined === img.WrapText)
++			return;
++
++		this.memory.WriteByte(type);
++		this.memory.WriteByte(c_oSerPropLenType.Byte);
++		this.memory.WriteByte(img.WrapText);
++	}
++	this.WriteWrapThroughTight = function(img)
+ 	{
+ 		var oThis = this;
++		var wrappingPolygon = img.wrappingPolygon, Contour = img.getWrapContour();
++		this.WriteWrapText(c_oSerWrapThroughTight.WrapText, img);
+ 		this.memory.WriteByte(c_oSerWrapThroughTight.WrapPolygon);
+ 		this.memory.WriteByte(c_oSerPropLenType.Variable);
+ 		this.bs.WriteItemWithLength(function(){oThis.WriteWrapPolygon(wrappingPolygon, Contour)});
+@@ -8565,7 +8600,10 @@ function BinaryFileReader(doc, openParams)
+ 		//DefpPr, DefrPr
+ 		//важно чтобы со списками разобрались выше чем этот код
+ 		if(null != this.oReadResult.DefpPr)
++		{
+ 			this.Document.Styles.Default.ParaPr.Merge( this.oReadResult.DefpPr );
++			this.Document.Styles.Default.ParaPr.Kept = this.oReadResult.DefpPr.Kept;
++		}
+ 		if(null != this.oReadResult.DefrPr)
+ 			this.Document.Styles.Default.TextPr.Merge( this.oReadResult.DefrPr );
+ 		//Footnotes strict after style
+@@ -9668,6 +9706,12 @@ function Binary_pPrReader(doc, oReadResult, stream)
+ 			case c_oSerProp_pPrType.SuppressLineNumbers:
+ 				pPr.SuppressLineNumbers = this.stream.GetBool();
+ 				break;
++			case c_oSerProp_pPrType.SuppressAutoHyphens:
++				pPr.SuppressAutoHyphens = this.stream.GetBool();
++				break;
++			case c_oSerProp_pPrType.Kept:
++				pPr.Kept = this.stream.GetString2LE(length);
++				break;
+             default:
+                 res = c_oSerConstants.ReadUnknown;
+                 break;
+@@ -10042,6 +10086,8 @@ function Binary_pPrReader(doc, oReadResult, stream)
+ 			}
+ 		} else if( c_oSerProp_secPrType.rtlGutter === type ) {
+ 			oSectPr.SetGutterRTL(this.stream.GetBool());
++		} else if( c_oSerProp_secPrType.Kept === type ) {
++			oSectPr.SetKept(this.stream.GetString2LE(length));
+ 		} else
+             res = c_oSerConstants.ReadUnknown;
+         return res;
+@@ -12935,21 +12981,21 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
+ 		{
+ 			oParaDrawing.Set_WrappingType(WRAPPING_TYPE_SQUARE);
+ 			res = this.bcr.Read2(length, function(t, l){
+-                    return oThis.ReadWrapSquare(t, l,  oParaDrawing.wrappingPolygon);
++                    return oThis.ReadWrapSquare(t, l,  oParaDrawing);
+                 });
+ 		}
+ 		else if( c_oSerImageType2.WrapThrough === type )
+ 		{
+ 			oParaDrawing.Set_WrappingType(WRAPPING_TYPE_THROUGH);
+ 			res = this.bcr.Read2(length, function(t, l){
+-                    return oThis.ReadWrapThroughTight(t, l,  oParaDrawing.wrappingPolygon);
++                    return oThis.ReadWrapThroughTight(t, l,  oParaDrawing);
+                 });
+ 		}
+ 		else if( c_oSerImageType2.WrapTight === type )
+ 		{
+ 			oParaDrawing.Set_WrappingType(WRAPPING_TYPE_TIGHT);
+ 			res = this.bcr.Read2(length, function(t, l){
+-                    return oThis.ReadWrapThroughTight(t, l,  oParaDrawing.wrappingPolygon);
++                    return oThis.ReadWrapThroughTight(t, l,  oParaDrawing);
+                 });
+ 		}
+ 		else if( c_oSerImageType2.WrapTopAndBottom === type )
+@@ -13136,7 +13182,7 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
+             res = c_oSerConstants.ReadUnknown;
+         return res;
+ 	}
+-	this.ReadWrapSquare = function(type, length, wrappingPolygon)
++	this.ReadWrapSquare = function(type, length, oParaDrawing)
+ 	{
+ 		var res = c_oSerConstants.ReadOk;
+         var oThis = this;
+@@ -13157,7 +13203,7 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
+ 		else if( c_oSerWrapSquare.DistBEmu === type )
+ 			var DistB = g_dKoef_emu_to_mm * this.stream.GetULongLE();
+ 		else if( c_oSerWrapSquare.WrapText === type )
+-			var WrapText = this.stream.GetUChar();
++			oParaDrawing.SetWrapText(this.stream.GetUChar());
+ 		else if( c_oSerWrapSquare.EffectExtent === type )
+ 		{
+ 			var EffectExtent = {Left: null, Top: null, Right: null, Bottom: null};
+@@ -13169,8 +13215,9 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
+             res = c_oSerConstants.ReadUnknown;
+         return res;
+ 	}
+-	this.ReadWrapThroughTight = function(type, length, wrappingPolygon)
++	this.ReadWrapThroughTight = function(type, length, oParaDrawing)
+ 	{
++		var wrappingPolygon = oParaDrawing.wrappingPolygon;
+ 		var res = c_oSerConstants.ReadOk;
+         var oThis = this;
+         if( c_oSerWrapThroughTight.DistL === type )
+@@ -13182,7 +13229,7 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
+ 		else if( c_oSerWrapThroughTight.DistREmu === type )
+ 			var DistR = g_dKoef_emu_to_mm * this.stream.GetULongLE();
+ 		else if( c_oSerWrapThroughTight.WrapText === type )
+-			var WrapText = this.stream.GetUChar();
++			oParaDrawing.SetWrapText(this.stream.GetUChar());
+ 		else if( c_oSerWrapThroughTight.WrapPolygon === type && wrappingPolygon !== undefined)
+ 		{
+             wrappingPolygon.tempArrPoints = [];
+diff --git a/word/Editor/Styles.js b/word/Editor/Styles.js
+index 8d43542..a0e2c86 100644
+--- a/word/Editor/Styles.js
++++ b/word/Editor/Styles.js
+@@ -16296,6 +16296,8 @@ function CParaPr()
+ 	this.ReviewInfo        = undefined;
+ 
+ 	this.SuppressLineNumbers = undefined;
++	this.SuppressAutoHyphens = undefined;
++	this.Kept                = undefined; // What the file says and nothing here reads, as XML, for the save to write back
+ }
+ 
+ CParaPr.fromObject = function(obj)
+@@ -16404,6 +16406,9 @@ CParaPr.prototype.Copy = function(bCopyPrChange, oPr)
+ 	if (undefined !== this.SuppressLineNumbers)
+ 		ParaPr.SuppressLineNumbers = this.SuppressLineNumbers;
+ 
++	ParaPr.SuppressAutoHyphens = this.SuppressAutoHyphens;
++	ParaPr.Kept                = this.Kept;
++
+ 	return ParaPr;
+ };
+ CParaPr.prototype.createDuplicateForSmartArt = function (bCopyPrChange, oPr) {
+@@ -16578,6 +16583,9 @@ CParaPr.prototype.Merge = function(ParaPr)
+ 
+ 	if (undefined !== ParaPr.SuppressLineNumbers)
+ 		this.SuppressLineNumbers = ParaPr.SuppressLineNumbers;
++
++	if (undefined !== ParaPr.SuppressAutoHyphens)
++		this.SuppressAutoHyphens = ParaPr.SuppressAutoHyphens;
+ };
+ CParaPr.prototype.InitDefault = function(nCompatibilityMode)
+ {
+@@ -16613,6 +16621,7 @@ CParaPr.prototype.InitDefault = function(nCompatibilityMode)
+ 	this.FramePr                   = undefined;
+ 	this.OutlineLvl                = undefined;
+ 	this.SuppressLineNumbers       = false;
++	this.SuppressAutoHyphens       = false;
+ 
+ 	this.DefaultRunPr   = undefined;
+ 	this.Bullet         = undefined;
+@@ -16746,6 +16755,12 @@ CParaPr.prototype.Set_FromObject = function(ParaPr)
+ 
+ 	if (undefined !== ParaPr.SuppressLineNumbers)
+ 		this.SuppressLineNumbers = ParaPr.SuppressLineNumbers;
++
++	if (undefined !== ParaPr.SuppressAutoHyphens)
++		this.SuppressAutoHyphens = ParaPr.SuppressAutoHyphens;
++
++	if (undefined !== ParaPr.Kept)
++		this.Kept = ParaPr.Kept;
+ };
+ CParaPr.prototype.SetFromObject = function(oPr)
+ {
+@@ -17046,6 +17061,18 @@ CParaPr.prototype.Write_ToBinary = function(Writer)
+ 		Flags |= (1 << 25);
+ 	}
+ 
++	if (undefined !== this.SuppressAutoHyphens)
++	{
++		Writer.WriteBool(this.SuppressAutoHyphens);
++		Flags |= (1 << 26);
++	}
++
++	if (undefined !== this.Kept)
++	{
++		Writer.WriteString2(this.Kept);
++		Flags |= (1 << 27);
++	}
++
+ 	var EndPos = Writer.GetCurPosition();
+ 	Writer.Seek(StartPos);
+ 	Writer.WriteLong(Flags);
+@@ -17180,6 +17207,12 @@ CParaPr.prototype.Read_FromBinary = function(Reader)
+ 	
+ 	if (Flags & (1 << 25))
+ 		this.Bidi = Reader.GetBool();
++
++	if (Flags & (1 << 26))
++		this.SuppressAutoHyphens = Reader.GetBool();
++
++	if (Flags & (1 << 27))
++		this.Kept = Reader.GetString2();
+ };
+ CParaPr.prototype.isEqual = function(ParaPrUOld,ParaPrNew)
+ {
+@@ -17228,6 +17261,8 @@ CParaPr.prototype.Is_Equal = function(ParaPr)
+ 		|| this.OutlineLvl !== ParaPr.OutlineLvl
+ 		|| this.SuppressLineNumbers !== ParaPr.SuppressLineNumbers
+ 		|| this.Bidi !== ParaPr.Bidi
++		|| this.SuppressAutoHyphens !== ParaPr.SuppressAutoHyphens
++		|| this.Kept !== ParaPr.Kept
+ 	);
+ };
+ CParaPr.prototype.IsEqual = function(paraPr)
+@@ -17309,6 +17344,11 @@ CParaPr.prototype.GetDiff = function(oParaPr)
+ 	if (this.Bidi !== oParaPr.Bidi)
+ 		oResultParaPr.Bidi = this.Bidi;
+ 
++	if (this.SuppressAutoHyphens !== oParaPr.SuppressAutoHyphens)
++		oResultParaPr.SuppressAutoHyphens = this.SuppressAutoHyphens;
++
++	oResultParaPr.Kept = this.Kept;
++
+ 	return oResultParaPr;
+ };
+ CParaPr.prototype.Get_PresentationBullet = function(theme, colorMap)
+@@ -17441,6 +17481,8 @@ CParaPr.prototype.Is_Empty = function(oPr)
+ 		|| undefined !== this.OutlineLvl
+ 		|| undefined !== this.SuppressLineNumbers
+ 		|| undefined !== this.Bidi
++		|| undefined !== this.SuppressAutoHyphens
++		|| undefined !== this.Kept
+ 	);
+ };
+ CParaPr.prototype.IsEmpty = function()
+diff --git a/word/Editor/Styles/para-spacing.js b/word/Editor/Styles/para-spacing.js
+index f74fc94..b0f775e 100644
+--- a/word/Editor/Styles/para-spacing.js
++++ b/word/Editor/Styles/para-spacing.js
+@@ -86,13 +86,13 @@
+ 		if ( undefined != Spacing.AfterAutoSpacing )
+ 			this.AfterAutoSpacing = Spacing.AfterAutoSpacing;
+ 
+-		if ( undefined != Spacing.BeforePct )
++		if ( undefined != Spacing.BeforePct && !Spacing.Before )
+ 		{
+ 			this.BeforePct = Spacing.BeforePct;
+ 			this.Before = 0;
+ 		}
+ 
+-		if ( undefined != Spacing.AfterPct )
++		if ( undefined != Spacing.AfterPct && !Spacing.After )
+ 		{
+ 			this.AfterPct = Spacing.AfterPct;
+ 			this.After = 0;
+diff --git a/word/Editor/sections/sect-pr-changes.js b/word/Editor/sections/sect-pr-changes.js
+index 88c9719..5b22516 100644
+--- a/word/Editor/sections/sect-pr-changes.js
++++ b/word/Editor/sections/sect-pr-changes.js
+@@ -60,6 +60,7 @@
+ 	AscDFH.historyitem_Section_Footnote_NumFormat    = AscDFH.historyitem_type_Section | 31;
+ 	AscDFH.historyitem_Section_PageMargins_Gutter    = AscDFH.historyitem_type_Section | 32;
+ 	AscDFH.historyitem_Section_Gutter_RTL            = AscDFH.historyitem_type_Section | 33;
++	AscDFH.historyitem_Section_Kept                  = AscDFH.historyitem_type_Section | 100;
+ 	AscDFH.historyitem_Section_Endnote_Pos           = AscDFH.historyitem_type_Section | 34;
+ 	AscDFH.historyitem_Section_Endnote_NumStart      = AscDFH.historyitem_type_Section | 35;
+ 	AscDFH.historyitem_Section_Endnote_NumRestart    = AscDFH.historyitem_type_Section | 36;
+@@ -105,6 +106,7 @@
+ 	AscDFH.changesRelationMap[AscDFH.historyitem_Section_Footnote_NumFormat]    = [AscDFH.historyitem_Section_Footnote_NumFormat];
+ 	AscDFH.changesRelationMap[AscDFH.historyitem_Section_PageMargins_Gutter]    = [AscDFH.historyitem_Section_PageMargins_Gutter];
+ 	AscDFH.changesRelationMap[AscDFH.historyitem_Section_Gutter_RTL]            = [AscDFH.historyitem_Section_Gutter_RTL];
++	AscDFH.changesRelationMap[AscDFH.historyitem_Section_Kept]                  = [AscDFH.historyitem_Section_Kept];
+ 	AscDFH.changesRelationMap[AscDFH.historyitem_Section_Endnote_Pos]           = [AscDFH.historyitem_Section_Endnote_Pos];
+ 	AscDFH.changesRelationMap[AscDFH.historyitem_Section_Endnote_NumStart]      = [AscDFH.historyitem_Section_Endnote_NumStart];
+ 	AscDFH.changesRelationMap[AscDFH.historyitem_Section_Endnote_NumRestart]    = [AscDFH.historyitem_Section_Endnote_NumRestart];
+@@ -1012,6 +1014,25 @@
+ 	);
+ 	AscDFH.CChangesSectionGutterRTL = CChangesSectionGutterRTL;
+ 	
++	/**
++	 * @constructor
++	 * @extends {AscDFH.CChangesBaseStringProperty}
++	 */
++	function CChangesSectionKept(Class, Old, New)
++	{
++		AscDFH.CChangesBaseStringProperty.call(this, Class, Old, New);
++	}
++	AscDFH.InheritPropertyChange(
++		CChangesSectionKept,
++		AscDFH.CChangesBaseStringProperty,
++		AscDFH.historyitem_Section_Kept,
++		function(Value)
++		{
++			this.Class.Kept = Value;
++		}
++	);
++	AscDFH.CChangesSectionKept = CChangesSectionKept;
++	
+ 	/**
+ 	 * @constructor
+ 	 * @extends {AscDFH.CChangesBaseLongProperty}
+diff --git a/word/Editor/sections/sect-pr.js b/word/Editor/sections/sect-pr.js
+index 45aeb4c..ea1826d 100644
+--- a/word/Editor/sections/sect-pr.js
++++ b/word/Editor/sections/sect-pr.js
+@@ -69,6 +69,8 @@ var section_footnote_RestartEachPage   = 0x02;
+ 		this.TitlePage = false;
+ 		this.GutterRTL = false;
+ 		
++		this.Kept = undefined; // What the file says and nothing here reads, as XML, for the save to write back
++		
+ 		this.Columns    = new AscWord.SectionColumns(this);
+ 		this.FootnotePr = new AscWord.FootnotePr();
+ 		this.EndnotePr  = new AscWord.FootnotePr();
+@@ -111,6 +113,7 @@ var section_footnote_RestartEachPage   = 0x02;
+ 		this.Set_Borders_ZOrder(Other.Borders.ZOrder);
+ 		this.Set_TitlePage(Other.TitlePage);
+ 		this.SetGutterRTL(Other.GutterRTL);
++		this.SetKept(Other.Kept);
+ 		
+ 		// Колонтитулы
+ 		if (true === CopyHdrFtr)
+@@ -1071,6 +1074,14 @@ var section_footnote_RestartEachPage   = 0x02;
+ 			this.GutterRTL = isRTL;
+ 		}
+ 	};
++	SectPr.prototype.SetKept = function(kept)
++	{
++		if (kept !== this.Kept)
++		{
++			AscCommon.History.Add(new AscDFH.CChangesSectionKept(this, this.Kept, kept));
++			this.Kept = kept;
++		}
++	};
+ 	SectPr.prototype.IsGutterRTL                      = function()
+ 	{
+ 		return this.GutterRTL;
+-- 
+2.55.0
+

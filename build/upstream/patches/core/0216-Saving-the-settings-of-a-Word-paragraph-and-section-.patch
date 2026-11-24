@@ -1,0 +1,307 @@
+From eb11d06caf47732719d10d4bdbb89e748a7c55a7 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 21:49:53 +0100
+Subject: [PATCH] Saving: the settings of a Word paragraph and section the
+ editor does not read
+
+They go to the editor as XML and come back in the save; with them the ban on
+hyphens, the side of a picture its text goes on, and the margins of a picture
+in a line (sdkjs 0051).
+---
+ .../Document/BinReader/BinaryReaderD.cpp      | 54 ++++++++++++++++++-
+ .../Binary/Document/BinReader/BinaryReaderD.h |  1 +
+ .../Document/BinReader/ReaderClasses.cpp      | 11 ++--
+ .../Binary/Document/BinReader/ReaderClasses.h |  1 +
+ .../BinWriter/BinReaderWriterDefines.h        | 12 ++++-
+ .../Document/BinWriter/BinaryWriterD.cpp      | 53 ++++++++++++++++++
+ 6 files changed, 125 insertions(+), 7 deletions(-)
+
+diff --git a/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp b/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
+index 03488e8..53bf7ad 100644
+--- a/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
++++ b/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
+@@ -965,6 +965,17 @@ int Binary_rPrReader::ReadrPrChange2(BYTE type, long length, void* poResult)
+ 		return res;
+ };
+ 
++// What the editor was given of a paragraph or of a section that it does not read: its XML, or no string at all
++template <class T> static bool ReadKept(const std::wstring& sXml, T& oKept)
++{
++	XmlUtils::CXmlLiteReader oReader;
++	if (!oReader.FromString(L"<kept xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" + sXml + L"</kept>"))
++		return false;
++	if (!oReader.ReadNextNode() || !oReader.ReadNextSiblingNode(oReader.GetDepth()))
++		return false;
++	oKept.fromXML(oReader);
++	return true;
++}
+ Binary_pPrReader::Binary_pPrReader(NSBinPptxRW::CBinaryFileReader& poBufferedStream, Writers::FileWriter& oFileWriter)
+ 	:
+ 	m_oFontTableWriter(oFileWriter.get_font_table_writer()), 
+@@ -1099,6 +1110,21 @@ int Binary_pPrReader::ReadContent(BYTE type, long length, void* poResult)
+ 		pPPr->m_oSuppressLineNumbers.Init();
+ 		pPPr->m_oSuppressLineNumbers->m_oVal.FromBool(m_oBufferedStream.GetBool());
+ 	}break;
++	case c_oSerProp_pPrType::SuppressAutoHyphens:
++	{
++		pPPr->m_oSuppressAutoHyphens.Init();
++		pPPr->m_oSuppressAutoHyphens->m_oVal.FromBool(m_oBufferedStream.GetBool());
++	}break;
++	case c_oSerProp_pPrType::Kept:
++	{
++		OOX::Logic::CParagraphProperty oKept;
++		if (ReadKept(m_oBufferedStream.GetString3(length), oKept))
++		{
++#define LIBERA_KEEP(FIELD) if (oKept.FIELD.IsInit()) pPPr->FIELD = oKept.FIELD;
++			KEPT_OF_PARAGRAPH(LIBERA_KEEP)
++#undef LIBERA_KEEP
++		}
++	}break;
+ 	case c_oSerProp_pPrType::CnfStyle:
+ 	{
+ 		pPPr->m_oCnfStyle.Init();
+@@ -1579,6 +1605,16 @@ int Binary_pPrReader::Read_SecPr(BYTE type, long length, void* poResult)
+ 		pSectPr->m_oBidi.Init();
+ 		pSectPr->m_oBidi->m_oVal.FromBool(m_oBufferedStream.GetBool());
+ 	}
++	else if (c_oSerProp_secPrType::Kept == type)
++	{
++		OOX::Logic::CSectionProperty oKept;
++		if (ReadKept(m_oBufferedStream.GetString3(length), oKept))
++		{
++#define LIBERA_KEEP(FIELD) if (oKept.FIELD.IsInit()) pSectPr->FIELD = oKept.FIELD;
++			KEPT_OF_SECTION(LIBERA_KEEP)
++#undef LIBERA_KEEP
++		}
++	}
+ 	else
+ 		res = c_oSerConstants::ReadUnknown;
+ 	return res;
+@@ -9251,7 +9287,7 @@ int Binary_DocumentTableReader::ReadPptxDrawing(BYTE type, long length, void* po
+ 		pDrawingProperty->bDrawingPropertyWrap = true;
+ 		pDrawingProperty->DrawingPropertyWrap.bWrappingType = true;
+ 		pDrawingProperty->DrawingPropertyWrap.WrappingType = type;
+-		READ2_DEF(length, res, this->ReadEmptyWrap, poResult);
++		READ2_DEF(length, res, this->ReadWrapSquare, &pDrawingProperty->DrawingPropertyWrap);
+ 	}
+ 	else if ( c_oSerImageType2::WrapThrough == type )
+ 	{
+@@ -9657,9 +9693,25 @@ int Binary_DocumentTableReader::ReadSizeRelV(BYTE type, long  /*length*/, void*
+ 		res = c_oSerConstants::ReadUnknown;
+ 	return res;
+ }
++int Binary_DocumentTableReader::ReadWrapSquare(BYTE type, long length, void* poResult)
++{
++	int res = c_oSerConstants::ReadOk;
++	if ( c_oSerWrapSquare::WrapText == type )
++	{
++		static_cast<CDrawingPropertyWrap*>(poResult)->WrapText.SetValue((SimpleTypes::EWrapText)m_oBufferedStream.GetUChar());
++	}
++	else
++		res = c_oSerConstants::ReadUnknown;
++	return res;
++}
+ int Binary_DocumentTableReader::ReadWrapThroughTight(BYTE type, long length, void* poResult)
+ {
+ 	int res = c_oSerConstants::ReadOk;
++	if ( c_oSerWrapThroughTight::WrapText == type )
++	{
++		static_cast<CDrawingPropertyWrap*>(poResult)->WrapText.SetValue((SimpleTypes::EWrapText)m_oBufferedStream.GetUChar());
++	}
++	else
+ 	if ( c_oSerWrapThroughTight::WrapPolygon == type )
+ 	{
+ 		READ2_DEF(length, res, this->ReadWrapPolygon, poResult);
+diff --git a/OOXML/Binary/Document/BinReader/BinaryReaderD.h b/OOXML/Binary/Document/BinReader/BinaryReaderD.h
+index 05eb40d..03d6ad7 100644
+--- a/OOXML/Binary/Document/BinReader/BinaryReaderD.h
++++ b/OOXML/Binary/Document/BinReader/BinaryReaderD.h
+@@ -470,6 +470,7 @@ public:
+ 	int ReadSimplePos(BYTE type, long length, void* poResult);
+ 	int ReadSizeRelH(BYTE type, long length, void* poResult);
+ 	int ReadSizeRelV(BYTE type, long length, void* poResult);
++	int ReadWrapSquare(BYTE type, long length, void* poResult);
+ 	int ReadWrapThroughTight(BYTE type, long length, void* poResult);
+ 	int ReadWrapPolygon(BYTE type, long length, void* poResult);
+ 	int ReadLineTo(BYTE type, long length, void* poResult);
+diff --git a/OOXML/Binary/Document/BinReader/ReaderClasses.cpp b/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
+index e4e0943..988bd80 100644
+--- a/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
++++ b/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
+@@ -901,6 +901,7 @@ w15:paraIdParent=\"" + pComment->sParaIdParent + L"\" w15:done=\"" + sDone + L"\
+ 
+ 	CDrawingPropertyWrap::CDrawingPropertyWrap()
+ 	{
++		WrapText.SetValue(SimpleTypes::wraptextBothSides);
+ 		bWrappingType = false;
+ 		bEdited = false;
+ 		bStart = false;
+@@ -964,16 +965,18 @@ w15:paraIdParent=\"" + pComment->sParaIdParent + L"\" w15:done=\"" + sDone + L"\
+ 		{
+ 			if (bWidth && bHeight)
+ 			{
++				const std::wstring sDist = L"distT=\"" + std::to_wstring(bDistT ? DistT : 0) + L"\" distB=\"" + std::to_wstring(bDistB ? DistB : 0)
++					+ L"\" distL=\"" + std::to_wstring(bDistL ? DistL : 0) + L"\" distR=\"" + std::to_wstring(bDistR ? DistR : 0) + L"\"";
+ 				if (bGraphicFrameContent)
+ 				{
+-					sXml += L"<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\
++					sXml += L"<w:drawing><wp:inline " + sDist + L">\
+ <wp:extent cx=\"" + std::to_wstring(Width) + L"\" cy=\"" + std::to_wstring(Height) + L"\"/>";
+ 				}
+ 				else
+ 				{
+ 					sXml += L"<wp:inline \
+ xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" \
+-distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"" + std::to_wstring(Width) + L"\" cy=\"" + std::to_wstring(Height) + L"\"/>";
++" + sDist + L"><wp:extent cx=\"" + std::to_wstring(Width) + L"\" cy=\"" + std::to_wstring(Height) + L"\"/>";
+ 				}
+ 
+ 				if (bEffectExtentL && bEffectExtentT && bEffectExtentR && bEffectExtentB)
+@@ -1175,7 +1178,7 @@ allowOverlap=\"1\">";
+ 							c_oSerImageType2::WrapThrough	== DrawingPropertyWrap.WrappingType		||
+ 							c_oSerImageType2::WrapTight		== DrawingPropertyWrap.WrappingType)
+ 						{
+-							sXml += L"<wp:" + sTagName + L" wrapText=\"bothSides\">";
++							sXml += L"<wp:" + sTagName + L" wrapText=\"" + DrawingPropertyWrap.WrapText.ToString() + L"\">";
+ 						}
+ 						else
+ 							sXml += L"<wp:" + sTagName + L">";
+@@ -1208,7 +1211,7 @@ allowOverlap=\"1\">";
+ 								c_oSerImageType2::WrapThrough	== DrawingPropertyWrap.WrappingType		||
+ 								c_oSerImageType2::WrapTight		== DrawingPropertyWrap.WrappingType)
+ 						{
+-							sXml += L"<wp:wrapSquare wrapText=\"bothSides\"/>";
++							sXml += L"<wp:wrapSquare wrapText=\"" + DrawingPropertyWrap.WrapText.ToString() + L"\"/>";
+ 						}
+ 						else
+ 							sXml += L"<wp:" + sTagName + L"/>";
+diff --git a/OOXML/Binary/Document/BinReader/ReaderClasses.h b/OOXML/Binary/Document/BinReader/ReaderClasses.h
+index a9e8747..7904772 100644
+--- a/OOXML/Binary/Document/BinReader/ReaderClasses.h
++++ b/OOXML/Binary/Document/BinReader/ReaderClasses.h
+@@ -343,6 +343,7 @@ class CDrawingPropertyWrap
+ {
+ public:
+ 	BYTE WrappingType;
++	SimpleTypes::CWrapText WrapText;
+ 	bool Edited;
+ 	CDrawingPropertyWrapPoint Start;
+ 	std::vector<CDrawingPropertyWrapPoint*> Points;
+diff --git a/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h b/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
+index ccec4ac..93da476 100644
+--- a/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
++++ b/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
+@@ -318,6 +318,10 @@ extern int g_nCurFormatVersion;
+ 		TblpXTwips = 7,
+ 		TblpYTwips = 8
+ 	};}
++	// The settings of a paragraph and of a section that the editor does not read: it is given them as XML, and gives
++	// them back in the save
++#define KEPT_OF_PARAGRAPH(F) F(m_oAdjustRightInd) F(m_oAutoSpaceDE) F(m_oAutoSpaceDN) F(m_oKinsoku) F(m_oMirrorIndents) F(m_oOverflowPunct) F(m_oSnapToGrid) F(m_oSuppressOverlap) F(m_oTextAlignment) F(m_oTextboxTightWrap) F(m_oTextDirection) F(m_oTopLinePunct) F(m_oWordWrap)
++#define KEPT_OF_SECTION(F) F(m_oBidi) F(m_oDocGrid) F(m_oFormProt) F(m_oNoEndnote) F(m_oPaperSrc) F(m_oTextDirection) F(m_oVAlign)
+ 	namespace c_oSerProp_pPrType{enum c_oSerProp_pPrType
+ 	{
+ 		ContextualSpacing = 0,
+@@ -367,7 +371,10 @@ extern int g_nCurFormatVersion;
+ 		SnapToGrid = 46,
+ 		Bidi = 47,
+ 		Spacing_AfterLines = 48,
+-		Spacing_BeforeLines = 49
++		Spacing_BeforeLines = 49,
++		// Ours, away from the numbers upstream will take
++		SuppressAutoHyphens = 100,
++		Kept = 101
+ 	};}
+ 	namespace c_oSerProp_rPrType{enum c_oSerProp_rPrType
+ 	{
+@@ -491,7 +498,8 @@ extern int g_nCurFormatVersion;
+ 		rtlGutter = 12,
+ 		lnNumType = 13,
+ 		docGrid = 14,
+-		bidi = 15
++		bidi = 15,
++		Kept = 100 // Ours
+ 	};}
+ 	namespace c_oSerProp_secPrSettingsType{enum c_oSerProp_secPrSettingsType
+ 	{
+diff --git a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+index d294a98..5ed04ae 100644
+--- a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
++++ b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+@@ -1040,6 +1040,23 @@ void Binary_pPrWriter::Write_pPr(const OOX::Logic::CParagraphProperty& pPr)
+ 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Byte);
+ 		m_oBcw.m_oStream.WriteBOOL(pPr.m_oSuppressLineNumbers->m_oVal.ToBool());
+ 	}
++	if (pPr.m_oSuppressAutoHyphens.IsInit())
++	{
++		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::SuppressAutoHyphens);
++		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Byte);
++		m_oBcw.m_oStream.WriteBOOL(pPr.m_oSuppressAutoHyphens->m_oVal.ToBool());
++	}
++	OOX::Logic::CParagraphProperty oKept;
++	bool bKept = false;
++#define LIBERA_KEEP(FIELD) if (pPr.FIELD.IsInit()) { oKept.FIELD = pPr.FIELD; bKept = true; }
++	KEPT_OF_PARAGRAPH(LIBERA_KEEP)
++#undef LIBERA_KEEP
++	if (bKept)
++	{
++		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::Kept);
++		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Variable);
++		m_oBcw.m_oStream.WriteStringW(oKept.toXML());
++	}
+ //pBdr
+ 	if (pPr.m_oPBdr.IsInit())
+ 	{
+@@ -1567,6 +1584,17 @@ void Binary_pPrWriter::WriteSectPr (OOX::Logic::CSectionProperty* pSectPr)
+ 		m_oBcw.m_oStream.WriteBOOL(pSectPr->m_oBidi->m_oVal.ToBool());
+ 		m_oBcw.WriteItemEnd(nCurPos);
+ 	}
++	OOX::Logic::CSectionProperty oKept;
++	bool bKept = false;
++#define LIBERA_KEEP(FIELD) if (pSectPr->FIELD.IsInit()) { oKept.FIELD = pSectPr->FIELD; bKept = true; }
++	KEPT_OF_SECTION(LIBERA_KEEP)
++#undef LIBERA_KEEP
++	if (bKept)
++	{
++		nCurPos = m_oBcw.WriteItemStart(c_oSerProp_secPrType::Kept);
++		m_oBcw.m_oStream.WriteStringW3(oKept.toXML());
++		m_oBcw.WriteItemEnd(nCurPos);
++	}
+ }
+ void Binary_pPrWriter::WritePageSettings(OOX::Logic::CSectionProperty* pSectPr)
+ {
+@@ -7122,6 +7150,31 @@ void BinaryDocumentTableWriter::WriteDrawing(std::wstring* pXml, OOX::Logic::CDr
+ 				nCurPos = m_oBcw.WriteItemWithLengthStart();
+ 				WriteExtent(pInline.m_oExtent.get());
+ 				m_oBcw.WriteItemWithLengthEnd(nCurPos);
++				//Dist
++				if (pInline.m_oDistL.IsInit())
++				{
++					m_oBcw.m_oStream.WriteBYTE(c_oSerImageType2::DistLEmu);
++					m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
++					m_oBcw.m_oStream.WriteULONG((_UINT32)pInline.m_oDistL->GetValue());
++				}
++				if (pInline.m_oDistT.IsInit())
++				{
++					m_oBcw.m_oStream.WriteBYTE(c_oSerImageType2::DistTEmu);
++					m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
++					m_oBcw.m_oStream.WriteULONG((_UINT32)pInline.m_oDistT->GetValue());
++				}
++				if (pInline.m_oDistR.IsInit())
++				{
++					m_oBcw.m_oStream.WriteBYTE(c_oSerImageType2::DistREmu);
++					m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
++					m_oBcw.m_oStream.WriteULONG((_UINT32)pInline.m_oDistR->GetValue());
++				}
++				if (pInline.m_oDistB.IsInit())
++				{
++					m_oBcw.m_oStream.WriteBYTE(c_oSerImageType2::DistBEmu);
++					m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
++					m_oBcw.m_oStream.WriteULONG((_UINT32)pInline.m_oDistB->GetValue());
++				}
+ 				//EffectExtent
+ 				if (pInline.m_oEffectExtent.IsInit())
+ 				{
+-- 
+2.55.0
+

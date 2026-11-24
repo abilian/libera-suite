@@ -64,6 +64,19 @@ def with_body(tmp_path: pathlib.Path, body: str) -> pathlib.Path:
     return _blank_with(tmp_path / "body.docx", DOCUMENT, change)
 
 
+def hyphenated(tmp_path: pathlib.Path, body: str) -> pathlib.Path:
+    """A French document that asks for automatic hyphenation."""
+    document = blank(tmp_path, "<w:autoHyphenation/>")
+    with_text = with_body(tmp_path, body)
+    with zipfile.ZipFile(with_text) as z:
+        text = z.read(DOCUMENT)
+    path = tmp_path / "hyphenated.docx"
+    with zipfile.ZipFile(document) as zin, zipfile.ZipFile(path, "w") as zout:
+        for item in zin.infolist():
+            zout.writestr(item, text if item.filename == DOCUMENT else zin.read(item))
+    return path
+
+
 def edited_and_saved(editor_with, document: pathlib.Path, part: str = SETTINGS) -> str:
     """`part` of the document once a letter is typed and the document saved."""
     editor = editor_with([], document)
