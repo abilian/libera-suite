@@ -1416,10 +1416,44 @@ def test_a_frames_background_reaches_its_height(tmp_path):
         ],
         check=True,
     )
-    left, top, right, bottom = colour_box(str(tmp_path / "p.png"), (220, 0, 0))
+    left, top, right, bottom = colour_box(str(tmp_path / "p.png"), RED)
     # 3000 twips are 150 points, a pixel each.
     assert (top, bottom) == pytest.approx((150, 300), abs=2)
     assert left < right
+
+
+def test_a_background_leaves_out_the_space_around_its_paragraph(tmp_path):
+    """A title on a band, spaced from the plain text around it: Word fills the
+    band's line alone, and ours the space too (sdkjs 0036). Between two such
+    paragraphs, the space is filled."""
+    pdftoppm = shutil.which("pdftoppm")
+    if pdftoppm is None:
+        pytest.skip("no pdftoppm to look at the page")
+
+    def band(name: str, count: int) -> int:
+        title = (
+            '<w:p><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="DC0000"/>'
+            '<w:spacing w:before="1200" w:after="1200" w:line="240"'
+            ' w:lineRule="auto"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p>'
+        )
+        plain = "<w:p><w:r><w:t>Plain</w:t></w:r></w:p>"
+        folder = tmp_path / name
+        folder.mkdir()
+        document = with_body(folder, plain + title * count + plain)
+        words = open_in(apps.WORDS, document, folder / "session")
+        pdf = folder / "band.pdf"
+        export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+        subprocess.run(
+            [pdftoppm, "-png", "-r", "72", "-singlefile", str(pdf), str(folder / "p")],
+            check=True,
+        )
+        _, top, _, bottom = colour_box(str(folder / "p.png"), RED)
+        return bottom - top
+
+    line = band("one", 1)
+    assert 8 < line < 30
+    # The larger of the two spaces between them, 1200 twips, 60 points.
+    assert band("two", 2) == pytest.approx(2 * line + 60, abs=3)
 
 
 def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):

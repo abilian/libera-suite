@@ -1,0 +1,50 @@
+From 8d6d29da8527d1ffe44cd485c26698d55d3f4a37 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 08:09:50 +0100
+Subject: [PATCH] fix(word): a paragraph's background leaves out the space
+ around it
+
+With no borders and the same indents as the next paragraph, the two were
+taken for one bordered group, and the background filled the space before
+and after. Word fills that space only between two paragraphs with a
+background. The space before is left out wherever the layout put it, a
+column's top included.
+---
+ word/Editor/Paragraph.js | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/word/Editor/Paragraph.js b/word/Editor/Paragraph.js
+index 918e3ce..4e093dd 100644
+--- a/word/Editor/Paragraph.js
++++ b/word/Editor/Paragraph.js
+@@ -2559,7 +2559,8 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
+ 
+ 					// Если данный параграф находится в группе параграфов с одинаковыми границами(с хотябы одной
+ 					// непустой), и он не первый, тогда закрашиваем вместе с расстоянием до параграфа
+-					if (true === paraPr.Brd.First)
++					// Paragraphs with no borders are not a group, whatever their indents
++					if (true === paraPr.Brd.First || this.Internal_Is_NullBorders(paraPr.Brd))
+ 					{
+ 						// Если следующий элемент таблица, тогда prevPr = null
+ 						if (!prevEl
+@@ -2571,7 +2572,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
+ 							|| false === this.Internal_Is_NullBorders(prevPr.Brd)
+ 							|| false === this.Internal_Is_NullBorders(paraPr.Brd))
+ 						{
+-							if (false === this.IsStartFromNewPage() || !prevEl)
++							if (this.private_CheckNeedBeforeSpacing(CurPage, this.Parent, this.GetAbsolutePage(CurPage), paraPr))
+ 								TempTop += paraPr.Spacing.Before;
+ 						}
+ 					}
+@@ -2603,7 +2604,7 @@ Paragraph.prototype.drawRunHighlight = function(CurPage, pGraphics, Pr, drawStat
+ 					}
+ 					// Если данный параграф находится в группе параграфов с одинаковыми границами(с хотябы одной
+ 					// непустой), и он не последний, тогда закрашиваем вместе с расстоянием после параграфа
+-					else if (true === paraPr.Brd.Last)
++					else if (true === paraPr.Brd.Last || this.Internal_Is_NullBorders(paraPr.Brd))
+ 					{
+ 						// Если следующий элемент таблица, тогда nextPr = null
+ 						if (!nextEl
+-- 
+2.55.0
+
