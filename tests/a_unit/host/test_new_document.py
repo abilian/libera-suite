@@ -153,7 +153,9 @@ def new_document_open(windows, monkeypatch) -> Session:
     opened = Session(payload=SESSIONS["0"].payload, work=work, document=made)
     configure(opened)
     monkeypatch.setattr(
-        convert, "export", lambda *_: pytest.fail(f"saved over {made.name} in place")
+        convert,
+        "export",
+        lambda *_, **__: pytest.fail(f"saved over {made.name} in place"),
     )
     return opened
 

@@ -54,7 +54,7 @@ def test_a_saved_document_stops_being_dirty(bound_session, monkeypatch):
     bound_session.mark_modified(True)
     assert bound_session.unsaved_marker.is_file()
 
-    monkeypatch.setattr(convert, "export", lambda *_: True)
+    monkeypatch.setattr(convert, "export", lambda *_, **__: True)
     monkeypatch.setattr(saving, "replace_document", lambda *_: None)
     result = saving.save_document(bound_session, SaveRequest())
 
@@ -70,7 +70,7 @@ def test_recovered_edits_waiting_for_their_password_close_unsaved(
     So no save is offered or made; the marker stays, and the edits are
     offered again at the next open."""
     monkeypatch.setattr(window.dialogs, "ask", lambda _q: pytest.fail("asked"))
-    monkeypatch.setattr(convert, "export", lambda *_: pytest.fail("exported"))
+    monkeypatch.setattr(convert, "export", lambda *_, **__: pytest.fail("exported"))
     bound_session.mark_modified(True)
     bound_session.password_asked = PasswordAsked(convert.NO_PASSWORD, lambda _p: None)
 

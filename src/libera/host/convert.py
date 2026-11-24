@@ -402,9 +402,15 @@ def _convert_in(session: Session, src: pathlib.Path) -> None:
 
 
 def export(
-    session: Session, staged: pathlib.Path, fmt: int, like: pathlib.Path | None
+    session: Session,
+    staged: pathlib.Path,
+    fmt: int,
+    like: pathlib.Path | None,
+    *,
+    printing: bool = False,
 ) -> None:
-    """Write the document out as `fmt`, from the session's files as they stand.
+    """Write the document out as `fmt`, from the session's files as they stand;
+    `printing` a PDF to print, which of a workbook is the sheet in front.
 
     x2t reads the change log the editor is still appending to, so the log is
     read under the session's lock -- but only for as long as copying it takes.
@@ -417,7 +423,7 @@ def export(
     with session.lock:
         snapshot = _take_snapshot(session)
     try:
-        _export(session, snapshot, staged, fmt, like)
+        _export(session, snapshot, (staged, fmt), like, printing=printing)
     finally:
         shutil.rmtree(snapshot, ignore_errors=True)
 
@@ -540,11 +546,12 @@ def rewrites(session: Session) -> bool:
 def _export(
     session: Session,
     snapshot: pathlib.Path,
-    staged: pathlib.Path,
-    fmt: int,
+    output: tuple[pathlib.Path, int],
     like: pathlib.Path | None,
+    *,
+    printing: bool,
 ) -> None:
-    """Merge Editor.bin and the change log into one file of format `fmt`.
+    """Merge Editor.bin and the change log into one file, and of one format.
 
     The contract is desktop-sdk's fileconverter.h: convert from Editor.bin, set
     m_bFromChanges when changes/changes0.json exists, and hand x2t the font
@@ -557,9 +564,11 @@ def _export(
     again. In one run, that rewrite hid a replay that had failed: x2t then
     rewrites the original under the new password, exit 0.
     """
+    staged, fmt = output
     doc = snapshot / "doc"
     from_changes = bool(ChangeLog(doc / "changes" / "changes0.json"))
     options = read_csv_options(staged, like)
+    sheets = {} if printing else _all_sheets(session, staged)
     source = doc / "Editor.bin"
     if not rewrites(session):
         _run_save(
@@ -569,6 +578,7 @@ def _export(
             from_changes,
             m_nFormatTo=fmt,
             **options,
+            **sheets,
             **_passwords(session),
         )
         if not session.editor.converted:
@@ -619,6 +629,19 @@ def _export(
         )
         msg = f"x2t wrote {staged.name} in something other than UTF-8"
         raise ConversionError(msg)
+
+
+# Given no options, the engine writes the sheet in front, and the others are
+# left out without a word. Given any, it writes the workbook, but past the
+# print areas unless told to keep to them (cell/api.js, asc_nativePrint).
+ALL_SHEETS = '{"spreadsheetLayout":{"ignorePrintArea":false}}'
+
+
+def _all_sheets(session: Session, staged: pathlib.Path) -> dict[str, str]:
+    """What has x2t write a workbook's every sheet in a PDF."""
+    if session.editor.doctype != "cell" or staged.suffix.lower() != ".pdf":
+        return {}
+    return {"m_sJsonParams": ALL_SHEETS}
 
 
 def _run_save(

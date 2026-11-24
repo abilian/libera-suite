@@ -411,7 +411,7 @@ def _export(
     aside = pathlib.Path(tempfile.mkdtemp(dir=session.out_dir, prefix="save-"))
     staged = aside / f"{stem}.{plan.ext}"
     try:
-        convert.export(session, staged, plan.fmt, open_file)
+        convert.export(session, staged, plan.fmt, open_file, printing=plan.printing)
     except convert.ConversionError:
         shutil.rmtree(aside, ignore_errors=True)
         return None

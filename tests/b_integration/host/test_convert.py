@@ -244,7 +244,7 @@ def test_a_failed_save_as_leaves_the_session_on_the_open_document(
         ScriptedShell(choose_save_path=lambda _name, _formats, _start_in: elsewhere),
     )
 
-    def fails(*_a):
+    def fails(*_a, **_):
         msg = "x2t could not write elsewhere.odt (exit status 1)"
         raise ConversionError(msg)
 
@@ -1647,6 +1647,74 @@ def test_letters_are_kerned_from_the_size_asked_for(tmp_path):
     small = line("small", 20, "")
     assert line("below", 20, '<w:kern w:val="28"/>') == pytest.approx(small, abs=0.1)
     assert line("off", 40, '<w:kern w:val="0"/>') == pytest.approx(plain, abs=0.1)
+
+
+def three_sheets(path: pathlib.Path) -> pathlib.Path:
+    """A workbook of three, a word on each; the second, in front, has another
+    outside its print area."""
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    blank = payload_mod.resolve().root / "empty" / apps.TABLES.blank
+    with zipfile.ZipFile(blank) as z:
+        package = {n: z.read(n) for n in z.namelist()}
+
+    def cell(ref: str, text: str) -> str:
+        return f'<c r="{ref}" t="inlineStr"><is><t>{text}</t></is></c>'
+
+    names = ("First", "Second", "Third")
+    for n, name in enumerate(names, 1):
+        rows = f'<row r="1">{cell("A1", f"Zqx{name}")}</row>'
+        if n == 2:
+            rows += f'<row r="9">{cell("A9", "Zqxoutside")}</row>'
+        package[f"xl/worksheets/sheet{n}.xml"] = (
+            f'<worksheet xmlns="{ns}"><sheetData>{rows}</sheetData></worksheet>'
+        ).encode()
+    sheets = "".join(
+        f'<sheet name="{name}" sheetId="{n}" r:id="rS{n}"/>'
+        for n, name in enumerate(names, 1)
+    )
+    package["xl/workbook.xml"] = (
+        f'<workbook xmlns="{ns}" xmlns:r="{RELATIONSHIPS}"><bookViews><workbookView'
+        f' activeTab="1"/></bookViews><sheets>{sheets}</sheets><definedNames>'
+        '<definedName name="_xlnm.Print_Area" localSheetId="1">Second!$A$1:$B$3'
+        "</definedName></definedNames></workbook>"
+    ).encode()
+    rels = package["xl/_rels/workbook.xml.rels"].decode()
+    rels = re.sub(r'<Relationship [^>]*/worksheet"[^>]*/>', "", rels)
+    links = "".join(
+        f'<Relationship Id="rS{n}" Type="{RELATIONSHIPS}/worksheet"'
+        f' Target="worksheets/sheet{n}.xml"/>'
+        for n in (1, 2, 3)
+    )
+    package["xl/_rels/workbook.xml.rels"] = rels.replace(
+        "</Relationships>", links + "</Relationships>"
+    ).encode()
+    types = package["[Content_Types].xml"].decode()
+    extra = "".join(
+        f'<Override PartName="/xl/worksheets/sheet{n}.xml" ContentType="application/'
+        'vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        for n in (2, 3)
+    )
+    package["[Content_Types].xml"] = types.replace(
+        "</Types>", extra + "</Types>"
+    ).encode()
+    with zipfile.ZipFile(path, "w") as z:
+        for name, data in package.items():
+            z.writestr(name, data)
+    return path
+
+
+@pytest.mark.parametrize("printing", [False, True])
+def test_a_workbooks_every_sheet_is_in_its_pdf(tmp_path, printing):
+    """Only the sheet in front was, and nothing said so. That one is what is
+    printed, as in Excel. Either way, what is outside its print area is not."""
+    workbook = three_sheets(tmp_path / "three.xlsx")
+    tables = open_in(apps.TABLES, workbook, tmp_path / "session")
+    pdf = tmp_path / "three.pdf"
+
+    export(tables, pdf, apps.TABLES.ids_by_ext["pdf"], None, printing=printing)
+
+    expected = ["ZqxSecond"] if printing else ["ZqxFirst", "ZqxSecond", "ZqxThird"]
+    assert _read_text(pdf).decode().split() == expected
 
 
 def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):

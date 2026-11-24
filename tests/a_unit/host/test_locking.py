@@ -181,7 +181,7 @@ def exported(monkeypatch):
     """x2t, stood in for: every export writes the same bytes."""
     from libera.host import saving
 
-    def export(_session, staged, _fmt, _source):
+    def export(_session, staged, _fmt, _source, **_):
         staged.write_bytes(b"the saved document")
         return True
 

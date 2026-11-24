@@ -21,6 +21,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **Letters are kerned**, as documents from Word ask by default since 2023: lines break where Word breaks them. A save used to lose the setting.
 - **Balanced columns end where Word's do**: a heading stays with its text and a picture with its caption, and the last column is not the longest.
 - **Border styles are kept.** Saving an edited document made every double, dotted, dashed, thick or wavy border a single line. They are still drawn as single lines.
+- **A workbook's PDF has every sheet.** Export as PDF, and `libera --convert`, wrote the sheet in front and left the others out without a word. Print areas are kept. Print still prints the sheet in front.
 - **A title's coloured band is as tall as its text**, as in Word, and no longer fills the space before and after it.
 - **A frame's borders and background reach the height it is given**, as an address box's in a letter or a quote. They stopped under its text.
 - **Amounts on a decimal tab are aligned on their decimal separator.** A decimal tab was given no width, and a table's column of amounts aligned on one, as in a quote or an invoice, was shown on the left of its cells.

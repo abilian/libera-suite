@@ -41,7 +41,7 @@ def note(tmp_path):
 def exporting(content: bytes):
     """An export that writes `content` where it is asked to."""
 
-    def export(_session, staged, _fmt, _like):
+    def export(_session, staged, _fmt, _like, **_):
         staged.write_bytes(content)
 
     return export
@@ -61,7 +61,7 @@ def test_a_save_leaves_nothing_staged(note, monkeypatch):
 def test_a_failed_save_leaves_the_document_and_nothing_staged(note, monkeypatch):
     host, document = note
 
-    def fails(*_a):
+    def fails(*_a, **_):
         msg = "x2t could not write saved.docx (exit status 1)"
         raise convert.ConversionError(msg)
 
@@ -78,7 +78,7 @@ def test_two_saves_never_share_a_staging_file(note, monkeypatch):
     host, _ = note
     staged: list = []
 
-    def export(_session, path, _fmt, _like):
+    def export(_session, path, _fmt, _like, **_):
         staged.append(path)
         path.write_bytes(b"x")
 
