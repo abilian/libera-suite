@@ -375,6 +375,19 @@ lint.extend-ignore = [
 "notes/experiments/fidelity-corpus/score.py" = ["S404", "S603"]
 # Documents this machine fetched and checked by their hash.
 "notes/experiments/fidelity-corpus/save_loss.py" = ["S314", "S405"]
+"notes/experiments/fidelity-corpus/probes_from_schema.py" = [
+    "S314", # the schemas named on the command line
+    "S405",
+    "T201", # its output is its output
+    "C901", # one function for each thing a schema says, as long as that is
+    "PLR0912",
+]
+"tests/support/probes.py" = [
+    "S314", # ElementTree.fromstring, of files a test has just made
+    "S405",
+    "PLR0914", # a package is many parts, put together in one place
+    "C901", # and read in one
+]
 # test_desktop.py runs desktop-file-validate over the entry it just wrote,
 # because a faulty desktop file is ignored in silence and that tool is the only
 # thing that says why. It comes from the Linux test image, by name, and the
