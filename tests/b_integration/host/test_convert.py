@@ -24,8 +24,11 @@ from support.documents import HIDDEN_TEXT, PTABS, SET_FIELD
 from support.make_sample_docx import solid_png
 from support.pictures import (
     RELATIONSHIPS,
+    Drawing,
     bmp,
+    drawing_docx,
     image_docx,
+    picture_docx,
     thin_pen_wmf,
     tiff,
     wmf_docx,
@@ -2141,6 +2144,51 @@ def test_a_save_keeps_a_handout_master_the_engine_does_not_read(tmp_path):
         assert b"handoutMasterId " in z.read("ppt/presentation.xml")
 
 
+# Each lost a unit at a save, the rotation one at every save; the sizes were
+# rounded to half a point (sdkjs 0050).
+PRECISE = {
+    "rot": "14380361",
+    "x": "2505075",
+    "cx": "3105337",
+    "sz": "675",
+    "spcPct": "115000",
+}
+
+
+def test_a_save_keeps_a_shapes_numbers_as_they_are(tmp_path):
+    slides = apps.SLIDES
+    document = tmp_path / "shape.pptx"
+    with zipfile.ZipFile(payload_mod.resolve().root / "empty" / slides.blank) as z:
+        parts = {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
+    shape = (
+        '<p:sp><p:nvSpPr><p:cNvPr id="77" name="Precise"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
+        '<p:spPr><a:xfrm rot="{rot}"><a:off x="{x}" y="914400"/><a:ext cx="{cx}"'
+        ' cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>'
+        '<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:lnSpc><a:spcPct val="{spcPct}"/>'
+        '</a:lnSpc></a:pPr><a:r><a:rPr lang="en-US" sz="{sz}"/><a:t>small</a:t></a:r></a:p>'
+        "</p:txBody></p:sp>"
+    ).format(**PRECISE)
+    part = "ppt/slides/slide1.xml"
+    assert parts[part].count(b"</p:spTree>") == 1
+    parts[part] = parts[part].replace(b"</p:spTree>", shape.encode() + b"</p:spTree>")
+    with zipfile.ZipFile(document, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+
+    for n in (1, 2):
+        session = open_in(slides, document, tmp_path / f"session{n}")
+        document = tmp_path / f"saved{n}.pptx"
+        save_through_the_engine(session, document)
+
+    with zipfile.ZipFile(document) as z:
+        saved = z.read(part).decode()
+    saved = saved[saved.index('name="Precise"') :]
+    found = {
+        name: re.findall(rf'[ :]{name}(?: val)?="(\d+)"', saved)[0] for name in PRECISE
+    }
+    assert found == PRECISE
+
+
 # Wider than the 2000 pixels pictures were cut down to, and noisy, so that a
 # jpeg of it is not the same picture.
 NOISE = bytes((x * 97 + x * x * 31) % 256 for x in range(2400 * 3))
@@ -2185,6 +2233,107 @@ def test_a_save_keeps_the_file_of_a_picture_drawn_from_a_conversion(
             picture.removeprefix("word/")
             in z.read("word/_rels/document.xml.rels").decode()
         )
+
+
+CHART = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+
+
+def test_a_save_keeps_a_charts_workbook(live_payload, tmp_path):
+    """It was written again from the data the editor holds: what the engine does
+    not read of it was lost (core 0215)."""
+    workbook = tmp_path / "book.xlsx"
+    shutil.copyfile(live_payload / "empty" / apps.TABLES.blank, workbook)
+    with zipfile.ZipFile(workbook, "a") as z:
+        z.writestr("xl/unread.bin", b"not the engine's")
+    series = (
+        '<c:ser><c:idx val="0"/><c:order val="0"/><c:val><c:numRef><c:f>Sheet1!$A$1</c:f>'
+        '<c:numCache><c:ptCount val="1"/><c:pt idx="0"><c:v>3</c:v></c:pt></c:numCache>'
+        "</c:numRef></c:val></c:ser>"
+    )
+    chart = (
+        f'<c:chartSpace xmlns:c="{CHART}" xmlns:r="{RELATIONSHIPS}"><c:chart><c:plotArea>'
+        f'<c:pieChart><c:varyColors val="1"/>{series}</c:pieChart></c:plotArea></c:chart>'
+        '<c:externalData r:id="rIdBook"/></c:chartSpace>'
+    )
+    package = "http://schemas.openxmlformats.org/package/2006"
+    document = tmp_path / "chart.docx"
+    drawing_docx(
+        live_payload,
+        document,
+        Drawing(
+            f'<a:graphicData uri="{CHART}"><c:chart xmlns:c="{CHART}"'
+            f' xmlns:r="{RELATIONSHIPS}" r:id="rIdChart"/></a:graphicData>',
+            f'<Relationship Id="rIdChart" Type="{RELATIONSHIPS}/chart"'
+            ' Target="charts/chart1.xml"/>',
+            {
+                "word/charts/chart1.xml": chart.encode(),
+                "word/charts/_rels/chart1.xml.rels": (
+                    f'<Relationships xmlns="{package}/relationships"><Relationship'
+                    f' Id="rIdBook" Type="{RELATIONSHIPS}/package"'
+                    ' Target="../embeddings/book.xlsx"/></Relationships>'
+                ).encode(),
+                "word/embeddings/book.xlsx": workbook.read_bytes(),
+            },
+            '<Override PartName="/word/charts/chart1.xml" ContentType="application/'
+            'vnd.openxmlformats-officedocument.drawingml.chart+xml"/><Default'
+            ' Extension="xlsx" ContentType="application/vnd.openxmlformats-'
+            'officedocument.spreadsheetml.sheet"/>',
+        ),
+    )
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+
+    save_through_the_engine(words, tmp_path / "out.docx")
+
+    with zipfile.ZipFile(tmp_path / "out.docx") as z:
+        [book] = [n for n in z.namelist() if re.search(r"embeddings/[^/]+$", n)]
+        assert z.read(book) == workbook.read_bytes()
+
+
+def test_a_save_keeps_a_metafile(live_payload, tmp_path):
+    """It came back as the SVG it is drawn from, and a picture of that: the
+    original was looked for with the objects' alone (core 0215)."""
+    document = tmp_path / "drawing.docx"
+    wmf = thin_pen_wmf()
+    wmf_docx(live_payload, document, wmf)
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+
+    save_through_the_engine(words, tmp_path / "out.docx")
+
+    with zipfile.ZipFile(tmp_path / "out.docx") as z:
+        [picture] = [n for n in z.namelist() if n.startswith("word/media/")]
+        assert z.read(picture) == wmf
+
+
+def test_a_save_keeps_the_picture_beside_an_svg(live_payload, tmp_path):
+    """The one for programs that draw no SVG, which was drawn again (core 0215)."""
+    document = tmp_path / "drawing.docx"
+    svg = (
+        b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">'
+        b'<rect width="10" height="10" fill="#f00"/></svg>'
+    )
+    png = solid_png(7, 5, (1, 2, 3))
+    picture_docx(
+        live_payload,
+        document,
+        '<a:blip r:embed="rIdPng"><a:extLst><a:ext'
+        ' uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip'
+        ' xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main"'
+        ' r:embed="rIdSvg"/></a:ext></a:extLst></a:blip>',
+        f'<Relationship Id="rIdPng" Type="{RELATIONSHIPS}/image" Target="media/i.png"/>'
+        f'<Relationship Id="rIdSvg" Type="{RELATIONSHIPS}/image" Target="media/i.svg"/>',
+        {"word/media/i.png": png, "word/media/i.svg": svg},
+    )
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+
+    save_through_the_engine(words, tmp_path / "out.docx")
+
+    with zipfile.ZipFile(tmp_path / "out.docx") as z:
+        media = {
+            n.rsplit(".", 1)[1]: z.read(n)
+            for n in z.namelist()
+            if n.startswith("word/media/")
+        }
+    assert media == {"png": png, "svg": svg}
 
 
 @pytest.mark.parametrize("name", ["8bit.tif", "picture.bmp"])

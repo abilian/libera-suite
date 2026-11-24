@@ -1,0 +1,243 @@
+From b59be0f1298f6afa4e3b0fa524a06bba2dbc8a70 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 19:38:51 +0100
+Subject: [PATCH] Saving: keep metafiles, the picture beside an SVG, embedded
+ workbooks
+
+A metafile was kept beside what it is drawn from, and looked for again with
+the objects' alone; the picture a document has beside an SVG was drawn again;
+an embedded workbook was written again from the data the editor holds.
+---
+ .../Presentation/BinaryFileReaderWriter.cpp   | 40 +++++++++----------
+ OOXML/Binary/Presentation/imagemanager.cpp    | 16 ++++++++
+ OOXML/Binary/Presentation/imagemanager.h      |  7 ++++
+ .../Sheets/Reader/ChartFromToBinary.cpp       | 14 +++++++
+ OOXML/PPTXFormat/Logic/Fills/Blip.cpp         | 20 ++++++++++
+ OOXML/PPTXFormat/Logic/Pic.cpp                | 21 +++++++++-
+ OOXML/PPTXFormat/Logic/SmartArt.cpp           |  3 ++
+ 7 files changed, 99 insertions(+), 22 deletions(-)
+
+diff --git a/OOXML/Binary/Presentation/BinaryFileReaderWriter.cpp b/OOXML/Binary/Presentation/BinaryFileReaderWriter.cpp
+index 2eb561a..dcf5e44 100644
+--- a/OOXML/Binary/Presentation/BinaryFileReaderWriter.cpp
++++ b/OOXML/Binary/Presentation/BinaryFileReaderWriter.cpp
+@@ -242,10 +242,19 @@ namespace NSBinPptxRW
+ 		int nDisplayType = IsDisplayedImage(strInput);
+ 		size_t nFileNameLength = strFileName.length();
+ 
++		// the original, kept beside what it is drawn from: whether or not the
++		// picture is that of an object or of a media
++		std::wstring strWithoutExt = strInput.substr(0, strInput.length() - sizeExt);
++		for (const auto& vector : { std::make_pair(1, L".wmf"), std::make_pair(2, L".emf") })
++		{
++			if (0 != (nDisplayType & vector.first) && OOX::CSystemUtility::IsFileExist(strWithoutExt + vector.second))
++			{
++				strImage = strWithoutExt + vector.second;
++				strExts = vector.second;
++			}
++		}
+ 		if (0 != (nDisplayType & 16) && strExts == L".png")
+ 		{
+-			// the original, kept beside what it is drawn from
+-			std::wstring strWithoutExt = strInput.substr(0, strInput.length() - sizeExt);
+ 			for (const wchar_t* strKeptExt : { L".tiff", L".bmp", L".webp" })
+ 			{
+ 				if (OOX::CSystemUtility::IsFileExist(strWithoutExt + strKeptExt))
+@@ -284,25 +293,6 @@ namespace NSBinPptxRW
+ 
+ 				strFileName.erase(strFileName.length() - sizeExt, sizeExt);
+ 
+-				if (0 != (nDisplayType & 1))
+-				{
+-					std::wstring strVector = strFolder + strFileName + L".wmf";
+-					if (OOX::CSystemUtility::IsFileExist(strVector))
+-					{
+-						strImage = strVector;
+-						strExts = L".wmf";
+-					}
+-				}
+-				if (0 != (nDisplayType & 2))
+-				{
+-					std::wstring strVector = strFolder + strFileName + L".emf";
+-					if (OOX::CSystemUtility::IsFileExist(strVector))
+-					{
+-						m_pContentTypes->AddDefault(L"emf");
+-						strImage = strVector;
+-						strExts = L".emf";
+-					}
+-				}
+ 				if (0 != (nDisplayType & 4))
+ 				{
+ 					smart_ptr<OOX::OleObject> oleFile = additionalFile.smart_dynamic_cast<OOX::OleObject>();
+@@ -513,6 +503,14 @@ namespace NSBinPptxRW
+ 					strExts = L".png";
+ 					oPathOutput = m_strDstMedia + FILE_SEPARATOR_STR + strImage + strExts;
+ 
++					// the picture the document had for programs that draw no svg
++					if (NSFile::CFileBinary::Exists(strInput + L".png"))
++					{
++						NSFile::CFileBinary::Copy(strInput + L".png", oPathOutput.GetPath());
++						oImageManagerInfo.sFilepathImage = oPathOutput.GetPath();
++						break;
++					}
++
+ 					NSFonts::IApplicationFonts* appFonts = NSFonts::NSApplication::Create();
+ 					appFonts->Initialize();
+ 
+diff --git a/OOXML/Binary/Presentation/imagemanager.cpp b/OOXML/Binary/Presentation/imagemanager.cpp
+index cb4e4bc..cf25425 100644
+--- a/OOXML/Binary/Presentation/imagemanager.cpp
++++ b/OOXML/Binary/Presentation/imagemanager.cpp
+@@ -59,6 +59,22 @@ namespace NSShapeImageGen
+ 		}
+ 	}
+ 
++	std::wstring GetKeptEmbedding(const std::wstring& strMediaDir, const BYTE* pData, int nSize, const std::wstring& strExt)
++	{
++		CCalculatorCRC32 oCRC;
++		return strMediaDir + FILE_SEPARATOR_STR + L"embedded" + std::to_wstring(oCRC.Calc(pData, nSize)) + L"_" + std::to_wstring(nSize) + strExt;
++	}
++	std::wstring FindKeptWorkbook(const std::wstring& strMediaDir, const BYTE* pData, int nSize)
++	{
++		for (const wchar_t* strExt : { L".xlsx", L".xlsm" })
++		{
++			std::wstring strKept = GetKeptEmbedding(strMediaDir, pData, nSize, strExt);
++			if (NSFile::CFileBinary::Exists(strKept))
++				return strKept;
++		}
++		return L"";
++	}
++
+ 	CMediaManager::CMediaManager()
+ 	{
+ 		m_lMaxSizeImage = c_nMaxImageSize;
+diff --git a/OOXML/Binary/Presentation/imagemanager.h b/OOXML/Binary/Presentation/imagemanager.h
+index f45c5c5..9b17f3e 100644
+--- a/OOXML/Binary/Presentation/imagemanager.h
++++ b/OOXML/Binary/Presentation/imagemanager.h
+@@ -145,6 +145,13 @@ namespace NSShapeImageGen
+ 	// Empty: it is drawn as it is, or is not kept.
+ 	std::wstring GetKeptExtension(const std::wstring& strFile);
+ 
++	// An embedded workbook is handed to the editor as data, and written again
++	// from it. Its file is kept under that data's checksum, and is found again
++	// by it for as long as nobody has changed the data.
++	std::wstring GetKeptEmbedding(const std::wstring& strMediaDir, const BYTE* pData, int nSize, const std::wstring& strExt);
++	// The same, whichever of a workbook's extensions it has; empty: none is kept.
++	std::wstring FindKeptWorkbook(const std::wstring& strMediaDir, const BYTE* pData, int nSize);
++
+ 	class CMediaManager
+ 	{
+ 	public:
+diff --git a/OOXML/Binary/Sheets/Reader/ChartFromToBinary.cpp b/OOXML/Binary/Sheets/Reader/ChartFromToBinary.cpp
+index 916a58c..61722b1 100644
+--- a/OOXML/Binary/Sheets/Reader/ChartFromToBinary.cpp
++++ b/OOXML/Binary/Sheets/Reader/ChartFromToBinary.cpp
+@@ -1303,6 +1303,20 @@ namespace BinXlsxRW
+ 		//------------------------------------------------------------------
+ 		std::wstring sDstEmbedded = m_oSaveParams.sEmbeddingsPath;
+ 
++		std::wstring sKept = NSShapeImageGen::FindKeptWorkbook(m_pOfficeDrawingConverter->m_pBinaryReader->m_strFolder + FILE_SEPARATOR_STR + L"media", pData, (int)length);
++		if (!sKept.empty())
++		{
++			file = new OOX::OleObject(nullptr, true, m_pOfficeDrawingConverter->m_pBinaryReader->m_nDocumentType == XMLWRITER_DOC_TYPE_DOCX);
++
++			std::wstring sExt = sKept.substr(sKept.rfind(L'.'));
++			std::wstring sKeptFilename = sDstEmbedded + FILE_SEPARATOR_STR + L"Microsoft_Excel_Worksheet"
++				+ std::to_wstring(m_pOfficeDrawingConverter->m_pBinaryReader->m_nCountEmbedded++) + sExt;
++			NSFile::CFileBinary::Copy(sKept, sKeptFilename);
++			file->set_filename(sKeptFilename, false);
++			m_pOfficeDrawingConverter->m_pBinaryReader->m_pRels->m_pManager->m_pContentTypes->AddDefault(sExt.substr(1));
++			return c_oSerConstants::ReadOk;
++		}
++
+ 		std::wstring sDstEmbeddedTemp = NSDirectory::CreateDirectoryWithUniqueName(sDstEmbedded);
+ 		
+ 		if (!sDstEmbeddedTemp.empty())
+diff --git a/OOXML/PPTXFormat/Logic/Fills/Blip.cpp b/OOXML/PPTXFormat/Logic/Fills/Blip.cpp
+index 194bc5f..a9e77d2 100644
+--- a/OOXML/PPTXFormat/Logic/Fills/Blip.cpp
++++ b/OOXML/PPTXFormat/Logic/Fills/Blip.cpp
+@@ -340,6 +340,26 @@ namespace PPTX
+ 			{
+ 				std::wstring imagePath = this->GetFullPicName(pRels);
+ 				oId = pWriter->m_pCommon->m_pMediaManager->WriteImage(imagePath, dW, dH, additionalPath, additionalType);
++
++				// beside a svg, the picture for programs that draw none
++				if (oId.m_eType == NSShapeImageGen::itSVG && embed.IsInit())
++				{
++					std::wstring strFallback;
++					if (pRels != NULL)
++					{
++						smart_ptr<OOX::Image> p = pRels->Get<OOX::Image>(*embed);
++						if (p.is_init())
++							strFallback = p->PathToRead();
++					}
++					else if (parentFileIs<FileContainer>())
++						strFallback = parentFileAs<FileContainer>().GetImagePathNameFromRId(*embed);
++
++					CImageFileFormatChecker checker;
++					if (!strFallback.empty() && checker.isImageFile(strFallback) && checker.eFileType == _CXIMAGE_FORMAT_PNG)
++					{
++						NSFile::CFileBinary::Copy(strFallback, pWriter->m_pCommon->m_pMediaManager->m_strDstMedia + FILE_SEPARATOR_STR + oId.GetPath2() + L".png");
++					}
++				}
+ 			}
+ 
+ 			std::wstring s = oId.GetPath2();
+diff --git a/OOXML/PPTXFormat/Logic/Pic.cpp b/OOXML/PPTXFormat/Logic/Pic.cpp
+index 51a30e7..1c1b172 100644
+--- a/OOXML/PPTXFormat/Logic/Pic.cpp
++++ b/OOXML/PPTXFormat/Logic/Pic.cpp
+@@ -499,6 +499,14 @@ namespace PPTX
+ 					pWriter->WriteBYTEArray(oDrawingConverter.m_pBinaryWriter->GetBuffer(), oDrawingConverter.m_pBinaryWriter->GetPosition());
+ 					pWriter->EndRecord();
+ 
++					if (office_checker.nFileType == AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSX ||
++						office_checker.nFileType == AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSM)
++					{
++						NSFile::CFileBinary::Copy(oox_file.GetPath(), NSShapeImageGen::GetKeptEmbedding(pWriter->m_pCommon->m_pMediaManager->m_strDstMedia,
++							oDrawingConverter.m_pBinaryWriter->GetBuffer(), oDrawingConverter.m_pBinaryWriter->GetPosition(),
++							office_checker.nFileType == AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSM ? L".xlsm" : L".xlsx"));
++					}
++
+ 					NSDirectory::DeleteDirectory(oox_unpacked.GetPath());
+ 				}
+ 			}
+@@ -1890,7 +1898,18 @@ namespace PPTX
+ 		{
+ 			m_OleObjectFile = new OOX::OleObject(NULL, true, pReader->m_nDocumentType == XMLWRITER_DOC_TYPE_DOCX);
+ 			int id = pReader->m_nCountEmbedded++; //TODO -> countEmbeddedObjects
+-			
++
++			std::wstring sKept = NSShapeImageGen::FindKeptWorkbook(pReader->m_strFolder + FILE_SEPARATOR_STR + L"media", pData, (int)length);
++			if (!sKept.empty())
++			{
++				std::wstring sExt = sKept.substr(sKept.rfind(L'.'));
++				std::wstring sKeptFilename = sDstEmbedded + FILE_SEPARATOR_STR + L"Microsoft_Excel_Worksheet" + std::to_wstring(id) + sExt;
++				NSFile::CFileBinary::Copy(sKept, sKeptFilename);
++				pReader->m_pRels->m_pManager->m_pContentTypes->AddDefault(sExt.substr(1));
++				m_OleObjectFile->set_filename(sKeptFilename, false);
++				return true;
++			}
++
+ 			std::wstring sDstEmbeddedTemp = sDstEmbedded + FILE_SEPARATOR_STR + L"Temp";
+ 			NSDirectory::CreateDirectory(sDstEmbeddedTemp);
+ 
+diff --git a/OOXML/PPTXFormat/Logic/SmartArt.cpp b/OOXML/PPTXFormat/Logic/SmartArt.cpp
+index de79f1d..7e78b41 100644
+--- a/OOXML/PPTXFormat/Logic/SmartArt.cpp
++++ b/OOXML/PPTXFormat/Logic/SmartArt.cpp
+@@ -613,6 +613,9 @@ namespace PPTX
+ 
+ 							pWriter->EndRecord();
+ 
++							NSFile::CFileBinary::Copy(oox_file.GetPath(), NSShapeImageGen::GetKeptEmbedding(pWriter->m_pCommon->m_pMediaManager->m_strDstMedia,
++								pbBinBuffer, nBinBufferLen, office_checker.nFileType == AVS_OFFICESTUDIO_FILE_SPREADSHEET_XLSM ? L".xlsm" : L".xlsx"));
++
+ 							//for test
+ 							//NSFile::CFileBinary oFile;
+ 							//oFile.CreateFileW(L"d:\\Editor.bin");
+-- 
+2.55.0
+
