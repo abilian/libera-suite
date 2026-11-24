@@ -1,0 +1,162 @@
+From 51f8c07d0d21c54845fd16ac8f0cdd6e955aed79 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 00:07:04 +0100
+Subject: [PATCH] Crashes: a graph of effects, text compressed upright, a
+ symbol of none
+
+A shape's graph of effects goes to the editor as XML and comes back (sdkjs
+0053). w:vertCompress was written from another attribute, not there, and w:id
+under another's name; a w:sym with no character was read all the same.
+---
+ .../Document/BinWriter/BinaryWriterD.cpp      |  4 +
+ OOXML/Common/ComplexTypes.cpp                 |  4 +-
+ OOXML/PPTXFormat/Logic/EffectDag.cpp          | 74 ++++++-------------
+ 3 files changed, 27 insertions(+), 55 deletions(-)
+
+diff --git a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+index 80323f0..e9031a1 100644
+--- a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
++++ b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+@@ -5359,6 +5359,8 @@ void BinaryDocumentTableWriter::WriteMathRunContent(OOX::Logic::CMRun* pMRun)
+ 			case OOX::et_w_sym:
+ 			{
+ 				OOX::Logic::CSym* oSym = static_cast<OOX::Logic::CSym*>(item);
++				if (!oSym->m_oChar.IsInit())
++					break;
+ 				wchar_t ch = 0x0FFF & oSym->m_oChar->GetValue();
+ 				std::wstring sText(&ch, 1);
+ 				WriteText(sText, c_oSerRunType::run);  // TODO determine what to write c_oSerRunType::run or c_oSerRunType::delText - 66333
+@@ -6826,6 +6828,8 @@ void BinaryDocumentTableWriter::WriteRunContent(std::vector<OOX::WritingElement*
+ 		case OOX::et_w_sym:
+ 			{
+ 				OOX::Logic::CSym* oSym = static_cast<OOX::Logic::CSym*>(item);
++				if (!oSym->m_oChar.IsInit())
++					break;
+ 				wchar_t ch = 0x0FFF & oSym->m_oChar->GetValue();
+ 				std::wstring sText(&ch, 1);
+ 				WriteText(sText, c_oSerRunType::run);  // TODO determine what to write c_oSerRunType::run or c_oSerRunType::delText - 66333
+diff --git a/OOXML/Common/ComplexTypes.cpp b/OOXML/Common/ComplexTypes.cpp
+index 79fa6b6..cc6c456 100644
+--- a/OOXML/Common/ComplexTypes.cpp
++++ b/OOXML/Common/ComplexTypes.cpp
+@@ -1852,7 +1852,7 @@ namespace Word
+ 		}
+ 		if (m_oID.IsInit())
+ 		{
+-			sResult += L"w:themeTint=\"";
++			sResult += L"w:id=\"";
+ 			sResult += m_oID->ToString();
+ 			sResult += L"\" ";
+ 		}
+@@ -1865,7 +1865,7 @@ namespace Word
+ 		if (m_oVertCompress.IsInit())
+ 		{
+ 			sResult += L"w:vertCompress=\"";
+-			sResult += m_oVert->ToString();
++			sResult += m_oVertCompress->ToString();
+ 			sResult += L"\" ";
+ 		}
+ 		return sResult;
+diff --git a/OOXML/PPTXFormat/Logic/EffectDag.cpp b/OOXML/PPTXFormat/Logic/EffectDag.cpp
+index 47e8c49..09bcc68 100644
+--- a/OOXML/PPTXFormat/Logic/EffectDag.cpp
++++ b/OOXML/PPTXFormat/Logic/EffectDag.cpp
+@@ -86,74 +86,42 @@ namespace PPTX
+ 		}
+ 		void EffectDag::toPPTY(NSBinPptxRW::CBinaryFileWriter* pWriter) const
+ 		{
++			// The editor draws no graph of effects: it is given it whole, as XML, and gives it back
++			NSBinPptxRW::CXmlWriter oWriter;
++			toXmlWriter(&oWriter);
++			std::wstring sXml = oWriter.GetXmlString();
++			if (sXml.find(L" r:") != std::wstring::npos)
++				sXml.clear(); // a relationship is the part's
++
+ 			pWriter->StartRecord(EFFECT_TYPE_DAG);
+-
+ 			pWriter->WriteBYTE(NSBinPptxRW::g_nodeAttributeStart);
+-			pWriter->WriteString2(0, name);
+-			pWriter->WriteLimit2(1, type);
++			pWriter->WriteString1(0, sXml);
+ 			pWriter->WriteBYTE(NSBinPptxRW::g_nodeAttributeEnd);
+-
+-				pWriter->StartRecord(0);				
+-				size_t len = Effects.size();
+-				pWriter->WriteSize_t1(0, len);
+-				
+-				for (size_t i = 0; i < len; ++i)
+-				{
+-					pWriter->WriteRecord1(1, Effects[i]); // id isn't important
+-				}
+-				pWriter->EndRecord();
+-
+ 			pWriter->EndRecord();
+ 		}
+ 		void EffectDag::fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader)
+ 		{
+ 			pReader->Skip(4); // len
+-			BYTE _type = pReader->GetUChar(); 
++			pReader->GetUChar(); // type
+ 			LONG _end_rec = pReader->GetPos() + pReader->GetRecordSize() + 4;
+ 
++			std::wstring sXml;
+ 			pReader->Skip(1);
+-
+-			while (true)
+-			{
+-				BYTE _at = pReader->GetUChar_TypeNode();
+-				if (_at == NSBinPptxRW::g_nodeAttributeEnd)
+-					break;
+-
+-				switch (_at)
+-				{
+-					case 0:
+-						name = pReader->GetString2(); break;
+-					case 1:
+-						type = pReader->GetUChar(); break; 
+-				}
+-			}
+ 			while (pReader->GetPos() < _end_rec)
+ 			{
+-				BYTE _at = pReader->GetUChar();
+-				switch (_at)
+-				{
+-					case 0:
+-					{
+-						ULONG count_effects = pReader->GetULong();
+-						for (ULONG _eff = 0; _eff < count_effects; ++_eff)
+-						{
+-							pReader->Skip(1); // type 
+-
+-							Effects.push_back(UniEffect());
+-							Effects.back().fromPPTY(pReader);
+-
+-							if (false == Effects.back().is_init())
+-							{
+-								Effects.pop_back();
+-							}
+-						}
+-					}break;
+-					default:
+-						break;
+-				}
++				if (0 != pReader->GetUChar_TypeNode())
++					break;
++				sXml = pReader->GetString2();
+ 			}
+-
+ 			pReader->Seek(_end_rec);
++
++			XmlUtils::CXmlLiteReader oReader;
++			if (oReader.FromString(L"<kept xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" + sXml + L"</kept>")
++				&& oReader.ReadNextNode() && oReader.ReadNextSiblingNode(oReader.GetDepth()))
++			{
++				m_name = oReader.GetName();
++				fromXML(oReader);
++			}
+ 		}
+ 
+ 		void EffectDag::FillParentPointersForChilds()
+-- 
+2.55.0
+

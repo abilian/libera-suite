@@ -1,0 +1,132 @@
+From 89291f8b7a9103e3d2ddf81bd279494ca9bf4c92 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 00:07:04 +0100
+Subject: [PATCH] Shapes: a graph of effects is kept, and does not stop the
+ save
+
+What was written of one could not be read: the save failed or never ended. It
+is not drawn, so it is carried whole, as XML (core 0218).
+---
+ common/Drawings/Format/Format.js |  5 ++--
+ common/Shapes/Serialize.js       | 48 +++++---------------------------
+ common/Shapes/SerializeWriter.js | 15 +---------
+ 3 files changed, 10 insertions(+), 58 deletions(-)
+
+diff --git a/common/Drawings/Format/Format.js b/common/Drawings/Format/Format.js
+index 238aa3d..f308024 100644
+--- a/common/Drawings/Format/Format.js
++++ b/common/Drawings/Format/Format.js
+@@ -4393,10 +4393,9 @@
+ 					return false;
+ 				}
+ 			}
+-			// todo ?
+-			/*if (this.name !== oEffect.name) {
++			if (this.name !== oEffect.name) {
+ 				return false;
+-			}*/
++			}
+ 			return true;
+ 		};
+ 
+diff --git a/common/Shapes/Serialize.js b/common/Shapes/Serialize.js
+index b1c4f21..511e67f 100644
+--- a/common/Shapes/Serialize.js
++++ b/common/Shapes/Serialize.js
+@@ -2998,58 +2998,24 @@ function BinaryPPTYLoader()
+         return oEffect;
+     };
+ 
++    // A graph of effects is not drawn, and kept as XML, in its name
+     this.ReadEffectDag = function ()
+     {
+         var s = this.stream;
+         s.GetULong();
+         s.GetUChar();
+-        var _start_pos = s.cur;
+-        var _end_rec = _start_pos + s.GetLong() + 4;
+-        s.Skip(1);
++        var _end_rec = s.cur + s.GetULong() + 4;
++        s.Skip2(1); // start attributes
+ 
+         var ret = new AscFormat.CEffectContainer();
+-        while (true)
+-        {
+-            var _at = s.GetUChar();
+-            if (_at == g_nodeAttributeEnd)
+-                break;
+-
+-            switch (_at)
+-            {
+-                case 0:
+-                {
+-                    ret.name = s.GetString2(); break;
+-                }
+-                case 1:
+-                {
+-                    ret.type = (s.GetUChar()); break;
+-                }
+-            }
+-        }
+         while (s.cur < _end_rec)
+         {
+-            var _at = s.GetUChar();
+-            switch (_at)
+-            {
+-                case 0:
+-                {
+-                    var count_effects = s.GetULong();
+-                    for (var _eff = 0; _eff < count_effects; ++_eff)
+-                    {
+-                        s.Skip2(1); // type
+-                        var effect = this.ReadEffect();
+-                        if(effect)
+-                        {
+-                            ret.effectList.push(effect);
+-                        }
+-                    }
+-                }break;
+-                default:
+-                    break;
+-            }
++            if (0 !== s.GetUChar())
++                break;
++            ret.name = s.GetString2();
+         }
+ 
+-        s.Seek(_end_rec);
++        s.Seek2(_end_rec);
+         return ret;
+     };
+ 
+diff --git a/common/Shapes/SerializeWriter.js b/common/Shapes/SerializeWriter.js
+index f760d90..c719281 100644
+--- a/common/Shapes/SerializeWriter.js
++++ b/common/Shapes/SerializeWriter.js
+@@ -2591,22 +2591,9 @@ function CBinaryFileWriter()
+     this.WriteEffectDag = function(oEffect)
+     {
+         oThis.StartRecord(oEffect.Type);
+-
+         oThis.WriteUChar(g_nodeAttributeStart);
+-        oThis.WriteString2(0, oEffect.name);
+-        oThis._WriteLimit2(1, oEffect.type);
++        oThis._WriteString2(0, oEffect.name);
+         oThis.WriteUChar(g_nodeAttributeEnd);
+-
+-        oThis.StartRecord(0);
+-        var len__ = oEffect.effectList.length;
+-        oThis._WriteInt2(0, len__);
+-
+-        for (var i = 0; i < len__; ++i)
+-        {
+-            oThis.WriteRecord1(1, oEffect.effectList[i], oThis.WriteEffect); // id неважен
+-        }
+-        oThis.EndRecord();
+-
+         oThis.EndRecord();
+     };
+ 
+-- 
+2.55.0
+
