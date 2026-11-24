@@ -19,6 +19,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **Empty paragraphs beside a picture stay beside it** in documents in Word 2010's mode or earlier, where they were moved under it, and the text after them with them.
 - **Printing and PDF keep odd pages on the front of the sheet**, as Word does, with a blank page where two odd-numbered pages would follow each other: in a document with different odd and even headers or mirrored margins, or at an odd-page break. The window shows none, as in Word.
 - **Letters are kerned**, as documents from Word ask by default since 2023: lines break where Word breaks them. A save used to lose the setting.
+- **Balanced columns end where Word's do**: a heading stays with its text and a picture with its caption, and the last column is not the longest.
 - **A title's coloured band is as tall as its text**, as in Word, and no longer fills the space before and after it.
 - **A frame's borders and background reach the height it is given**, as an address box's in a letter or a quote. They stopped under its text.
 - **Amounts on a decimal tab are aligned on their decimal separator.** A decimal tab was given no width, and a table's column of amounts aligned on one, as in a quote or an invoice, was shown on the left of its cells.

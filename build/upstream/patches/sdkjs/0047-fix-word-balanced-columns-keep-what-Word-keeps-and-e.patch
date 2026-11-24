@@ -1,0 +1,146 @@
+From 81ff3dbd8c75e6dea08a4008033a1d615001d720 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 13:06:09 +0100
+Subject: [PATCH] fix(word): balanced columns keep what Word keeps, and end
+ where Word's do
+
+Balancing kept no paragraph with the next and left orphan lines, and
+stopped at the lowest height everything fits in, with a last column longer
+than the others. Word leaves the last no longer than those before it, or
+by less than a line: inferred from four documents. What is kept with the
+next goes to the next column with it.
+---
+ word/Editor/Document.js                       | 81 ++++++++++++++++++-
+ word/Editor/document/document-page-section.js | 10 +++
+ 2 files changed, 90 insertions(+), 1 deletion(-)
+
+diff --git a/word/Editor/Document.js b/word/Editor/Document.js
+index cc4107d..aece7f3 100644
+--- a/word/Editor/Document.js
++++ b/word/Editor/Document.js
+@@ -4027,6 +4027,23 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
+                         PageColumn.Empty = true;
+                 }
+ 
++				// While columns are balanced, what is kept with the next goes to the next column with it here: the page
++				// can't be recalculated for it, as it is otherwise
++				if (0 !== _ColumnIndex && (PageSection.IsCalculatingSectionBottomLine() || this.RecalcInfo.PlacingAgain))
++				{
++					let keptIndex = this.private_GetKeptWithNextIndex(Index, PageColumn.Pos, this.private_GetElementPageIndex(Index, PageIndex, ColumnIndex, ColumnsCount, sectionAbs));
++					if (-1 !== keptIndex)
++					{
++						PageColumn.EndPos  = keptIndex - 1;
++						PageSection.EndPos = keptIndex - 1;
++						Page.EndPos        = keptIndex - 1;
++						
++						PageColumn.Bounds.Bottom = this.Content[keptIndex - 1].GetPageBounds(this.Content[keptIndex - 1].GetPagesCount() - 1).Bottom;
++						_StartIndex         = keptIndex;
++						_bResetStartElement = true;
++					}
++				}
++
+                 break;
+             }
+         }
+@@ -4160,7 +4177,27 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
+ 				let SectionY = PageSection.GetBottomLimit();
+ 				PageSection.YLimit = SectionY;
+ 				
+-				if ((!PageSection.IsCalculatingSectionBottomLine() || PageSection.CanDecreaseBottomLine()) && ColumnsCount > 1 && PageSection.CanRecalculateBottomLine())
++				if (PageSection.IsCalculatingSectionBottomLine() && PageSection.CanIncreaseBottomLine() && PageSection.IsLastColumnLongest())
++				{
++					// Word leaves the last column no longer than the ones before it
++					this.RecalcInfo.SetPageSection(PageSection);
++					PageSection.IterateBottomLineCalculation(true);
++					
++					bContinue           = true;
++					_PageIndex          = PageIndex;
++					_SectionIndex       = SectionIndex;
++					_ColumnIndex        = 0;
++					_StartIndex         = PageSection.Columns[0].Pos;
++					_bStart             = false;
++					_bResetStartElement = 0 === SectionIndex ? Page.ResetStartElement : true;
++					_bResetSectionStart = PageSection.ResetSectionStart;
++					
++					PageSection.Reset_Columns();
++					
++					bReDraw = false;
++					break;
++				}
++				else if ((!PageSection.IsCalculatingSectionBottomLine() || PageSection.CanDecreaseBottomLine()) && ColumnsCount > 1 && PageSection.CanRecalculateBottomLine())
+ 				{
+ 					this.RecalcInfo.SetPageSection(PageSection);
+ 					PageSection.IterateBottomLineCalculation(false);
+@@ -5059,6 +5096,48 @@ CDocument.prototype.private_ClearSearchOnRecalculate = function()
+ 
+ 	this.ClearSearch();
+ };
++/**
++ * Where a new column has to start, for a paragraph none of which, or only an orphan, is in the one before: with the
++ * first of the paragraphs kept with it. -1 to leave it as it is, and if nothing would be left in the column.
++ * @returns {number}
++ */
++CDocument.prototype.private_GetKeptWithNextIndex = function(index, columnPos, elementPage)
++{
++	let element = this.Content[index];
++	if (!element.IsParagraph())
++		return -1;
++	
++	if (!element.IsEmptyPage(elementPage))
++	{
++		// One line of it is here: an orphan
++		let page = element.Pages[elementPage];
++		if (0 !== elementPage || page.EndLine !== page.StartLine || !element.Get_CompiledPr2(false).ParaPr.WidowControl)
++			return -1;
++	}
++	
++	let kept = index;
++	while (kept > columnPos)
++	{
++		let prev = this.Content[kept - 1];
++		if (!prev.IsParagraph() || !prev.IsInline() || prev.Get_SectionPr() || prev.GetPagesCount() > 1
++			|| !prev.Get_CompiledPr2(false).ParaPr.KeepNext)
++			break;
++		--kept;
++	}
++	if (kept <= columnPos)
++		return -1;
++	
++	// Laid out twice in one pass, a floating object would be placed twice, and each time start the pass again
++	if (this.RecalcInfo.PlacingAgain)
++	{
++		for (let pos = kept; pos <= index; ++pos)
++		{
++			if (this.Content[pos].GetAllDrawingObjects().some(function(drawing) { return !drawing.Is_Inline(); }))
++				return -1;
++		}
++	}
++	return kept;
++};
+ /**
+  * Floating objects are placed before a section's columns are balanced, in columns as high as the page, and stay there
+  * while they are. So once they are, the objects are placed anew in the balanced columns, which are then balanced again,
+diff --git a/word/Editor/document/document-page-section.js b/word/Editor/document/document-page-section.js
+index 71dc19d..91cccd7 100644
+--- a/word/Editor/document/document-page-section.js
++++ b/word/Editor/document/document-page-section.js
+@@ -271,6 +271,16 @@
+ 		
+ 		return (this.YLimit2 - this.CurrentY > 0.001);
+ 	};
++	DocumentPageSection.prototype.IsLastColumnLongest = function()
++	{
++		let last = this.Columns.length - 1;
++		let longest = this.Y;
++		for (let column = 0; column < last; ++column)
++			longest = Math.max(longest, this.Columns[column].Bounds.Bottom);
++		
++		// By a line, or near it. Inferred from documents: less than that Word lets be
++		return last > 0 && this.Columns[last].Bounds.Bottom > longest + 3.5;
++	};
+ 	DocumentPageSection.prototype.GetBottomLimit = function()
+ 	{
+ 		let bottomLimit = this.Y;
+-- 
+2.55.0
+

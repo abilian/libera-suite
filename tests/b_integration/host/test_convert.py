@@ -1871,6 +1871,57 @@ def test_a_picture_follows_its_paragraph_when_columns_are_balanced(tmp_path):
     assert top == pytest.approx(_top_of(pdf, "Zqx15"), abs=8)
 
 
+def balanced(
+    tmp_path: pathlib.Path, paragraphs: str, last: str = "Zqxlast"
+) -> pathlib.Path:
+    """The PDF of those, in two columns balanced on the page, `last` the last."""
+    page = (
+        '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440"'
+        ' w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>'
+    )
+    body = (
+        f'{paragraphs}<w:p><w:pPr><w:sectPr>{page}<w:cols w:num="2" w:space="720"/>'
+        f"</w:sectPr></w:pPr><w:r><w:t>{last}</w:t></w:r></w:p>"
+        '<w:p><w:r><w:t>After</w:t></w:r></w:p><w:sectPr><w:type w:val="continuous"/>'
+        f"{page}</w:sectPr>"
+    )
+    document = with_red_and_blue(tmp_path, body)
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "balanced.pdf"
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+    return pdf
+
+
+SINGLE = '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'
+MIDDLE = 298  # of the page, in points
+
+
+def test_the_last_of_balanced_columns_is_not_the_longest(tmp_path):
+    """Seven spaced lines and a last paragraph of two: Word puts five in the
+    first column rather than leave the last a line longer (sdkjs 0047)."""
+    spaced = SINGLE.replace('w:after="0"', 'w:after="80"')
+    lines = "".join(
+        f"<w:p><w:pPr>{spaced}</w:pPr><w:r><w:t>Zqx{n}</w:t></w:r></w:p>"
+        for n in range(7)
+    )
+    pdf = balanced(tmp_path, lines, last="Zqxlast</w:t><w:br/><w:t>Zqxend")
+    left = [n for n in range(7) if _box_of(pdf, f"Zqx{n}")["xMin"] < MIDDLE]
+    assert left == [0, 1, 2, 3, 4]
+
+
+def test_a_heading_stays_with_its_text_in_balanced_columns(tmp_path):
+    """Nine lines again, the fifth kept with the sixth: both in the same
+    column, as in Word (sdkjs 0047)."""
+    lines = "".join(
+        f"<w:p><w:pPr>{'<w:keepNext/>' if n == 4 else ''}{SINGLE}</w:pPr>"
+        f"<w:r><w:t>Zqx{n}</w:t></w:r></w:p>"
+        for n in range(8)
+    )
+    pdf = balanced(tmp_path, lines)
+    heading, text = (_box_of(pdf, f"Zqx{n}")["xMin"] > MIDDLE for n in (4, 5))
+    assert heading == text
+
+
 def test_an_extended_chart_linked_as_a_chart_is_drawn(tmp_path):
     """Apache POI links an extended chart's part as a classic chart, with a
     picture to fall back on. Word draws the chart; x2t read the part as a
