@@ -1566,6 +1566,63 @@ def test_empty_paragraphs_stay_beside_a_picture_in_word_2010s_mode(tmp_path):
     assert after(15) - after(14) == pytest.approx(144, abs=15)
 
 
+@pytest.mark.parametrize(
+    ("sides", "kind", "start", "blank"),
+    [
+        (True, "nextPage", 1, True),
+        (True, "nextPage", 2, False),
+        (False, "nextPage", 1, False),
+        (False, "oddPage", None, True),
+        (False, "oddPage", 1, False),
+    ],
+)
+def test_a_blank_page_keeps_odd_pages_on_the_front(tmp_path, sides, kind, start, blank):
+    """Where Word writes one in a PDF (sdkjs 0045), and a link goes past it."""
+    page = (
+        '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440"'
+        ' w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/>'
+    )
+    number = "" if start is None else f'<w:pgNumType w:start="{start}"/>'
+    body = (
+        '<w:p><w:hyperlink w:anchor="there"><w:r><w:t>Zqxlink</w:t></w:r></w:hyperlink>'
+        "</w:p>"
+        f"<w:p><w:pPr><w:sectPr>{page}</w:sectPr></w:pPr><w:r><w:t>One</w:t></w:r></w:p>"
+        '<w:p><w:bookmarkStart w:id="1" w:name="there"/><w:r><w:t>Two</w:t></w:r>'
+        '<w:bookmarkEnd w:id="1"/></w:p>'
+        f'<w:sectPr><w:type w:val="{kind}"/>{page}{number}</w:sectPr>'
+    )
+    document = with_red_and_blue(tmp_path, body)
+    with zipfile.ZipFile(document) as z:
+        package = {n: z.read(n) for n in z.namelist()}
+    if sides:
+        package["word/settings.xml"] = package["word/settings.xml"].replace(
+            b"<w:characterSpacingControl",
+            b"<w:evenAndOddHeaders/><w:characterSpacingControl",
+            1,
+        )
+    with zipfile.ZipFile(document, "w") as z:
+        for name, data in package.items():
+            z.writestr(name, data)
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "sides.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    pdftotext, pdftohtml = shutil.which("pdftotext"), shutil.which("pdftohtml")
+    if pdftotext is None or pdftohtml is None:
+        pytest.skip("no poppler to read the PDF")
+    text = subprocess.run([pdftotext, str(pdf), "-"], capture_output=True, check=True)
+    pages = text.stdout.decode().split("\f")[:-1]
+    assert [p.split() for p in pages[1:]] == ([[]] if blank else []) + [["Two"]]
+    subprocess.run(
+        [pdftohtml, "-q", "-xml", "-i", str(pdf), str(tmp_path / "p")], check=True
+    )
+    (target,) = re.findall(
+        r'href="p\.(?:html|xml)#(\d+)"', (tmp_path / "p.xml").read_text()
+    )
+    assert int(target) == len(pages)
+
+
 def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):
     """A table cell's amounts, on a decimal stop with no tab character, as Word
     aligns them, and a body's, after a tab: all on their comma (sdkjs 0034)."""

@@ -1,0 +1,55 @@
+# Libera Suite
+
+> Libera Suite is a free and open-source desktop office suite for Windows, macOS and Linux, made by Abilian. It opens and saves the file formats of Microsoft Office and LibreOffice on the user's own computer, with no account, no cloud service and no telemetry. A Python host runs the editing components of Euro-Office (an AGPL fork of ONLYOFFICE) in the web engine the system already has.
+
+The document decides which of five applications opens:
+
+- Libera Words, for text: `.docx`, `.odt`, `.rtf`, `.txt`, `.md` and more. It also makes fillable PDF forms.
+- Libera Tables, for spreadsheets: `.xlsx`, `.ods`, `.csv`
+- Libera Slides, for presentations: `.pptx`, `.odp`
+- Libera PDF: comments on PDFs, fills in their forms, rearranges their pages and makes small text corrections. It does not convert a PDF into a document.
+- Libera Diagrams: opens Visio `.vsdx` files to read only
+
+Important notes:
+
+- Platforms: Windows 10 and 11 (x64), Linux (x86_64 and arm64), macOS 14 or later (Apple Silicon).
+- Install on Windows with `irm https://cdn.abilian.com/libera/install.ps1 | iex`, on Linux with `curl -fsSL https://cdn.abilian.com/libera/install.sh | sh`, on macOS with `brew install abilian/tap/libera`.
+- The Python package on PyPI is `libera` (Python 3.12 or newer), and so is the command. In the Flatpak it is `flatpak run eu.liberasuite.Libera`; on Windows it is `libera-cli.exe`, which is not on the `PATH`.
+- `libera FILE...` opens documents. `libera --convert FILE... -t pdf` converts them without opening a window. `libera --diagnose` prints what a bug report needs.
+- Not available: macros (a document's VBA is kept, never run), plugins, mail merge, real-time collaboration, cloud storage, automatic updates. Tabs exist on macOS only.
+- Libera Suite is a separate application from Euro-Office Desktop Editors, and contains no ONLYOFFICE binaries.
+- Licences: the host is Apache-2.0, the editing components are AGPL v3.
+
+Libera Suite changes quickly: where pages disagree, check the date of the latest release under News. The pages below are HTML, in English. The user pages also exist in French, German, Italian, Spanish and Dutch, with `/fr/`, `/de/`, `/it/`, `/es/` or `/nl/` in place of `/en/`.
+
+## Using Libera Suite
+
+- [Overview](https://docs.liberasuite.eu/en/): what it is, why it exists, and every network connection it makes
+- [Install](https://docs.liberasuite.eu/en/main/install/): installing, starting, updating, uninstalling and troubleshooting on each platform
+- [Other ways to install](https://docs.liberasuite.eu/en/main/alt-install/): install script options, pipx, uv, the Flatpak by hand, and where files go
+- [What works today](https://docs.liberasuite.eu/en/main/status/): features, known issues, and what is not started; check it before saying whether a feature exists
+- [Work with documents](https://docs.liberasuite.eu/en/guide/documents/): opening, saving, exporting, printing, PDFs, forms, passwords, signatures, spell checking and the configuration file
+- [Command line](https://docs.liberasuite.eu/en/guide/command-line/): the options of the `libera` command, conversion included
+- [Feedback](https://docs.liberasuite.eu/en/feedback/): what to put in a bug report, and where to send it
+
+## Project
+
+- [News](https://docs.liberasuite.eu/en/news/): release announcements, newest first
+- [Libera Suite and Euro-Office](https://docs.liberasuite.eu/en/main/euro-office/): what the two share, and how they differ
+- [Roadmap](https://docs.liberasuite.eu/en/develop/roadmap/): what comes next, and what has been decided against
+- [Licence and attribution](https://docs.liberasuite.eu/en/licence/): the two licences, and how to get the source of a release
+- [Source code](https://github.com/abilian/libera-suite): the public repository
+- [PyPI package](https://pypi.org/project/libera/): the published versions
+
+## Developers
+
+- [Overview](https://docs.liberasuite.eu/en/develop/): getting the source, running it, and running the checks
+- [Architecture](https://docs.liberasuite.eu/en/develop/architecture/): the host, the bridge, the `x2t` converter, and how a document moves between them
+- [Build the payload](https://docs.liberasuite.eu/en/develop/build/): building the editing components from pinned upstream sources
+- [The patch queue](https://docs.liberasuite.eu/en/develop/patches/): every change made to the Euro-Office sources, and why
+- [How this is tested](https://docs.liberasuite.eu/en/develop/testing/): the test levels, and the platforms they run on
+
+## Optional
+
+- [Cutting a release](https://docs.liberasuite.eu/en/develop/release/): the maintainers' release procedure
+- [About](https://docs.liberasuite.eu/en/main/about/): who makes it, and credits

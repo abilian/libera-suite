@@ -1,0 +1,150 @@
+From 6176b4f2f35296b41814ff21de9f6af2d52c6917 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 11:42:55 +0100
+Subject: [PATCH] feat(word): blank pages keep odd pages on the front, in print
+ and PDF
+
+As Word writes them, measured with 24 documents: with odd and even headers
+or mirror margins, between two pages in a row that are both odd or both
+even; without, only at an odd or even page break that doesn't restart the
+numbering. Links and headings count them. Not among pages picked one by
+one, nor in pictures of the pages.
+---
+ common/Drawings/Metafile.js     | 21 ++++++++++++++++++++-
+ word/Drawing/DrawingDocument.js |  8 ++++++++
+ word/Editor/Document.js         | 25 +++++++++++++++++++++++++
+ word/api.js                     | 13 +++++++++++++
+ 4 files changed, 66 insertions(+), 1 deletion(-)
+
+diff --git a/common/Drawings/Metafile.js b/common/Drawings/Metafile.js
+index 3289e6b..b6ce9b0 100644
+--- a/common/Drawings/Metafile.js
++++ b/common/Drawings/Metafile.js
+@@ -3558,7 +3558,23 @@
+ 	CDocumentRenderer.prototype.AddLink = function(x, y, w, h, dx, dy, dPage)
+ 	{
+ 		if (0 !== this.m_lPagesCount)
+-			this.m_arrayPages[this.m_lPagesCount - 1].AddLink(x, y, w, h, dx, dy, dPage);
++			this.m_arrayPages[this.m_lPagesCount - 1].AddLink(x, y, w, h, dx, dy, this.GetWrittenPage(dPage));
++	};
++
++	/**
++	 * The document's pages a blank one is written before, in order: links and headings count them
++	 * @param {number[]} pages
++	 */
++	CDocumentRenderer.prototype.SetBlankPagesBefore = function(pages)
++	{
++		this.blankPagesBefore = pages;
++	};
++	CDocumentRenderer.prototype.GetWrittenPage = function(page)
++	{
++		if (!this.blankPagesBefore)
++			return page;
++
++		return page + this.blankPagesBefore.filter(function(before) { return before <= page; }).length;
+ 	};
+ 
+ 	CDocumentRenderer.prototype.AddFormField = function(nX, nY, nW, nH, nBaseLineOffset, oForm)
+@@ -3719,6 +3735,9 @@
+ 		else
+ 			headings = GetHeadingsByBookmarks(logicDocument);
+ 		
++		for (let i = 0; i < headings.length; ++i)
++			headings[i].page = this.GetWrittenPage(headings[i].page);
++
+ 		WriteHeadings(this.Memory, headings);
+ 	};
+ 
+diff --git a/word/Drawing/DrawingDocument.js b/word/Drawing/DrawingDocument.js
+index dccdaf3..8ab9dca 100644
+--- a/word/Drawing/DrawingDocument.js
++++ b/word/Drawing/DrawingDocument.js
+@@ -6338,6 +6338,9 @@ function CDrawingDocument()
+ 		var start = this.m_lCurrentRendererPage;
+ 		var end = pagescount - 1;
+ 
++		let blankBefore = _this.m_oLogicDocument && _this.m_oLogicDocument.GetBlankPagesBefore ? _this.m_oLogicDocument.GetBlankPagesBefore() : [];
++		this.m_oDocRenderer.SetBlankPagesBefore(blankBefore);
++
+ 		var renderer = this.m_oDocRenderer;
+ 		renderer.Memory.Seek(0);
+ 		renderer.VectorMemoryForPrint.ClearNoAttack();
+@@ -6346,6 +6349,11 @@ function CDrawingDocument()
+ 		for (var i = start; i <= end; i++)
+ 		{
+ 			var page = _this.m_arrPages[i];
++			if (-1 !== blankBefore.indexOf(i))
++			{
++				renderer.BeginPage(_this.m_arrPages[i - 1].width_mm, _this.m_arrPages[i - 1].height_mm);
++				renderer.EndPage();
++			}
+ 			renderer.BeginPage(page.width_mm, page.height_mm);
+ 			_this.m_oLogicDocument.DrawPage(i, renderer);
+ 
+diff --git a/word/Editor/Document.js b/word/Editor/Document.js
+index eca654f..cc4107d 100644
+--- a/word/Editor/Document.js
++++ b/word/Editor/Document.js
+@@ -28211,6 +28211,31 @@ CDocument.prototype.private_GetSearchIdInEndnotes = function(isCurrent)
+ 	return null;
+ };
+ //----------------------------------------------------------------------------------------------------------------------
++/**
++ * Pages Word writes a blank one before, in print and PDF, so that odd pages are on the front of a sheet: with odd and
++ * even headers or mirror margins, the second of two pages in a row that are both odd or both even; without, only at an
++ * odd or even page section break that doesn't restart the numbering.
++ * @returns {number[]}
++ */
++CDocument.prototype.GetBlankPagesBefore = function()
++{
++	let pages = [];
++	let sides = true === EvenAndOddHeaders || this.IsMirrorMargins();
++	for (let page = 1; page < this.Pages.length; ++page)
++	{
++		let prev = this.Get_SectionPageNumInfo2(page - 1).CurPage;
++		let curr = this.Get_SectionPageNumInfo2(page).CurPage;
++		if (0 !== (curr - prev) % 2 || curr === prev + 1)
++			continue;
++		
++		let sectPr = this.Pages[page].GetSectPr();
++		let type   = sectPr.Get_Type();
++		if (sides
++			|| ((c_oAscSectionBreakType.OddPage === type || c_oAscSectionBreakType.EvenPage === type) && sectPr.GetPageNumStart() < 0))
++			pages.push(page);
++	}
++	return pages;
++};
+ CDocument.prototype.SetupBeforeNativePrint = function(layoutOptions, oGraphics)
+ {
+ 	if (!layoutOptions || !oGraphics)
+diff --git a/word/api.js b/word/api.js
+index 8590336..8d90e7e 100644
+--- a/word/api.js
++++ b/word/api.js
+@@ -13799,10 +13799,23 @@ background-repeat: no-repeat;\
+ 		let nativeOptions = options ? options["nativeOptions"] : undefined;
+ 		let pages = nativeOptions ? AscCommon.getNativePrintRanges(nativeOptions["pages"], nativeOptions["currentPage"], pagescount) : undefined;
+ 
++		// Not among pages picked one by one, nor in pictures of the pages
++		let logicDocument = this.WordControl.m_oLogicDocument;
++		let blankBefore   = [];
++		if (undefined === pages && logicDocument && logicDocument.GetBlankPagesBefore && !(options && options["saveFormat"] === "image"))
++			blankBefore = logicDocument.GetBlankPagesBefore();
++		_renderer.SetBlankPagesBefore(blankBefore);
++
+ 		for (var i = 0; i < pagescount; i++)
+ 		{
+ 			if (pages !== undefined && !pages[i])
+ 				continue;
++			if (-1 !== blankBefore.indexOf(i))
++			{
++				let previous = this.WordControl.m_oDrawingDocument.m_arrPages[i - 1];
++				_renderer.BeginPage(previous.width_mm, previous.height_mm);
++				_renderer.EndPage();
++			}
+ 			this["asc_nativePrint"](_renderer, i, options);
+ 		}
+ 
+-- 
+2.55.0
+

@@ -17,6 +17,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **A footer in a table Word took out of a frame is at the bottom of the page.** It was drawn at the top, and the text ran down to where it belongs.
 - **A document that ends with a table can be continued after it**: it now ends with an empty paragraph, as in Word.
 - **Empty paragraphs beside a picture stay beside it** in documents in Word 2010's mode or earlier, where they were moved under it, and the text after them with them.
+- **Printing and PDF keep odd pages on the front of the sheet**, as Word does, with a blank page where two odd-numbered pages would follow each other: in a document with different odd and even headers or mirrored margins, or at an odd-page break. The window shows none, as in Word.
 - **A title's coloured band is as tall as its text**, as in Word, and no longer fills the space before and after it.
 - **A frame's borders and background reach the height it is given**, as an address box's in a letter or a quote. They stopped under its text.
 - **Amounts on a decimal tab are aligned on their decimal separator.** A decimal tab was given no width, and a table's column of amounts aligned on one, as in a quote or an invoice, was shown on the left of its cells.
