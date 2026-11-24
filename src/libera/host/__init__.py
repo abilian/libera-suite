@@ -14,6 +14,7 @@ The layers, innermost first, and nothing imports anything above it:
     instance   one running copy: a second launch hands its documents over
     locking    lock files: a document open here, or open somewhere else
     convert    x2t: documents in, documents out
+    definitions  what the editor cannot change, as it was
     carrying   what x2t does not read, carried over a save
     saving     what a save request means, and doing the save
     signing    digital signatures: libera-sign, on the file on disk

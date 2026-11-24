@@ -5,6 +5,7 @@ reads is gone from it: the handout master, the fonts a document carries, its
 sensitivity label. Those that hang off the document as a whole are taken here
 from the file that is open, with what they refer to, and put in the one x2t has
 written. Nothing the user can change in the editor is: it would come back.
+What is lost of a part that is there is `definitions`.
 
 Not the parts of one slide, whose place only the engine knows; not those that
 are only a cache or a program's own history (the thumbnail, PowerPoint's
@@ -23,7 +24,7 @@ from typing import TYPE_CHECKING
 from xml.etree import ElementTree as ET
 from xml.sax.saxutils import quoteattr
 
-from libera.host import convert
+from libera.host import convert, definitions
 
 if TYPE_CHECKING:
     import pathlib
@@ -45,7 +46,6 @@ for _prefix, _space in (("p", P), ("w", W), ("a", A), ("r", OFFICE), ("cp", CORE
 PRESENTATION = "ppt/presentation.xml"
 WORKBOOK = "xl/workbook.xml"
 FONT_TABLE = "word/fontTable.xml"
-SETTINGS = "word/settings.xml"
 CORE_PROPERTIES = "docProps/core.xml"
 
 # By the last word of its type: what hangs off a part, "" being the package.
@@ -55,21 +55,6 @@ CARRIED = {
     WORKBOOK: {"person"},
     FONT_TABLE: {"font"},
 }
-
-# Of w:settings, in the order its schema wants; x2t writes none of them.
-FONT_SETTINGS = ("embedTrueTypeFonts", "embedSystemFonts", "saveSubsetFonts")
-BEFORE_FONT_SETTINGS = (
-    "writeProtection",
-    "view",
-    "zoom",
-    "removePersonalInformation",
-    "removeDateAndTime",
-    "doNotDisplayPageBoundaries",
-    "displayBackgroundShape",
-    "printPostScriptOverText",
-    "printFractionalCharacterWidth",
-    "printFormsData",
-)
 
 
 class Package:
@@ -315,26 +300,6 @@ def _fonts(carrier: _Carrier) -> None:
     carrier.new[FONT_TABLE] = table.encode()
 
 
-def _font_settings(carrier: _Carrier) -> None:
-    before = _parse(carrier.old[SETTINGS])
-    text = carrier.new[SETTINGS].decode()
-    kept = "".join(
-        ET.tostring(e, encoding="unicode")
-        for name in FONT_SETTINGS
-        if (e := before.find(f"{{{W}}}{name}")) is not None and f"<w:{name}" not in text
-    )
-    start = re.search(r"<w:settings\b[^>]*>", text)
-    if not kept or start is None:
-        return
-    at = start.end()
-    for name in BEFORE_FONT_SETTINGS:
-        if found := re.search(
-            rf"<w:{name}\b(?:[^>]*/>|.*?</w:{name}\s*>)", text, re.DOTALL
-        ):
-            at = max(at, found.end())
-    carrier.new[SETTINGS] = (text[:at] + kept + text[at:]).encode()
-
-
 def _last_printed(carrier: _Carrier) -> None:
     printed = _parse(carrier.old[CORE_PROPERTIES]).find(f"{{{CORE}}}lastPrinted")
     if printed is not None and b"lastPrinted" not in carrier.new[CORE_PROPERTIES]:
@@ -349,9 +314,37 @@ def _last_printed(carrier: _Carrier) -> None:
 STEPS = {
     PRESENTATION: _presentation,
     FONT_TABLE: _fonts,
-    SETTINGS: _font_settings,
     CORE_PROPERTIES: _last_printed,
 }
+
+# What only the part itself says, given back to it.
+DEFINITIONS = {
+    PRESENTATION: definitions.presentation_guides,
+    "ppt/presProps.xml": definitions.slide_show,
+    "ppt/tableStyles.xml": definitions.slide_table_styles,
+    "word/settings.xml": definitions.settings,
+    "word/styles.xml": definitions.word_styles,
+    "xl/styles.xml": definitions.cell_table_styles,
+}
+THEME = re.compile(r"(?:ppt|word|xl)/theme/theme\d+\.xml")
+
+
+def _definitions(carrier: _Carrier) -> None:
+    old, new = carrier.old, carrier.new
+    changed = {
+        part: put_back(_parse(old[part]), new[part].decode())
+        for part, put_back in DEFINITIONS.items()
+        if part in old and part in new
+    }
+    themes = [_parse(old[p]) for p in sorted(filter(THEME.fullmatch, old.there))]
+    for part in sorted(filter(THEME.fullmatch, new.there)):
+        changed[part] = definitions.theme_fonts(
+            themes, _parse(new[part]), new[part].decode()
+        )
+    for part, text in changed.items():
+        if text.encode() != new[part]:
+            _parse(text.encode())  # what is not XML raises, and is not written
+            new[part] = text.encode()
 
 
 def _main_part(parts: Package) -> str:
@@ -374,6 +367,7 @@ def _carry(old: Package, new: Package) -> None:
     for part, step in STEPS.items():
         if part in old and part in new:
             step(carrier)
+    _definitions(carrier)
 
 
 def _merge(original: pathlib.Path, written: pathlib.Path, out: pathlib.Path) -> None:

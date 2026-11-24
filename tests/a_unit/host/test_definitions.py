@@ -1,0 +1,207 @@
+"""What the editor cannot change of a document is as it was after a save."""
+
+from __future__ import annotations
+
+from libera.host import carrying, definitions
+from libera.host.definitions import P14, W14, A, P, W, X
+
+
+def parse(text: str):
+    return carrying._parse(text.encode())
+
+
+def theme(name: str, latin: str, ea: str, scripts: str = "") -> str:
+    font = f'<a:latin typeface="{latin}"/><a:ea typeface="{ea}"/><a:cs typeface=""/>'
+    return (
+        f'<a:theme xmlns:a="{A}" name="{name}"><a:fontScheme name="F"><a:majorFont>{font}'
+        f"{scripts}</a:majorFont><a:minorFont>{font}</a:minorFont></a:fontScheme></a:theme>"
+    )
+
+
+JAPANESE = '<a:font script="Jpan" typeface="Gothic"/>'
+
+
+def put_fonts_back(old: list[str], new: str) -> str:
+    return definitions.theme_fonts([parse(t) for t in old], parse(new), new)
+
+
+def test_a_theme_has_its_fonts_for_other_scripts():
+    put = put_fonts_back(
+        [theme("T", "Calibri", "", JAPANESE)], theme("T", "Calibri", "Arial")
+    )
+    assert "Gothic" in put
+    assert "Arial" not in put
+
+
+def test_a_theme_whose_fonts_are_others_has_none_of_them():
+    new = theme("T", "Georgia", "Arial")
+    assert put_fonts_back([theme("T", "Calibri", "", JAPANESE)], new) == new
+
+
+def test_themes_of_one_name_have_each_its_own():
+    old = [parse(theme("T", "Calibri", e)) for e in ("one", "two")]
+    new = theme("T", "Calibri", "Arial")
+    put = [definitions.theme_fonts(old, parse(new), new) for _ in range(2)]
+    assert ["one" in put[0], "two" in put[1]] == [True, True]
+
+
+def slide_styles(default: str, inside: str) -> str:
+    return f'<a:tblStyleLst xmlns:a="{A}" def="{default}">{inside}</a:tblStyleLst>'
+
+
+def test_the_table_styles_of_a_deck_are_those_it_had():
+    old = slide_styles(
+        "{1}",
+        '<a:tblStyle styleId="{1}" styleName="one"><a:wholeTbl/></a:tblStyle>'
+        '<a:tblStyle styleId="{2}" styleName="two"/>',
+    )
+    new = slide_styles(
+        "{3}",
+        '<a:tblStyle styleId="{2}" styleName="two"><a:band1H/></a:tblStyle>'
+        '<a:tblStyle styleId="{3}" styleName="pasted"/>',
+    )
+    put = parse(definitions.slide_table_styles(parse(old), new))
+    assert put.get("def") == "{1}"
+    styles = {s.get("styleId"): [c.tag.split("}")[1] for c in s] for s in put}
+    assert styles == {"{1}": ["wholeTbl"], "{2}": [], "{3}": []}
+
+
+def styles(inside: str) -> str:
+    return f'<w:styles xmlns:w="{W}" xmlns:w14="{W14}">{inside}</w:styles>'
+
+
+def style(identity: str, name: str, inside: str, kind: str = "paragraph") -> str:
+    return (
+        f'<w:style w:type="{kind}" w:styleId="{identity}"><w:name w:val="{name}"/>'
+        f"{inside}</w:style>"
+    )
+
+
+def test_a_word_style_keeps_its_aliases_in_their_place():
+    old = styles(style("a", "A", '<w:aliases w:val="b"/><w:locked/>'))
+    new = styles(style("a", "A", '<w:basedOn w:val="n"/><w:qFormat/><w:pPr/>'))
+    put = parse(definitions.word_styles(parse(old), new))
+    assert [c.tag.split("}")[1] for c in put[0]] == [
+        "name",
+        "aliases",
+        "basedOn",
+        "qFormat",
+        "locked",
+        "pPr",
+    ]
+
+
+def test_a_style_renamed_is_left_alone():
+    old = styles(style("a", "A", '<w:aliases w:val="b"/>'))
+    new = styles(style("a", "Other", ""))
+    assert definitions.word_styles(parse(old), new) == new
+
+
+def test_a_table_style_is_as_it_was_and_one_left_out_is_there():
+    borders = '<w:tblPr><w:tblBorders><w:top w:color="auto"/></w:tblBorders></w:tblPr>'
+    old = styles(
+        style("t", "T", borders, "table")
+        + style("u", "U", "<w:tblPr/>", "table")
+        + style("v", "V", '<w:basedOn w:val="gone"/>', "table")
+    )
+    new = styles(
+        style("t", "T", borders.replace("auto", "000000"), "table")
+        + style("stgen1", "", "", "table")
+    )
+    put = definitions.word_styles(parse(old), new)
+    assert 'w:color="auto"' in put
+    assert "000000" not in put
+    found = [s.get(f"{{{W}}}styleId") for s in parse(put)]
+    assert found == ["t", "stgen1", "u"]
+
+
+def settings(inside: str, ignorable: str = "w14") -> str:
+    mc = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+    return (
+        f'<w:settings xmlns:w="{W}" xmlns:w14="{W14}" xmlns:mc="{mc}"'
+        f' mc:Ignorable="{ignorable}">{inside}</w:settings>'
+    )
+
+
+def children(text: str) -> list[str]:
+    return [c.tag.split("}")[1] for c in parse(text)]
+
+
+def test_settings_only_another_program_reads_are_there_in_order():
+    old = settings(
+        "<w:savePreviewPicture/><w:mirrorMargins/><w:docVars><w:docVar/></w:docVars>"
+        '<w:compat><w:compatSetting w:name="a" w:val="1"/><w:compatSetting w:name="b"'
+        ' w:val="0"/></w:compat><w:themeFontLang w:val="fr-FR"/>'
+        '<w14:defaultImageDpi w14:val="300"/>'
+    )
+    new = settings(
+        '<w:zoom/><w:defaultTabStop/><w:compat><w:compatSetting w:name="a" w:val="1"/>'
+        '</w:compat><w:themeFontLang w:val="en-US"/><w:decimalSymbol/>'
+    )
+    put = definitions.settings(parse(old), new)
+    # Not mirrorMargins, which the editor has a command for.
+    assert children(put) == [
+        "zoom",
+        "defaultTabStop",
+        "savePreviewPicture",
+        "compat",
+        "docVars",
+        "themeFontLang",
+        "decimalSymbol",
+        "defaultImageDpi",
+    ]
+    assert 'w:val="fr-FR"' in put
+    assert put.count('w:name="a"') == put.count('w:name="b"') == 1
+
+
+def test_a_setting_of_a_namespace_that_cannot_be_ignored_is_not_added():
+    old = settings('<w14:defaultImageDpi w14:val="300"/>')
+    new = settings("<w:zoom/>", ignorable="")
+    assert definitions.settings(parse(old), new) == new
+
+
+def presentation(inside: str) -> str:
+    return f'<p:presentation xmlns:p="{P}" xmlns:r="{definitions.OFFICE}">{inside}</p:presentation>'
+
+
+def test_guides_are_there_beside_the_sections():
+    guides, sections = min(definitions.GUIDES), "{521415D9}"
+    old = presentation(
+        f'<p:extLst><p:ext uri="{guides}"><g xmlns="{P14}"/></p:ext>'
+        f'<p:ext uri="{sections}"><old xmlns="{P14}"/></p:ext></p:extLst>'
+    )
+    new = presentation(
+        f'<p:extLst><p:ext uri="{sections}"><new xmlns="{P14}"/></p:ext></p:extLst>'
+    )
+    put = definitions.presentation_guides(parse(old), new)
+    assert sorted(e.get("uri") for e in parse(put)[0]) == sorted([
+        guides,
+        sections,
+    ])
+    assert "old" not in put
+
+
+def test_an_extension_that_refers_to_a_part_is_not_there():
+    uri = min(definitions.GUIDES)
+    old = presentation(
+        f'<p:extLst><p:ext uri="{uri}"><g xmlns="{P14}" r:id="rId9"/></p:ext></p:extLst>'
+    )
+    new = presentation("")
+    assert definitions.presentation_guides(parse(old), new) == new
+
+
+def test_the_laser_keeps_its_colour():
+    show = '<p:presentationPr xmlns:p="{}"><p:showPr><p:present/>{}</p:showPr></p:presentationPr>'
+    colour = (
+        f'<p:extLst><p:ext uri="u"><p14:laserClr xmlns:p14="{P14}"/></p:ext></p:extLst>'
+    )
+    old, new = show.format(P, colour), show.format(P, "")
+    assert "laserClr" in definitions.slide_show(parse(old), new)
+
+
+def test_a_new_table_of_a_workbook_has_the_style_it_had():
+    old = (
+        f'<styleSheet xmlns="{X}"><tableStyles defaultTableStyle="Ours"/></styleSheet>'
+    )
+    new = old.replace("Ours", "TableStyleMedium2")
+    assert definitions.cell_table_styles(parse(old), new) == old

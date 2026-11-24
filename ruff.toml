@@ -70,6 +70,9 @@ lint.extend-ignore = [
     "S314", # ElementTree.fromstring, of parts refused if they declare a DTD
     "S405", # the xml.etree import that goes with it
 ]
+"src/libera/host/definitions.py" = [
+    "S405", # it parses nothing: carrying does, and refuses a DTD
+]
 "src/libera/host/convert.py" = [
     "S404",    # subprocess import
     "S603",    # subprocess call -- argv form, no shell, binary from our own payload
