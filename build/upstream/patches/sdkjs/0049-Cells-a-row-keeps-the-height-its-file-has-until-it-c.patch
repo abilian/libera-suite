@@ -1,0 +1,189 @@
+From a9dd4e25083a4d19018d9a0cae2f98b43fe0aedf Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 18:28:47 +0100
+Subject: [PATCH] Cells: a row keeps the height its file has until it changes
+
+The height of a row fitted to its content was measured again with the fonts
+here, and a save wrote that, and the default height with it.
+---
+ cell/model/History.js       | 11 +++++++++++
+ cell/model/Serialize.js     |  2 ++
+ cell/model/Workbook.js      | 10 +++++++++-
+ cell/model/WorkbookElems.js | 19 +++++++++++++++++++
+ cell/view/WorksheetView.js  | 11 ++++++++---
+ 5 files changed, 49 insertions(+), 4 deletions(-)
+
+diff --git a/cell/model/History.js b/cell/model/History.js
+index 403053b..8b49dec 100644
+--- a/cell/model/History.js
++++ b/cell/model/History.js
+@@ -628,6 +628,17 @@ CHistory.prototype.RedoAdd = function(oRedoObjectParam, Class, Type, sheetid, ra
+ 		this.workbook.setActiveById(oRedoObjectParam.activeSheet);
+ 	}
+ 
++	// A row that a replayed change touches is fitted to its content again.
++	if (Data && (AscCommonExcel.g_oUndoRedoCell === Class || AscCommonExcel.g_oUndoRedoRow === Class)) {
++		let changedSheet = this.workbook.getWorksheetById(sheetid);
++		let changedRow = AscCommonExcel.g_oUndoRedoCell === Class ? Data.nRow : Data.index;
++		if (changedSheet && changedRow >= 0) {
++			changedSheet._getRowNoEmpty(changedRow, function (row) {
++				row && row.forgetFileHeight();
++			});
++		}
++	}
++
+ 	// ToDo Убрать это!!!
+ 	if(Class && !Class.Load) {
+ 		Class.Redo( Type, Data, sheetid );
+diff --git a/cell/model/Serialize.js b/cell/model/Serialize.js
+index 3518825..0019b2f 100644
+--- a/cell/model/Serialize.js
++++ b/cell/model/Serialize.js
+@@ -12049,6 +12049,7 @@
+             {
+                 var oAllRow = oWorksheet.getAllRow();
+                 oAllRow.setHeight(this.stream.GetDoubleLE());
++                oAllRow.setFileHeight();
+             }
+             else if ( c_oSerSheetFormatPrTypes.CustomHeight == type )
+             {
+@@ -12283,6 +12284,7 @@
+ 			{
+ 				var h = this.stream.GetDoubleLE();
+ 				tmp.row.setHeight(h);
++				tmp.row.setFileHeight();
+ 				if(AscCommon.CurFileVersion < 2)
+ 					tmp.row.setCustomHeight(true);
+ 			}
+diff --git a/cell/model/Workbook.js b/cell/model/Workbook.js
+index 158b822..97f265d 100644
+--- a/cell/model/Workbook.js
++++ b/cell/model/Workbook.js
+@@ -8960,7 +8960,8 @@
+ 	};
+ 	Worksheet.prototype.setDefaultHeight = function (h){
+ 		// ToDo refactoring this
+-		if (this.oSheetFormatPr.oAllRow && !this.oSheetFormatPr.oAllRow.getCustomHeight()) {
++		// A height of the file's stays the file's: what is drawn is measured anyway.
++		if (this.oSheetFormatPr.oAllRow && !this.oSheetFormatPr.oAllRow.getCustomHeight() && !this.oSheetFormatPr.oAllRow.getFileHeight()) {
+ 			this.oSheetFormatPr.oAllRow.h = h;
+ 		}
+ 	};
+@@ -9221,6 +9222,13 @@
+ 		});
+ 		return isCustomHeight;
+ 	};
++	Worksheet.prototype.getRowFileHeight = function (index) {
++		var res = false;
++		this._getRowNoEmpty(index, function (row) {
++			res = !!row && row.getFileHeight();
++		});
++		return res;
++	};
+ 	Worksheet.prototype.setRowBestFit=function(bBestFit, height, start, stop){
+ 		//start, stop 0 based
+ 		if(null == start)
+diff --git a/cell/model/WorkbookElems.js b/cell/model/WorkbookElems.js
+index 9f31333..3422f7c 100644
+--- a/cell/model/WorkbookElems.js
++++ b/cell/model/WorkbookElems.js
+@@ -6744,6 +6744,7 @@ StyleManager.prototype =
+ 	var g_nRowFlag_NullHeight = 16;
+ 	var g_nRowFlag_Collapsed = 32;
+ 	var g_nRowFlag_hdView = 64;
++	var g_nRowFlag_FileHeight = 128;
+ 
+ 	/**
+ 	 * @constructor
+@@ -6864,6 +6865,7 @@ StyleManager.prototype =
+ 			} else {
+ 				this.h = null;
+ 			}
++			this.flags &= ~g_nRowFlag_FileHeight;
+ 			this.setHidden(prop.hd);
+ 			this.setCustomHeight(prop.CustomHeight);
+ 			this.setOutlineLevel(prop.OutlineLevel, null, true);
+@@ -7176,6 +7178,21 @@ StyleManager.prototype =
+ 	Row.prototype.getCalcHeight = function () {
+ 		return 0 != (g_nRowFlag_CalcHeight & this.flags);
+ 	};
++	// The height the file has for a row fitted to its content. It is what the
++	// program that wrote it measured, with its fonts: right until the row changes.
++	Row.prototype.setFileHeight = function () {
++		this.flags |= g_nRowFlag_FileHeight;
++		this._hasChanged = true;
++	};
++	Row.prototype.forgetFileHeight = function () {
++		if (this.getFileHeight()) {
++			this.flags &= ~g_nRowFlag_FileHeight;
++			this._hasChanged = true;
++		}
++	};
++	Row.prototype.getFileHeight = function () {
++		return 0 != (g_nRowFlag_FileHeight & this.flags);
++	};
+ 	Row.prototype.setCollapsed = function (val) {
+ 		if (true === val) {
+ 			this.flags |= g_nRowFlag_Collapsed;
+@@ -7199,6 +7216,7 @@ StyleManager.prototype =
+ 		} else if (val > Asc.c_oAscMaxRowHeight) {
+ 			val = Asc.c_oAscMaxRowHeight;
+ 		}
++		this.flags &= ~g_nRowFlag_FileHeight;
+ 		this.h = val;
+ 		this._hasChanged = true;
+ 	};
+@@ -7225,6 +7243,7 @@ StyleManager.prototype =
+ 		}
+ 		if (ht > 0 || this.getCustomHeight()) {
+ 			this.setHeight(ht / 20);
++			this.setFileHeight();
+ 		}
+ 		if (0 !== (byteExtra2 & 0x40)) {
+ 			var xf = aCellXfs[style];
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index ffa279a..e2d3f07 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -1398,7 +1398,7 @@ function isAllowPasteLink(pastedWb) {
+ 			if (row) {
+ 				if (row.getHidden()) {
+ 					h = 0;
+-				} else if (row.h > 0 && (row.getCustomHeight() || row.getCalcHeight())) {
++				} else if (row.h > 0 && (row.getCustomHeight() || row.getCalcHeight() || (row.getFileHeight() && row.index >= 0))) {
+ 					h = row.h;
+ 				}
+ 			}
+@@ -2928,7 +2928,7 @@ function isAllowPasteLink(pastedWb) {
+ 				hR = 0;  // Скрытая строка, высоту выставляем 0
+ 			} else {
+ 				// Берем высоту из модели, если она custom(баг 15618), либо дефолтную
+-				if (row.h > 0 && (row.getCustomHeight() || row.getCalcHeight())) {
++				if (row.h > 0 && (row.getCustomHeight() || row.getCalcHeight() || (row.getFileHeight() && row.index >= 0))) {
+ 					hR = row.h;
+ 				} else {
+ 					hR = -1;
+@@ -10012,7 +10012,9 @@ function isAllowPasteLink(pastedWb) {
+ 		var isCustomHeight = this.model.getRowCustomHeight(row);
+ 		// update row's height
+ 		// Замерженная ячейка (с 2-мя или более строками) не влияет на высоту строк!
+-		if (!isCustomHeight && !(window["NATIVE_EDITOR_ENJINE"] && this.notUpdateRowHeight) && !isMergedRows) {
++		// The file's height is not measured again, unless the row has changed.
++		var isFileHeight = !this.updateRowHeightValuePx && this.model.getRowFileHeight(row);
++		if (!isCustomHeight && !isFileHeight && !(window["NATIVE_EDITOR_ENJINE"] && this.notUpdateRowHeight) && !isMergedRows) {
+ 			var newHeight = mergedWrapHeight ? mergedWrapHeight : tm.height;
+ 			var oldHeight = this.updateRowHeightValuePx || AscCommonExcel.convertPtToPx(this._getRowHeightReal(row));
+ 			if (cache.angle && textBound) {
+@@ -17669,6 +17671,9 @@ function isAllowPasteLink(pastedWb) {
+ 					t._updateVisibleColsCount(true);
+ 				}
+ 				if (t.defaultRowHeightPx !== beforeDefaultHeight) {
++					if (t.model.oSheetFormatPr.oAllRow && !t.model.oSheetFormatPr.oAllRow.getCustomHeight()) {
++						t.model.oSheetFormatPr.oAllRow.setHeight(AscCommonExcel.oDefaultMetrics.RowHeight);
++					}
+ 					//we must recalculate before draw
+ 					t._updateVisibleRowsCount(true);
+ 				}
+-- 
+2.55.0
+
