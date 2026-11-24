@@ -1385,6 +1385,54 @@ def test_a_bordered_frames_lines_stay_together(tmp_path):
     assert _top_of(pdf, "Zqxd") - _top_of(pdf, "Zqxa") < 3 * 20
 
 
+def test_a_frame_in_line_stays_in_line(tmp_path):
+    """What Word writes for a paragraph taken out of its style's frame. It was
+    drawn at the page's top, as a footer's page number was (sdkjs 0039)."""
+    frame = (
+        '<w:pPr><w:framePr w:w="0" w:hRule="auto" w:wrap="auto" w:vAnchor="margin"'
+        ' w:hAnchor="text" w:xAlign="left" w:yAlign="inline"/></w:pPr>'
+    )
+    body = (
+        "<w:p><w:r><w:t>Zqxa</w:t></w:r></w:p>"
+        f"<w:p>{frame}<w:r><w:t>Zqxb</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Zqxc</w:t></w:r></w:p>"
+    )
+    words = open_in(apps.WORDS, with_body(tmp_path, body), tmp_path / "session")
+    pdf = tmp_path / "inline.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    assert _top_of(pdf, "Zqxa") < _top_of(pdf, "Zqxb") < _top_of(pdf, "Zqxc")
+
+
+def test_a_document_that_ends_with_a_table_ends_with_a_paragraph(tmp_path):
+    """As in Word: after a table that fills its page, on one of its own
+    (sdkjs 0040). The engine had none."""
+    page = (
+        '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="567"'
+        ' w:right="567" w:bottom="567" w:left="567" w:header="284" w:footer="284"'
+        ' w:gutter="0"/></w:sectPr>'
+    )
+    table = (
+        '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="dxa"/></w:tblPr><w:tblGrid>'
+        '<w:gridCol w:w="5000"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="15600"'
+        ' w:hRule="exact"/></w:trPr><w:tc><w:p><w:r><w:t>Zqxcell</w:t></w:r></w:p>'
+        "</w:tc></w:tr></w:tbl>"
+    )
+    document = with_red_and_blue(tmp_path, table + page)
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "table.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    # A form feed ends each page.
+    pdftotext = shutil.which("pdftotext")
+    if pdftotext is None:
+        pytest.skip("no pdftotext to count the pages")
+    text = subprocess.run([pdftotext, str(pdf), "-"], capture_output=True, check=True)
+    assert text.stdout.count(b"\f") == 2
+
+
 def test_a_frames_background_reaches_its_height(tmp_path):
     """One line in a frame 3000 twips high, an address box: Word's background
     and borders go down to it, and ours stopped under the line (sdkjs 0035)."""

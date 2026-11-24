@@ -1,0 +1,30 @@
+From e701fa7f23e85b6d0dfa7fc2620d7ed19d523314 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 09:23:57 +0100
+Subject: [PATCH] fix(word): a frame that is in line, anchored to the text, is
+ in line
+
+Word writes a paragraph taken out of its style's frame as a frame in line
+and on the left, anchored to the text horizontally. Only the margin was
+taken for in line, so a footer's table in such paragraphs was drawn at the
+top of the page.
+---
+ word/Editor/Styles.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/word/Editor/Styles.js b/word/Editor/Styles.js
+index 7e31613..63149a6 100644
+--- a/word/Editor/Styles.js
++++ b/word/Editor/Styles.js
+@@ -16176,7 +16176,7 @@ CFramePr.prototype.IsInline = function()
+ {
+ 	return ((undefined === this.XAlign || c_oAscXAlign.Left === this.XAlign)
+ 		&& (undefined === this.YAlign || Asc.c_oAscYAlign.Inline === this.YAlign)
+-		&& (undefined === this.HAnchor || Asc.c_oAscHAnchor.Margin === this.HAnchor)
++		&& (undefined === this.HAnchor || Asc.c_oAscHAnchor.Margin === this.HAnchor || Asc.c_oAscHAnchor.Text === this.HAnchor)
+ 		&& (undefined === this.VAnchor || Asc.c_oAscVAnchor.Margin === this.VAnchor)
+ 		&& (undefined === this.X || 0 === AscCommon.MMToTwips(this.X))
+ 		&& (undefined === this.Y || 0 === AscCommon.MMToTwips(this.Y))
+-- 
+2.55.0
+

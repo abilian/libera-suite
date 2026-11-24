@@ -1,0 +1,33 @@
+From 2e53b5b271c5c7d3d68f73a07ed9013c3d4333f2 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 09:23:57 +0100
+Subject: [PATCH] fix(word): a document that ends with a table is given a
+ paragraph
+
+Word adds one, which is where the caret goes after the table, and which
+takes a page when the table fills its own. The engine had none.
+---
+ word/Editor/Serialize2.js | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/word/Editor/Serialize2.js b/word/Editor/Serialize2.js
+index 2d615d4..b0892e8 100644
+--- a/word/Editor/Serialize2.js
++++ b/word/Editor/Serialize2.js
+@@ -8736,7 +8736,12 @@ function BinaryFileReader(doc, openParams)
+ 		this.oReadResult.deleteMarkupStartWithoutEnd();
+ 
+ 		if (this.oReadResult.DocumentContent.length > 0) {
+-			this.Document.ReplaceContent(this.oReadResult.DocumentContent);
++			// As Word: a document ends with a paragraph, and one that ends with a table is given it
++			let content = this.oReadResult.DocumentContent;
++			if (!this.oReadResult.bCopyPaste && content[content.length - 1].IsTable())
++				content.push(new AscWord.Paragraph(this.Document));
++			
++			this.Document.ReplaceContent(content);
+ 		}
+ 		if (!this.oReadResult.bCopyPaste && AscFonts.g_fontApplication) {
+ 			AscFonts.g_fontApplication.SetDocumentAltNames(this.oReadResult.fontAltNames);
+-- 
+2.55.0
+
