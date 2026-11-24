@@ -191,3 +191,163 @@ def test_a_save_keeps_a_decks_percent_spacing_and_kerning(
     before = ("spcPts", "600") if edited else ("spcPct", "20000")
     assert spacing == [("spcBef", *before), ("spcAft", "spcPct", "35000")]
     assert re.findall(r'kern="(\d+)"', text) == ["1250", "0"]
+
+
+W14 = "http://schemas.microsoft.com/office/word/2010/wordml"
+RUN = (
+    '<w:noProof/><w:w w:val="90"/><w:em w:val="dot"/>'
+    f'<w14:glow xmlns:w14="{W14}" w14:rad="63500"><w14:srgbClr w14:val="FF0000"/></w14:glow>'
+    f'<w14:shadow xmlns:w14="{W14}" w14:blurRad="38100" w14:dist="25400" w14:dir="2700000"'
+    ' w14:sx="100000" w14:sy="100000" w14:kx="0" w14:ky="0" w14:algn="tl"><w14:srgbClr'
+    ' w14:val="123456"/></w14:shadow>'
+    f'<w14:numForm xmlns:w14="{W14}" w14:val="oldStyle"/>'
+    f'<w14:stylisticSets xmlns:w14="{W14}"><w14:styleSet w14:id="1"/></w14:stylisticSets>'
+)
+KEPT_OF_RUN = ("w:noProof", "w:w", "w:em", "w14:glow", "w14:shadow", "w14:numForm")
+
+
+@pytest.mark.parametrize("cleared", [False, True])
+def test_a_save_keeps_the_effects_of_a_run_until_its_format_is_cleared(
+    editor_with, tmp_path, cleared
+):
+    body = f"<w:p><w:r><w:rPr>{RUN}</w:rPr><w:t>effects</w:t></w:r></w:p>"
+    editor = editor_with([], with_body(tmp_path, body))
+    editor.press("ControlOrMeta+Home")
+    editor.page.keyboard.press("ArrowRight")
+    if cleared:
+        editor.frame.evaluate(
+            "() => { const d = Asc.editor.WordControl.m_oLogicDocument;"
+            " d.SelectAll(); Asc.editor.ClearFormating(); }"
+        )
+    else:
+        editor.page.keyboard.type("y")  # in the run, which is cut in two nowhere
+    text = saved(DOCUMENT)
+
+    names = (*KEPT_OF_RUN, "w14:styleSet")
+    found = [name for name in names if re.search(rf"<{name}[ />]", text)]
+    assert found == ([] if cleared else list(names)), text
+
+
+DETAILS = 'panose="020F0302020204030204" pitchFamily="34" charset="0"'
+DRAWN = (
+    '<p:sp><p:nvSpPr><p:cNvPr id="77" name="Ours"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
+    '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="3105337" cy="914400"/></a:xfrm>'
+    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:gradFill><a:gsLst><a:gs pos="0">'
+    '<a:srgbClr val="FF0000"/></a:gs><a:gs pos="100000"><a:srgbClr val="00FF00"/></a:gs>'
+    '</a:gsLst><a:path path="circle"><a:fillToRect l="50000" t="-80000" r="50000"'
+    ' b="180000"/></a:path></a:gradFill><a:scene3d><a:camera prst="orthographicFront"/>'
+    '<a:lightRig rig="threePt" dir="t"/></a:scene3d><a:sp3d prstMaterial="metal">'
+    '<a:bevelT w="63500" h="25400"/></a:sp3d></p:spPr><p:txBody><a:bodyPr><a:scene3d>'
+    '<a:camera prst="orthographicFront"/><a:lightRig rig="flat" dir="t"/></a:scene3d>'
+    "</a:bodyPr><a:lstStyle/><a:p>"
+    '<a:pPr algn="dist" fontAlgn="base" eaLnBrk="0" hangingPunct="0"/>'
+    '<a:r><a:rPr lang="en-SI" altLang="fr-FR" u="dbl" baseline="12000" noProof="1">'
+    '<a:effectLst><a:glow rad="63500"><a:srgbClr val="FF0000"/></a:glow></a:effectLst>'
+    f'<a:latin typeface="Calibri" {DETAILS}/><a:sym typeface="Wingdings"/></a:rPr>'
+    "<a:t>one</a:t></a:r></a:p></p:txBody></p:sp>"
+)
+SAID = {
+    "fillToRect": ("l", "t", "r", "b"),
+    "bevelT": ("w", "h"),
+    "pPr": ("algn", "fontAlgn", "eaLnBrk", "hangingPunct"),
+    "rPr": ("lang", "altLang", "u", "baseline", "noProof"),
+    "glow": ("rad",),
+    "latin": ("typeface", "panose", "pitchFamily", "charset"),
+    "sym": ("typeface",),
+}
+
+
+def said(text: str) -> dict[str, dict[str, str | None]]:
+    text = text[text.index('name="Ours"') :]
+    found = {}
+    for element, names in SAID.items():
+        match = re.search(rf"<a:{element}\b([^>]*)>", text)
+        has = dict(re.findall(r'(\w+)="([^"]*)"', match[1])) if match else {}
+        found[element] = {n: has.get(n) for n in names}
+    found["rigs"] = dict(enumerate(re.findall(r'<a:lightRig rig="(\w+)"', text)))
+    return found
+
+
+EDITS = {
+    "bold": ("put_TextPrBold(true)", {}),
+    "another font": (
+        'put_TextPrFontName("Arial")',
+        {"latin": dict.fromkeys(SAID["latin"]) | {"typeface": "Arial"}},
+    ),
+    "underlined no more": ("put_TextPrUnderline(false)", {"u": "none"}),
+}
+
+
+@pytest.mark.parametrize("edit", EDITS)
+def test_a_save_keeps_the_effects_and_the_details_of_a_shape(
+    editor_with, tmp_path, edit
+):
+    """Until what they are about is changed."""
+    deck = tmp_path / "deck.pptx"
+    blank_of(apps.SLIDES, deck)
+    with zipfile.ZipFile(deck) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    parts[SLIDE] = parts[SLIDE].replace(b"</p:spTree>", DRAWN.encode() + b"</p:spTree>")
+    with zipfile.ZipFile(deck, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    expected = said(DRAWN)
+    command, changes = EDITS[edit]
+    for name, change in changes.items():
+        if name == "u":
+            expected["rPr"]["u"] = change
+        else:
+            expected[name] = change
+
+    editor = editor_with([], deck)
+    editor.frame.evaluate(SELECT)
+    editor.frame.evaluate(f"() => Asc.editor.{command}")
+
+    assert said(saved(SLIDE)) == expected
+
+
+SECTIONS = "http://schemas.microsoft.com/office/powerpoint/2010/main"
+
+
+def test_a_save_keeps_the_sections_of_a_deck(editor_with, tmp_path):
+    """Gone, every one of them. A new slide is in that of the one before it."""
+    deck = tmp_path / "deck.pptx"
+    blank_of(apps.SLIDES, deck)
+    with zipfile.ZipFile(deck) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    part = "ppt/presentation.xml"
+    text = parts[part].decode()
+    text = re.sub(r"<p:extLst>.*?</p:extLst>", "", text, flags=re.DOTALL)
+    text = re.sub(r'(<p:sldId [^>]*\bid=)"\d+"', r'\1"913"', text)
+    assert text.count('"913"') == 1
+    section = (
+        '<p14:section name="{}" id="{{6F2F2A3C-0F6E-4B0E-8B1C-01234567890{}}}">'
+        "<p14:sldIdLst>{}</p14:sldIdLst></p14:section>"
+    )
+    sections = section.format("First", 1, '<p14:sldId id="913"/>') + section.format(
+        "Empty", 2, ""
+    )
+    text = text.replace(
+        "</p:presentation>",
+        '<p:extLst><p:ext uri="{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"><p14:sectionLst'
+        f' xmlns:p14="{SECTIONS}">{sections}</p14:sectionLst></p:ext></p:extLst>'
+        "</p:presentation>",
+    )
+    parts[part] = text.encode()
+    with zipfile.ZipFile(deck, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+
+    editor = editor_with([], deck)
+    editor.frame.evaluate("() => Asc.editor.AddSlide(0)")
+    text = saved(part)
+
+    slides = re.findall(r'<p:sldId [^>]*\bid="(\d+)"', text)
+    assert len(slides) == 2
+    found = re.findall(
+        r'<p14:section name="(\w+)" id="[^"]*">(.*?)</p14:section>', text, re.DOTALL
+    )
+    assert [(n, re.findall(r'id="(\d+)"', s)) for n, s in found] == [
+        ("First", slides),
+        ("Empty", []),
+    ]

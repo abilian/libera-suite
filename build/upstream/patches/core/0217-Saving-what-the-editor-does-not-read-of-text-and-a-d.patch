@@ -1,0 +1,504 @@
+From 484e44dc7fc66f6f71d5a815a7bf17b18e65a8d4 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 22:57:25 +0100
+Subject: [PATCH] Saving: what the editor does not read of text, and a deck's
+ sections
+
+The properties of a run, and of a deck's paragraph, that the editor has no
+place for go to it as XML and come back; what it reads coarsely, as any
+underline but none, is refined back while it still agrees. The slides of a
+section are named to it by their place. A stylistic set is read and written
+under its name.
+---
+ .../Document/BinReader/BinaryReaderD.cpp      | 37 ++++++---
+ .../BinWriter/BinReaderWriterDefines.h        |  6 +-
+ .../Document/BinWriter/BinaryWriterD.cpp      | 19 +++++
+ OOXML/Binary/Presentation/PPTXWriter.cpp      |  9 +++
+ OOXML/DocxFormat/Logic/RunProperty.cpp        |  4 +-
+ OOXML/PPTXFormat/Logic/RunProperties.cpp      | 76 +++++++++++++++++++
+ OOXML/PPTXFormat/Logic/RunProperties.h        |  4 +
+ OOXML/PPTXFormat/Logic/TextFont.cpp           | 12 +++
+ OOXML/PPTXFormat/Logic/TextFont.h             |  5 ++
+ OOXML/PPTXFormat/Logic/TextParagraphPr.cpp    | 59 ++++++++++++++
+ OOXML/PPTXFormat/Logic/TextParagraphPr.h      |  5 ++
+ OOXML/PPTXFormat/Presentation.cpp             | 20 ++++-
+ 12 files changed, 240 insertions(+), 16 deletions(-)
+
+diff --git a/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp b/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
+index 53bf7ad..e147ac7 100644
+--- a/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
++++ b/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
+@@ -532,6 +532,17 @@ int Binary_HdrFtrTableReader::ReadHdrFtrItemContent(BYTE type, long length, void
+ }
+ 
+ 
++// What the editor was given of a run, a paragraph or a section that it does not read: its XML, or no string at all
++template <class T> static bool ReadKept(const std::wstring& sXml, T& oKept)
++{
++	XmlUtils::CXmlLiteReader oReader;
++	if (!oReader.FromString(L"<kept xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\">" + sXml + L"</kept>"))
++		return false;
++	if (!oReader.ReadNextNode() || !oReader.ReadNextSiblingNode(oReader.GetDepth()))
++		return false;
++	oKept.fromXML(oReader);
++	return true;
++}
+ Binary_rPrReader::Binary_rPrReader(NSBinPptxRW::CBinaryFileReader& poBufferedStream, Writers::FileWriter& oFileWriter)
+ 	: Binary_CommonReader(poBufferedStream), oBinary_CommonReader2(poBufferedStream), m_oFileWriter(oFileWriter)
+ 	, m_mapFonts(oFileWriter.get_font_table_writer().m_mapFonts)
+@@ -925,6 +936,21 @@ int Binary_rPrReader::ReadContent(BYTE type, long length, void* poResult)
+ 			pRPr->m_oRPrChange.Init();
+ 			READ1_DEF(length, res, this->ReadrPrChange2, pRPr->m_oRPrChange.GetPointer());
+ 		}break;		
++		case c_oSerProp_rPrType::Kept:
++		{
++			OOX::Logic::CRunProperty oKept;
++			if (ReadKept(m_oBufferedStream.GetString3(length), oKept))
++			{
++#define LIBERA_KEEP(FIELD) if (oKept.FIELD.IsInit()) pRPr->FIELD = oKept.FIELD;
++				KEPT_OF_RUN(LIBERA_KEEP)
++#undef LIBERA_KEEP
++				if (oKept.m_oStylisticSets.IsInit())
++				{
++					pRPr->m_oStylisticSets.Init();
++					pRPr->m_oStylisticSets->m_arrItems.swap(oKept.m_oStylisticSets->m_arrItems);
++				}
++			}
++		}break;
+ 		case c_oSerProp_rPrType::CompressText:
+ 		{
+ 			pRPr->m_oW.Init();
+@@ -965,17 +991,6 @@ int Binary_rPrReader::ReadrPrChange2(BYTE type, long length, void* poResult)
+ 		return res;
+ };
+ 
+-// What the editor was given of a paragraph or of a section that it does not read: its XML, or no string at all
+-template <class T> static bool ReadKept(const std::wstring& sXml, T& oKept)
+-{
+-	XmlUtils::CXmlLiteReader oReader;
+-	if (!oReader.FromString(L"<kept xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" + sXml + L"</kept>"))
+-		return false;
+-	if (!oReader.ReadNextNode() || !oReader.ReadNextSiblingNode(oReader.GetDepth()))
+-		return false;
+-	oKept.fromXML(oReader);
+-	return true;
+-}
+ Binary_pPrReader::Binary_pPrReader(NSBinPptxRW::CBinaryFileReader& poBufferedStream, Writers::FileWriter& oFileWriter)
+ 	:
+ 	m_oFontTableWriter(oFileWriter.get_font_table_writer()), 
+diff --git a/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h b/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
+index 93da476..c5750ac 100644
+--- a/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
++++ b/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
+@@ -318,8 +318,9 @@ extern int g_nCurFormatVersion;
+ 		TblpXTwips = 7,
+ 		TblpYTwips = 8
+ 	};}
+-	// The settings of a paragraph and of a section that the editor does not read: it is given them as XML, and gives
++	// The settings of a run, of a paragraph and of a section that the editor does not read: it is given them as XML, and gives
+ 	// them back in the save
++#define KEPT_OF_RUN(F) F(m_oCntxtAlts) F(m_oEastAsianLayout) F(m_oEffect) F(m_oEm) F(m_oEmboss) F(m_oFitText) F(m_oGlow) F(m_oImprint) F(m_oNoProof) F(m_oNumForm) F(m_oNumSpacing) F(m_oOutline) F(m_oProps3d) F(m_oReflection) F(m_oScene3d) F(m_oShadow) F(m_oShadowExt) F(m_oSnapToGrid) F(m_oSpecVanish) F(m_oW) F(m_oWebHidden)
+ #define KEPT_OF_PARAGRAPH(F) F(m_oAdjustRightInd) F(m_oAutoSpaceDE) F(m_oAutoSpaceDN) F(m_oKinsoku) F(m_oMirrorIndents) F(m_oOverflowPunct) F(m_oSnapToGrid) F(m_oSuppressOverlap) F(m_oTextAlignment) F(m_oTextboxTightWrap) F(m_oTextDirection) F(m_oTopLinePunct) F(m_oWordWrap)
+ #define KEPT_OF_SECTION(F) F(m_oBidi) F(m_oDocGrid) F(m_oFormProt) F(m_oNoEndnote) F(m_oPaperSrc) F(m_oTextDirection) F(m_oVAlign)
+ 	namespace c_oSerProp_pPrType{enum c_oSerProp_pPrType
+@@ -435,7 +436,8 @@ extern int g_nCurFormatVersion;
+ 		Props3d = 54,
+ 		Scene3d = 55,
+ 		Kern = 56,
+-		Border = 57
++		Border = 57,
++		Kept = 101 // Ours, away from the numbers upstream will take
+ 	};}
+ 	namespace c_oSerProp_rowPrType{enum c_oSerProp_rowPrType
+ 	{
+diff --git a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+index 5ed04ae..80323f0 100644
+--- a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
++++ b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+@@ -936,6 +936,25 @@ void Binary_rPrWriter::Write_rPr(OOX::Logic::CRunProperty* rPr)
+ 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+ 		m_oBcw.m_oStream.WriteLONG(rPr->m_oKern.get().m_oVal.get().ToHps());
+ 	}
++	OOX::Logic::CRunProperty oKept;
++	bool bKept = false;
++#define LIBERA_KEEP(FIELD) if (rPr->FIELD.IsInit()) { oKept.FIELD = rPr->FIELD; bKept = true; }
++	KEPT_OF_RUN(LIBERA_KEEP)
++#undef LIBERA_KEEP
++	// Its list holds pointers it deletes, so it is not copied
++	if (rPr->m_oStylisticSets.IsInit())
++	{
++		oKept.m_oStylisticSets.Init();
++		for (ComplexTypes::Word::CStylisticSet* pSet : rPr->m_oStylisticSets->m_arrItems)
++			oKept.m_oStylisticSets->m_arrItems.push_back(new ComplexTypes::Word::CStylisticSet(*pSet));
++		bKept = true;
++	}
++	if (bKept)
++	{
++		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_rPrType::Kept);
++		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Variable);
++		m_oBcw.m_oStream.WriteStringW(oKept.toXML());
++	}
+ }
+ void Binary_rPrWriter::Write_rPrChange(const OOX::Logic::CRPrChange& rPrChange)
+ {
+diff --git a/OOXML/Binary/Presentation/PPTXWriter.cpp b/OOXML/Binary/Presentation/PPTXWriter.cpp
+index ec389dd..c0ac19a 100644
+--- a/OOXML/Binary/Presentation/PPTXWriter.cpp
++++ b/OOXML/Binary/Presentation/PPTXWriter.cpp
+@@ -987,6 +987,15 @@ namespace NSBinPptxRW
+ 					m_oPresentation.sldIdLst[i].id = sId;
+ 					m_oPresentation.sldIdLst[i].rid = m_oReader.m_pRels->WriteSlide(i + 1);
+ 				}
++				// The editor names the slides of a section by their place
++				if (m_oPresentation.sectionLst.IsInit())
++				{
++					for (PPTX::nsPresentation::Section& section : m_oPresentation.sectionLst->arSectionLst)
++					{
++						for (PPTX::Logic::XmlId& slide : section.arSldIdLst)
++							slide.id = std::to_wstring(256 + XmlUtils::GetInteger(slide.id.get_value_or(L"0")));
++					}
++				}
+ 
+ 				m_oPresentation.notesMasterIdLst.clear();
+ 				if (bNotesMasterPresent)
+diff --git a/OOXML/DocxFormat/Logic/RunProperty.cpp b/OOXML/DocxFormat/Logic/RunProperty.cpp
+index 5310047..e8e6fbf 100644
+--- a/OOXML/DocxFormat/Logic/RunProperty.cpp
++++ b/OOXML/DocxFormat/Logic/RunProperty.cpp
+@@ -62,7 +62,7 @@ namespace OOX
+ 			{
+ 				std::wstring sName = oReader.GetNameNoNS();
+ 
+-				if (L"stylisticSet" == sName)
++				if (L"styleSet" == sName || L"stylisticSet" == sName)
+ 				{
+ 					m_arrItems.push_back(PPTX::CreatePtrXmlContent<ComplexTypes::Word::CStylisticSet>(oReader));
+ 				}
+@@ -79,7 +79,7 @@ namespace OOX
+ 			{
+ 				if (m_arrItems[i])
+ 				{
+-					sResult += m_arrItems[i]->ValNode(L"w14:stylisticSet");
++					sResult += m_arrItems[i]->ValNode(L"w14:styleSet");
+ 				}
+ 			}
+ 
+diff --git a/OOXML/PPTXFormat/Logic/RunProperties.cpp b/OOXML/PPTXFormat/Logic/RunProperties.cpp
+index 2c276d7..7931797 100644
+--- a/OOXML/PPTXFormat/Logic/RunProperties.cpp
++++ b/OOXML/PPTXFormat/Logic/RunProperties.cpp
+@@ -523,6 +523,7 @@ namespace PPTX
+ 			pWriter->WriteLimit2(16,	strike);
+ 			pWriter->WriteInt2	(17,	sz);
+ 			pWriter->WriteLimit2(18,	u);
++			pWriter->WriteString2(100, GetKept());
+ 
+ 			pWriter->WriteBYTE(NSBinPptxRW::g_nodeAttributeEnd);
+ 
+@@ -547,6 +548,7 @@ namespace PPTX
+ 		void RunProperties::fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader)
+ 		{
+ 			LONG _end_rec = pReader->GetPos() + pReader->GetRecordSize() + 4;
++			std::wstring sKept;
+ 
+ 			pReader->Skip(1); // start attributes
+ 
+@@ -558,6 +560,10 @@ namespace PPTX
+ 
+ 				switch (_at)
+ 				{
++					case 100:
++					{
++						sKept = pReader->GetString2();
++					}break;
+ 					case 0:
+ 					{
+ 						altLang = pReader->GetString2();
+@@ -718,6 +724,9 @@ namespace PPTX
+ 				}
+ 			}
+ 
++			if (!sKept.empty())
++				SetKept(sKept);
++
+ 			pReader->Seek(_end_rec);
+ 		}
+ 		void RunProperties::FillParentPointersForChilds()
+@@ -747,6 +756,73 @@ namespace PPTX
+ 			if (highlight.is_init())
+ 				highlight->SetParentPointer(this);
+ 		}
++		nullable_string RunProperties::GetKept() const
++		{
++			RunProperties kept;
++			kept.m_name = L"a:rPr";
++			kept.altLang = altLang;
++			kept.baseline = baseline;
++			kept.bmk = bmk;
++			kept.kumimoji = kumimoji;
++			kept.lang = lang;
++			kept.noProof = noProof;
++			kept.normalizeH = normalizeH;
++			kept.u = u;
++			kept.EffectList = EffectList;
++			if (latin.is_init() && latin->HasDetails()) kept.latin = latin;
++			if (ea.is_init() && ea->HasDetails()) kept.ea = ea;
++			if (cs.is_init() && cs->HasDetails()) kept.cs = cs;
++			kept.sym = sym;
++			kept.uFill = uFill;
++			kept.uFillTx = uFillTx;
++			kept.rtl = rtl;
++
++			NSBinPptxRW::CXmlWriter oWriter;
++			kept.toXmlWriter(&oWriter);
++			const std::wstring sXml = oWriter.GetXmlString();
++
++			nullable_string result;
++			// A relationship is the part's, and would be another's once copied
++			if (sXml != L"<a:rPr></a:rPr>" && sXml != L"<a:rPr/>" && sXml.find(L" r:") == std::wstring::npos)
++				result = sXml;
++			return result;
++		}
++		void RunProperties::SetKept(const std::wstring& sXml)
++		{
++			XmlUtils::CXmlLiteReader oReader;
++			if (!oReader.FromString(L"<kept xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" + sXml + L"</kept>"))
++				return;
++			if (!oReader.ReadNextNode() || !oReader.ReadNextSiblingNode(oReader.GetDepth()) || oReader.GetName() != L"a:rPr")
++				return;
++			RunProperties kept;
++			kept.fromXML(oReader);
++
++			altLang = kept.altLang;
++			bmk = kept.bmk;
++			kumimoji = kept.kumimoji;
++			noProof = kept.noProof;
++			normalizeH = kept.normalizeH;
++			EffectList = kept.EffectList;
++			sym = kept.sym;
++			uFill = kept.uFill;
++			uFillTx = kept.uFillTx;
++			rtl = kept.rtl;
++
++			// The editor knows no such language
++			if (!lang.is_init())
++				lang = kept.lang;
++			// The editor knows only that text is raised, or lowered, or neither
++			const int nNow = baseline.get_value_or(0);
++			const int nKept = kept.baseline.get_value_or(0);
++			if ((nNow > 0) == (nKept > 0) && (nNow < 0) == (nKept < 0))
++				baseline = kept.baseline;
++			// And that it is underlined, or not
++			if (u.is_init() && kept.u.is_init() && (u->get() == L"none") == (kept.u->get() == L"none"))
++				u = kept.u;
++			if (latin.is_init()) latin->KeepDetails(kept.latin);
++			if (ea.is_init()) ea->KeepDetails(kept.ea);
++			if (cs.is_init()) cs->KeepDetails(kept.cs);
++		}
+ 		void RunProperties::Normalize()
+ 		{
+ 			kern.normalize(0, 400000);
+diff --git a/OOXML/PPTXFormat/Logic/RunProperties.h b/OOXML/PPTXFormat/Logic/RunProperties.h
+index 9d587b5..f10fc07 100644
+--- a/OOXML/PPTXFormat/Logic/RunProperties.h
++++ b/OOXML/PPTXFormat/Logic/RunProperties.h
+@@ -178,6 +178,10 @@ namespace PPTX
+ 			virtual void FillParentPointersForChilds();
+ 			void Normalize();
+ 
++			// What the editor does not read, or reads less of than there is. It is given it as XML, and gives it back.
++			nullable_string GetKept() const;
++			void SetKept(const std::wstring& sXml);
++
+ 		public:
+ 			PPTX::Logic::UniColor GetColor() const;
+ 		};
+diff --git a/OOXML/PPTXFormat/Logic/TextFont.cpp b/OOXML/PPTXFormat/Logic/TextFont.cpp
+index dca9bc1..ae22770 100644
+--- a/OOXML/PPTXFormat/Logic/TextFont.cpp
++++ b/OOXML/PPTXFormat/Logic/TextFont.cpp
+@@ -138,6 +138,18 @@ namespace PPTX
+ 			}
+ 			oReader.MoveToElement();
+ 		}
++		bool TextFont::HasDetails() const
++		{
++			return panose.is_init() || pitchFamily.is_init() || charset.is_init();
++		}
++		void TextFont::KeepDetails(const nullable<TextFont>& kept)
++		{
++			if (!kept.is_init() || kept->typeface != typeface)
++				return;
++			panose = kept->panose;
++			pitchFamily = kept->pitchFamily;
++			charset = kept->charset;
++		}
+ 		void TextFont::Merge(nullable<TextFont>& font)const
+ 		{
+ 			if(!font.is_init())
+diff --git a/OOXML/PPTXFormat/Logic/TextFont.h b/OOXML/PPTXFormat/Logic/TextFont.h
+index 29bc373..7b127cf 100644
+--- a/OOXML/PPTXFormat/Logic/TextFont.h
++++ b/OOXML/PPTXFormat/Logic/TextFont.h
+@@ -49,6 +49,11 @@ namespace PPTX
+ 			void ReadAttributes(XmlUtils::CXmlLiteReader& oReader);
+ 			void Merge(nullable<TextFont>& font) const;
+ 
++			// What says more of the font than its name
++			bool HasDetails() const;
++			// Those of the font the file had, if it is still this one
++			void KeepDetails(const nullable<TextFont>& kept);
++
+ 			virtual void toPPTY(NSBinPptxRW::CBinaryFileWriter* pWriter) const;
+ 			virtual void fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader);
+ 			virtual void toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const;
+diff --git a/OOXML/PPTXFormat/Logic/TextParagraphPr.cpp b/OOXML/PPTXFormat/Logic/TextParagraphPr.cpp
+index 8c23a77..ff4f2ed 100644
+--- a/OOXML/PPTXFormat/Logic/TextParagraphPr.cpp
++++ b/OOXML/PPTXFormat/Logic/TextParagraphPr.cpp
+@@ -181,6 +181,9 @@ namespace PPTX
+ 				WritingElement_ReadAttributes_Read_else_if( oReader, _T("marR"),	marR)
+ 				WritingElement_ReadAttributes_Read_else_if( oReader, _T("indent"),	indent)
+ 				WritingElement_ReadAttributes_Read_else_if( oReader, _T("defTabSz"),defTabSz)
++				WritingElement_ReadAttributes_Read_else_if( oReader, _T("eaLnBrk"),eaLnBrk)
++				WritingElement_ReadAttributes_Read_else_if( oReader, _T("latinLnBrk"),latinLnBrk)
++				WritingElement_ReadAttributes_Read_else_if( oReader, _T("hangingPunct"),hangingPunct)
+ 			WritingElement_ReadAttributes_End	( oReader )
+ 		}
+ 		void TextParagraphPr::toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const
+@@ -273,6 +276,7 @@ namespace PPTX
+ 			pWriter->WriteInt2(8, marL);
+ 			pWriter->WriteInt2(9, marR);
+ 			pWriter->WriteBool2(10, rtl);
++			pWriter->WriteString2(100, GetKept());
+ 			pWriter->WriteBYTE(NSBinPptxRW::g_nodeAttributeEnd);
+ 
+ 			pWriter->WriteRecord2(0, lnSpc);
+@@ -291,6 +295,7 @@ namespace PPTX
+ 		void TextParagraphPr::fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader)
+ 		{
+ 			LONG _end_rec = pReader->GetPos() + pReader->GetRecordSize() + 4;
++			std::wstring sKept;
+ 
+ 			pReader->Skip(1); // start attributes
+ 
+@@ -302,6 +307,11 @@ namespace PPTX
+ 
+ 				switch (_at)
+ 				{
++					case 100:
++					{
++						sKept = pReader->GetString2();
++						break;
++					}
+ 					case 0:
+ 					{
+ 						algn = pReader->GetUChar();
+@@ -462,8 +472,57 @@ namespace PPTX
+ 				}
+ 			}
+ 
++			if (!sKept.empty())
++				SetKept(sKept);
++
+ 			pReader->Seek(_end_rec);
+ 		}
++		nullable_string TextParagraphPr::GetKept() const
++		{
++			TextParagraphPr kept;
++			kept.m_name = L"a:pPr";
++			kept.eaLnBrk = eaLnBrk;
++			kept.fontAlgn = fontAlgn;
++			kept.hangingPunct = hangingPunct;
++			kept.latinLnBrk = latinLnBrk;
++			// The editor has one justification for four
++			if (algn.is_init() && (algn->get() == L"dist" || algn->get() == L"justLow" || algn->get() == L"thaiDist"))
++				kept.algn = algn;
++			if (buTypeface.is<TextFont>() && buTypeface.as<TextFont>().HasDetails())
++				kept.buTypeface = buTypeface;
++
++			NSBinPptxRW::CXmlWriter oWriter;
++			kept.toXmlWriter(&oWriter);
++			const std::wstring sXml = oWriter.GetXmlString();
++
++			nullable_string result;
++			if (sXml != L"<a:pPr></a:pPr>" && sXml != L"<a:pPr/>")
++				result = sXml;
++			return result;
++		}
++		void TextParagraphPr::SetKept(const std::wstring& sXml)
++		{
++			XmlUtils::CXmlLiteReader oReader;
++			if (!oReader.FromString(L"<kept xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" + sXml + L"</kept>"))
++				return;
++			if (!oReader.ReadNextNode() || !oReader.ReadNextSiblingNode(oReader.GetDepth()) || oReader.GetName() != L"a:pPr")
++				return;
++			TextParagraphPr kept;
++			kept.fromXML(oReader);
++
++			eaLnBrk = kept.eaLnBrk;
++			fontAlgn = kept.fontAlgn;
++			hangingPunct = kept.hangingPunct;
++			latinLnBrk = kept.latinLnBrk;
++			if (kept.algn.is_init() && algn.is_init() && algn->get() == L"just")
++				algn = kept.algn;
++			if (buTypeface.is<TextFont>() && kept.buTypeface.is<TextFont>())
++			{
++				nullable<TextFont> font;
++				font = kept.buTypeface.as<TextFont>();
++				buTypeface.as<TextFont>().KeepDetails(font);
++			}
++		}
+ 		void TextParagraphPr::FillParentPointersForChilds()
+ 		{
+ 			if(lnSpc.is_init())
+diff --git a/OOXML/PPTXFormat/Logic/TextParagraphPr.h b/OOXML/PPTXFormat/Logic/TextParagraphPr.h
+index 726167b..9859319 100644
+--- a/OOXML/PPTXFormat/Logic/TextParagraphPr.h
++++ b/OOXML/PPTXFormat/Logic/TextParagraphPr.h
+@@ -58,6 +58,11 @@ namespace PPTX
+ 
+ 			void Merge(nullable<TextParagraphPr>& props);
+ 
++			// As RunProperties does
++			nullable_string GetKept() const;
++			void SetKept(const std::wstring& sXml);
++
++
+ 			virtual void toPPTY(NSBinPptxRW::CBinaryFileWriter* pWriter) const;
+ 			virtual void fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader);
+ 
+diff --git a/OOXML/PPTXFormat/Presentation.cpp b/OOXML/PPTXFormat/Presentation.cpp
+index fdc893f..ad25b78 100644
+--- a/OOXML/PPTXFormat/Presentation.cpp
++++ b/OOXML/PPTXFormat/Presentation.cpp
+@@ -224,7 +224,25 @@ namespace PPTX
+ 		pWriter->WriteRecord2(5, sldSz);
+ 
+ 		pWriter->WriteRecord2(6, commentAuthors);
+-		pWriter->WriteRecord2(7, sectionLst);
++		if (sectionLst.IsInit())
++		{
++			// A slide is named by its place: a save numbers them again
++			nsPresentation::SectionLst sections(*sectionLst);
++			for (nsPresentation::Section& section : sections.arSectionLst)
++			{
++				for (Logic::XmlId& slide : section.arSldIdLst)
++				{
++					const std::wstring sId = slide.id.get_value_or(L"");
++					slide.id.reset();
++					for (size_t i = 0; i < sldIdLst.size(); ++i)
++					{
++						if (sldIdLst[i].id.is_init() && *sldIdLst[i].id == sId)
++							slide.id = std::to_wstring(i);
++					}
++				}
++			}
++			pWriter->WriteRecord1(7, sections);
++		}
+ 
+ 		if (m_pVbaProject.IsInit())
+ 		{
+-- 
+2.55.0
+
