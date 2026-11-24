@@ -1,0 +1,29 @@
+From 75082275d02515c321de2a90184f34b9cf25a0fe Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 18:11:39 +0100
+Subject: [PATCH] 3dparty: the local cache says what it copies
+
+ensure_dep prints "fetched from remote" whatever the backend, so a build that
+takes nothing prebuilt refused what the same machine had built. Said here and
+not there: the cache's key is the tree of Common/3dParty.
+---
+ scripts/remote_cache.py | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/scripts/remote_cache.py b/scripts/remote_cache.py
+index 616a1dc..618b679 100644
+--- a/scripts/remote_cache.py
++++ b/scripts/remote_cache.py
+@@ -129,6 +129,9 @@ class LocalBackend:
+         if not self.exists( path ):
+             return False
+         shutil.copyfile( self.root / path, dest_file )
++        # ensure_dep says "fetched from remote" whatever the backend: this is
++        # how a build that takes nothing prebuilt tells the two apart.
++        print( f"  [LOCAL] { path.rsplit( '/', 1 )[ -1 ] } copied from this machine's cache" )
+         return True
+ 
+     def put( self, src_file, path ):
+-- 
+2.55.0
+

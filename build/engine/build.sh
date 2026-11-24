@@ -331,6 +331,22 @@ cmd_fetch() {
     done
 }
 
+# REMOTE_CACHE_TYPE only holds while upstream reads that name; what its builder
+# printed is what happened. It says "fetched from remote" for the cache of this
+# machine too, which says so first, naming the archive (core 0214). A library
+# with no such line came from somewhere else.
+refuse_prebuilt() {
+    prebuilt="$(sed -n 's/^ *\[OK\] \([^ ]*\) fetched from remote.*/\1/p' "$1" |
+        while read -r library; do
+            grep -qE "\[LOCAL\] $library(-glibc[0-9.]+)?\.tar\.bz2 copied" "$1" ||
+                echo "  $library"
+        done)"
+    [ -z "$prebuilt" ] && return 0
+    echo "FATAL: a third-party library was downloaded prebuilt, not built here:" >&2
+    echo "$prebuilt" >&2
+    exit 1
+}
+
 cmd_configure() {
     setup_env
     # Before the toolchain check, so `cl` is on PATH by the time anything looks
@@ -471,13 +487,7 @@ if (3, 11) <= sys.version_info[:2] <= (3, 13) and hasattr(tarfile, "data_filter"
         exit 1
     }
     icu_data_filter_check
-    # REMOTE_CACHE_TYPE=none only holds while upstream reads that name; what
-    # its builder printed is what happened.
-    if grep -q "fetched from remote" "$cmake_log"; then
-        echo "FATAL: a third-party library was downloaded prebuilt, not built here:" >&2
-        grep "fetched from remote" "$cmake_log" >&2
-        exit 1
-    fi
+    refuse_prebuilt "$cmake_log"
     # A library built again can install headers older than the objects built
     # against the one it replaced: ninja compares times, so it kept those
     # objects, and kept the precompiled headers that clang then refused
