@@ -56,6 +56,8 @@ nav = [
         { "Build the payload" = "develop/build.md" },
         { "The patch queue" = "develop/patches.md" },
         { "How this is tested" = "develop/testing.md" },
+        { "Fidelity to Word" = "develop/fidelity/index.md" },
+        { "Fidelity, before and after" = "develop/fidelity/gallery.md" },
         { "Cutting a release" = "develop/release.md" },
         { "Roadmap" = "develop/roadmap.md" },
     ]},
