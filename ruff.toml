@@ -361,6 +361,10 @@ lint.extend-ignore = [
     "S404", # subprocess import
     "S603", # subprocess call -- argv form, no shell, files this wrote
 ]
+# A sample picked with a seed is picked again, which is the point.
+"notes/experiments/fidelity-corpus/collect.py" = ["S310", "S311"]
+# It drives the Mac's applications with osascript, as libera_build/word.py does.
+"notes/experiments/fidelity-corpus/references.py" = ["S404", "S603", "S607"]
 # test_desktop.py runs desktop-file-validate over the entry it just wrote,
 # because a faulty desktop file is ignored in silence and that tool is the only
 # thing that says why. It comes from the Linux test image, by name, and the
