@@ -13,6 +13,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 ### Fixed
 
 - **Words hyphenates.** Layout ▸ Hyphenation did nothing, and a document that asks for automatic hyphenation was neither shown nor printed with it: the patterns did not ship, the editor asked for them at a wrong address, and the converter was not told where they are. English, French, German, Spanish, Italian and Dutch, 1.5 MB. In columns it hyphenates as often as Word.
+- **A picture or a text box stays with its paragraph in balanced columns**, as in a newsletter. It could be drawn in the column before, or under the section.
 - **A title's coloured band is as tall as its text**, as in Word, and no longer fills the space before and after it.
 - **A frame's borders and background reach the height it is given**, as an address box's in a letter or a quote. They stopped under its text.
 - **Amounts on a decimal tab are aligned on their decimal separator.** A decimal tab was given no width, and a table's column of amounts aligned on one, as in a quote or an invoice, was shown on the left of its cells.

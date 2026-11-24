@@ -1523,6 +1523,45 @@ def anchored(rid: str, n: int, size: tuple[int, int], h: str, wrap: str) -> str:
     )
 
 
+def with_red_and_blue(tmp_path: pathlib.Path, body: str) -> pathlib.Path:
+    """A document of that body, its last section's properties included, with a
+    red picture, rIdRed, and a blue one, rIdBlue."""
+    document = with_body(tmp_path, "")
+    with zipfile.ZipFile(document) as z:
+        package = {n: z.read(n) for n in z.namelist()}
+    xml = package["word/document.xml"].decode()
+    package["word/document.xml"] = re.sub(
+        r"<w:body>.*</w:body>",
+        lambda _: f"<w:body>{body}</w:body>",
+        xml,
+        flags=re.DOTALL,
+    ).encode()
+    package["word/_rels/document.xml.rels"] = (
+        package["word/_rels/document.xml.rels"]
+        .decode()
+        .replace(
+            "</Relationships>",
+            f'<Relationship Id="rIdRed" Type="{RELATIONSHIPS}/image"'
+            ' Target="media/red.png"/>'
+            f'<Relationship Id="rIdBlue" Type="{RELATIONSHIPS}/image"'
+            ' Target="media/blue.png"/></Relationships>',
+        )
+        .encode()
+    )
+    types = package["[Content_Types].xml"].decode()
+    if 'Extension="png"' not in types:
+        types = types.replace(
+            "</Types>", '<Default Extension="png" ContentType="image/png"/></Types>'
+        )
+    package["[Content_Types].xml"] = types.encode()
+    package["word/media/red.png"] = solid_png(8, 8, RED)
+    package["word/media/blue.png"] = solid_png(8, 8, BLUE)
+    with zipfile.ZipFile(document, "w") as z:
+        for name, data in package.items():
+            z.writestr(name, data)
+    return document
+
+
 def test_a_picture_follows_its_paragraph_into_the_next_column(tmp_path):
     """A picture placed against its paragraph's column goes in the column the
     paragraph's text is in. A picture filling the first column pushes the
@@ -1557,39 +1596,7 @@ def test_a_picture_follows_its_paragraph_into_the_next_column(tmp_path):
         ' w:header="720" w:footer="720" w:gutter="0"/>'
         '<w:cols w:num="2" w:space="720"/></w:sectPr>'
     )
-    document = with_body(tmp_path, "")
-    with zipfile.ZipFile(document) as z:
-        package = {n: z.read(n) for n in z.namelist()}
-    xml = package["word/document.xml"].decode()
-    package["word/document.xml"] = re.sub(
-        r"<w:body>.*</w:body>",
-        lambda _: f"<w:body>{body}</w:body>",
-        xml,
-        flags=re.DOTALL,
-    ).encode()
-    package["word/_rels/document.xml.rels"] = (
-        package["word/_rels/document.xml.rels"]
-        .decode()
-        .replace(
-            "</Relationships>",
-            f'<Relationship Id="rIdRed" Type="{RELATIONSHIPS}/image"'
-            ' Target="media/red.png"/>'
-            f'<Relationship Id="rIdBlue" Type="{RELATIONSHIPS}/image"'
-            ' Target="media/blue.png"/></Relationships>',
-        )
-        .encode()
-    )
-    types = package["[Content_Types].xml"].decode()
-    if 'Extension="png"' not in types:
-        types = types.replace(
-            "</Types>", '<Default Extension="png" ContentType="image/png"/></Types>'
-        )
-    package["[Content_Types].xml"] = types.encode()
-    package["word/media/red.png"] = solid_png(8, 8, RED)
-    package["word/media/blue.png"] = solid_png(8, 8, BLUE)
-    with zipfile.ZipFile(document, "w") as z:
-        for name, data in package.items():
-            z.writestr(name, data)
+    document = with_red_and_blue(tmp_path, body)
     words = open_in(apps.WORDS, document, tmp_path / "session")
     pdf = tmp_path / "columns.pdf"
 
@@ -1618,6 +1625,54 @@ def test_a_picture_follows_its_paragraph_into_the_next_column(tmp_path):
     # In the second column, at its top, where the paragraph's text is.
     assert blue[0] > red[2], (red, blue)
     assert blue[1] == red[1], (red, blue)
+
+
+def test_a_picture_follows_its_paragraph_when_columns_are_balanced(tmp_path):
+    """A section's columns are balanced when another follows on the page. Its
+    pictures were placed before, all the text in a first column as high as the
+    page, and stayed there (sdkjs 0038)."""
+    pdftoppm = shutil.which("pdftoppm")
+    if pdftoppm is None:
+        pytest.skip("no pdftoppm to draw the PDF")
+    picture = anchored(
+        "rIdBlue",
+        1,
+        (720 * EMU_PER_TWIP, 720 * EMU_PER_TWIP),
+        '<wp:positionH relativeFrom="column"><wp:posOffset>0</wp:posOffset>'
+        "</wp:positionH>",
+        '<wp:wrapSquare wrapText="bothSides"/>',
+    )
+    page = (
+        '<w:pgSz w:w="12240" w:h="15840"/>'
+        '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"'
+        ' w:header="720" w:footer="720" w:gutter="0"/>'
+    )
+    spacing = '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'
+    body = (
+        "".join(
+            f"<w:p><w:pPr>{spacing}</w:pPr>{picture if n == 15 else ''}"
+            f"<w:r><w:t>Zqx{n:02}</w:t></w:r></w:p>"
+            for n in range(20)
+        )
+        + f'<w:p><w:pPr>{spacing}<w:sectPr>{page}<w:cols w:num="2" w:space="720"/>'
+        "</w:sectPr></w:pPr></w:p>"
+        f'<w:p><w:r><w:t>After</w:t></w:r></w:p><w:sectPr><w:type w:val="continuous"/>{page}'
+        '<w:cols w:space="720"/></w:sectPr>'
+    )
+    document = with_red_and_blue(tmp_path, body)
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "balanced.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    subprocess.run(
+        [pdftoppm, "-png", "-r", "72", "-singlefile", str(pdf), str(tmp_path / "p")],
+        check=True,
+    )
+    left, top, _, _ = colour_box(str(tmp_path / "p.png"), BLUE)
+    # In the second column, beside its paragraph's word.
+    assert left == pytest.approx(324, abs=2)
+    assert top == pytest.approx(_top_of(pdf, "Zqx15"), abs=8)
 
 
 def test_an_extended_chart_linked_as_a_chart_is_drawn(tmp_path):

@@ -1,0 +1,174 @@
+From 8d3c62fb1bc9f53f370063e0655c6d7703f19c83 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Tue, 24 Nov 2026 09:04:07 +0100
+Subject: [PATCH] fix(word): floating objects follow the columns being balanced
+
+A section's floating objects were placed while its columns were as high as
+the page, and kept there while the columns were balanced: a text box drawn
+under the section it belongs to, a picture in the column before its
+paragraph's. Once the columns are balanced, the objects that move with the
+text are placed again in them, and the columns balanced again, until the
+bottom line stays, or three times. Lines are not kept together while they
+are placed, as they are not while the columns are balanced.
+---
+ word/Editor/Document.js                   | 63 ++++++++++++++++++++++-
+ word/Editor/DocumentContentElementBase.js |  2 +-
+ word/Editor/Layout/PrintView.js           |  5 ++
+ word/Editor/document/document-page.js     |  3 ++
+ 4 files changed, 71 insertions(+), 2 deletions(-)
+
+diff --git a/word/Editor/Document.js b/word/Editor/Document.js
+index 8f40acc..eca654f 100644
+--- a/word/Editor/Document.js
++++ b/word/Editor/Document.js
+@@ -342,6 +342,7 @@ function CDocumentRecalcInfo()
+ 	this.PausedMain                = false;
+ 	
+ 	this.PageSection = null;
++	this.PlacingAgain = false; // Floating objects are being placed in balanced columns
+ }
+ 
+ CDocumentRecalcInfo.prototype =
+@@ -385,6 +386,7 @@ CDocumentRecalcInfo.prototype =
+ 	SetPageSection : function(pageSection)
+ 	{
+ 		this.PageSection = pageSection;
++		this.PlacingAgain = false;
+ 	},
+ 	
+ 	CheckPageSection : function(pageSection)
+@@ -401,7 +403,8 @@ CDocumentRecalcInfo.prototype =
+     {
+         // TODO: Пока нельзя отдельно проверять объекты, вызывающие пересчет страниц, потому что возможны зависания.
+         //       Надо обдумать новую более грамотную схему, при которой можно будет вызывать независимые пересчеты заново.
+-        return this.Can_RecalcObject();
++		// The columns were balanced without keeping lines together: objects are placed in the same layout
++        return this.Can_RecalcObject() && !this.PlacingAgain;
+     },
+ 
+     Set_FlowObject : function(Object, RelPage, RecalcResult, ElementsCount, AdditionalInfo)
+@@ -3449,6 +3452,7 @@ CDocument.prototype.Recalculate_Page = function()
+ 
+         if (true === bStart)
+         {
++            this.RecalcInfo.PlacingAgain = false;
+             var Page              = new AscWord.DocumentPage();
+             this.Pages[PageIndex] = Page;
+             Page.Pos              = StartIndex;
+@@ -4174,6 +4178,25 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
+ 					
+ 					break;
+ 				}
++				else if (PageSection.IsCalculatingSectionBottomLine() && this.private_PlaceFlowObjectsAgain(PageIndex, PageSection))
++				{
++					PageSection.ResetBottomLimitCalculation();
++					PageSection.YLimit = Page.YLimit;
++					
++					bContinue           = true;
++					_PageIndex          = PageIndex;
++					_SectionIndex       = SectionIndex;
++					_ColumnIndex        = 0;
++					_StartIndex         = PageSection.Columns[0].Pos;
++					_bStart             = false;
++					_bResetStartElement = 0 === SectionIndex ? Page.ResetStartElement : true;
++					_bResetSectionStart = PageSection.ResetSectionStart;
++					
++					PageSection.Reset_Columns();
++					
++					bReDraw = false;
++					break;
++				}
+ 				else
+ 				{
+ 					bContinue           = true;
+@@ -5036,6 +5059,44 @@ CDocument.prototype.private_ClearSearchOnRecalculate = function()
+ 
+ 	this.ClearSearch();
+ };
++/**
++ * Floating objects are placed before a section's columns are balanced, in columns as high as the page, and stay there
++ * while they are. So once they are, the objects are placed anew in the balanced columns, which are then balanced again,
++ * until the bottom line stays, or 3 times.
++ * @returns {boolean} true if there are objects to place, and they are now to be placed
++ */
++CDocument.prototype.private_PlaceFlowObjectsAgain = function(pageIndex, pageSection)
++{
++	// Something else is being placed: these objects could not be
++	if (!this.RecalcInfo.Can_RecalcObject())
++		return false;
++	
++	let page  = this.Pages[pageIndex];
++	let round = page.BalancedSections.get(pageSection.GetSectPr());
++	if (round && (round.count >= 3 || Math.abs(round.y - pageSection.CurrentY) < 0.5))
++		return false;
++	
++	let drawings = [];
++	for (let pos = pageSection.Columns[0].Pos; pos <= pageSection.EndPos; ++pos)
++	{
++		this.Content[pos].GetAllDrawingObjects(drawings);
++	}
++	drawings = drawings.filter(function(drawing)
++	{
++		return !drawing.Is_Inline() && drawing.Use_TextWrap() && pageIndex === drawing.PageNum && drawing.IsMoveWithTextVertically();
++	});
++	if (!drawings.length)
++		return false;
++	
++	for (let index = 0; index < drawings.length; ++index)
++	{
++		this.DrawingObjects.removeById(pageIndex, drawings[index].Get_Id());
++	}
++	
++	this.RecalcInfo.PlacingAgain = true;
++	page.BalancedSections.set(pageSection.GetSectPr(), {y : pageSection.CurrentY, count : round ? round.count + 1 : 1});
++	return true;
++};
+ CDocument.prototype.IsCalculatingContinuousSectionBottomLine = function()
+ {
+ 	var nPageIndex    = this.FullRecalc.PageIndex;
+diff --git a/word/Editor/DocumentContentElementBase.js b/word/Editor/DocumentContentElementBase.js
+index 9b9fc16..d648fca 100644
+--- a/word/Editor/DocumentContentElementBase.js
++++ b/word/Editor/DocumentContentElementBase.js
+@@ -307,7 +307,7 @@ CDocumentContentElementBase.prototype.RecalculateKeepNext = function(iPage)
+ 			
+ 			if (!prev.IsParagraph() || !prev.Get_CompiledPr2(false).ParaPr.KeepNext)
+ 			{
+-				if (this.Parent.RecalcInfo.Can_RecalcObject())
++				if (this.Parent.RecalcInfo.Can_RecalcWidowControl())
+ 				{
+ 					this.Parent.RecalcInfo.Set_KeepNext(curr, this);
+ 					return recalcresult_PrevPage | recalcresultflags_Column;
+diff --git a/word/Editor/Layout/PrintView.js b/word/Editor/Layout/PrintView.js
+index 345d9d3..99fb312 100644
+--- a/word/Editor/Layout/PrintView.js
++++ b/word/Editor/Layout/PrintView.js
+@@ -86,6 +86,11 @@
+ 		{
+ 			Y      = oPageSection.GetY();
+ 			YLimit = oPageSection.GetYLimit();
++			
++			// The last column takes what the others don't, until they are balanced
++			let balanced = oPage.BalancedSections.get(oPageSection.GetSectPr());
++			if (balanced && 0 === oPageSection.IterationsCount && nColumnAbs < oPageSection.Columns.length - 1)
++				YLimit = balanced.y;
+ 		}
+ 
+ 		let nColumnsCount = oSectPr.GetColumnCount();
+diff --git a/word/Editor/document/document-page.js b/word/Editor/document/document-page.js
+index 24d294d..1fb1c68 100644
+--- a/word/Editor/document/document-page.js
++++ b/word/Editor/document/document-page.js
+@@ -66,6 +66,9 @@
+ 		this.NextPageNewElement = false;
+ 		this.NextPageNewSection = false;
+ 		
++		// Sections whose floating objects are placed in columns already balanced: where these end
++		this.BalancedSections = new Map();
++		
+ 		this.Frames     = [];
+ 		this.FlowTables = [];
+ 	}
+-- 
+2.55.0
+
