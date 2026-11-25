@@ -97,3 +97,21 @@ def test_a_payload_with_no_locale_folders_keeps_its_one_blank(tmp_path, monkeypa
     monkeypatch.setattr(language, "get_language", lambda: "fr-FR")
     monkeypatch.setattr(language, "get_region", lambda: "FR")
     assert language.find_blank_dir(tmp_path) == tmp_path
+
+
+@pytest.mark.parametrize(
+    ("said", "region", "number"),
+    [
+        ("fr-FR", "FR", 0x040C),
+        ("en-FR", "FR", 0x040C),  # a Mac in English with French settings
+        ("en-GB", "US", 0x0409),
+        ("de", "CH", 0x0807),
+        ("fr", "CH", 0x100C),
+        ("pt-BR", "", 0x0416),
+        ("eo", "", 0x0409),
+    ],
+)
+def test_numbers_are_written_as_the_region_does(monkeypatch, said, region, number):
+    monkeypatch.setattr(language, "get_language", lambda: said)
+    monkeypatch.setattr(language, "get_region", lambda: region)
+    assert language.get_format_id() == number

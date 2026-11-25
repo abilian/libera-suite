@@ -145,7 +145,9 @@ def pytest_runtest_setup(item):
     """
     instance.get_path = lambda: NO_INSTANCE
     language._ask_system_language = lambda: language.ENGLISH
+    language._ask_system_region = lambda: ""
     language.get_language.cache_clear()
+    language.get_region.cache_clear()
 
 
 def pytest_runtest_teardown(item):

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import functools
 import json
+import locale
 import os
 import re
 import sys
@@ -90,6 +91,31 @@ def read_catalogue(lang: str) -> dict[str, str]:
 def get_region() -> str:
     """The system's region, as two capitals (`FR`), or "" when it says none."""
     return _ask_system_region().upper()
+
+
+US_ENGLISH = 0x0409
+
+
+def get_format_id() -> int:
+    """How numbers and dates are written, as the Windows locale id the editor
+    and x2t know it by: the region's, in the language where the region has it
+    (French on a Mac in English with French regional settings), else the
+    language's own, else American."""
+    parts = re.split(r"[-_]", get_language())
+    language, region = parts[0].lower(), get_region()
+    ids = {name: number for number, name in locale.windows_locale.items()}
+    if region:
+        if f"{language}_{region}" in ids:
+            return ids[f"{language}_{region}"]
+        there = [
+            number
+            for name, number in ids.items()
+            if name.endswith(f"_{region}") and name.partition("_")[0] in TRANSLATED
+        ]
+        if there:
+            return min(there)
+    of_language = [n for name, n in ids.items() if name.partition("_")[0] == language]
+    return min(of_language, default=US_ENGLISH)
 
 
 def find_blank_dir(blanks: Path) -> Path:

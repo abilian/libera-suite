@@ -17,10 +17,10 @@ import zipfile
 from typing import TYPE_CHECKING
 
 import pytest
-from support import ScriptedShell, repo_root
+from support import ScriptedShell, probes, repo_root
 from support.blank import with_body
 from support.charts import linked_as_chart_docx, sunburst_docx
-from support.documents import HIDDEN_TEXT, PTABS, SET_FIELD
+from support.documents import HIDDEN_TEXT, PTABS, SET_FIELD, blank_of
 from support.make_sample_docx import solid_png
 from support.pictures import (
     RELATIONSHIPS,
@@ -38,7 +38,7 @@ from support.protected import make_protected
 from support.render import colour_box
 
 from libera import payload as payload_mod
-from libera.host import apps, hooks, opening, session as sessions
+from libera.host import apps, hooks, language, opening, session as sessions
 from libera.host.convert import ConversionError, export
 from libera.host.saving import SaveRequest, save_document
 from libera.host.session import Session
@@ -1722,6 +1722,59 @@ def test_a_workbooks_every_sheet_is_in_its_pdf(tmp_path, printing):
 
     expected = ["ZqxSecond"] if printing else ["ZqxFirst", "ZqxSecond", "ZqxThird"]
     assert _read_text(pdf).decode().split() == expected
+
+
+@pytest.mark.parametrize(("hidden", "shown"), [([2], [1, 3]), ([], [1, 2, 3])])
+def test_a_hidden_slide_is_not_in_the_pdf(tmp_path, hidden, shown):
+    """As in PowerPoint's: it was. (sdkjs 0056)."""
+    deck = probes.slides(
+        tmp_path / "deck.pptx",
+        [(n, probes.Probe("transition", "")) for n in (1, 2, 3)],
+    )
+    with zipfile.ZipFile(deck) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    slides = [n for n in parts if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)]
+    of = {
+        n: next(s for s in slides if probes.mark(n).encode() in parts[s])
+        for n in (1, 2, 3)
+    }
+    for n, part in of.items():
+        parts[part] = parts[part].replace(b"<a:t>text", f"<a:t>Zqx{n}".encode())
+    for n in hidden:
+        parts[of[n]] = parts[of[n]].replace(b"<p:sld ", b'<p:sld show="0" ', 1)
+    with zipfile.ZipFile(deck, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    slides_of = open_in(apps.SLIDES, deck, tmp_path / "session")
+    pdf = tmp_path / "deck.pdf"
+
+    export(slides_of, pdf, apps.SLIDES.ids_by_ext["pdf"], None)
+
+    said = "".join(_read_text(pdf).decode().split())  # narrow shapes: a letter a line
+    assert [n for n in (1, 2, 3) if f"Zqx{n}" in said] == shown
+
+
+def test_numbers_on_paper_are_the_regions(tmp_path, monkeypatch):
+    """They were American, whatever the window showed."""
+    monkeypatch.setattr(language, "get_format_id", lambda: 0x040C)
+    workbook = tmp_path / "book.xlsx"
+    blank_of(apps.TABLES, workbook)
+    with zipfile.ZipFile(workbook) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    parts["xl/worksheets/sheet1.xml"] = (
+        f'<worksheet xmlns="{ns}"><sheetData><row r="1"><c r="A1"><v>7.25</v></c></row>'
+        "</sheetData></worksheet>"
+    ).encode()
+    with zipfile.ZipFile(workbook, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    tables = open_in(apps.TABLES, workbook, tmp_path / "session")
+    pdf = tmp_path / "book.pdf"
+
+    export(tables, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    assert _read_text(pdf).decode().split() == ["7,25"]
 
 
 def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):

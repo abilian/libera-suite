@@ -222,6 +222,7 @@ def make_editor_url(port: int, session: Session, title: str) -> str:
         f"http://127.0.0.1:{port}/web-apps/apps/api/documents/index.html"
         f"?doctype={'word' if form else app.doctype}&mode={mode}"
         f"&lang={urllib.parse.quote(language.get_language())}"
+        f"&region={language.get_format_id()}"
         f"&title={urllib.parse.quote(title)}"
         f"&filetype={ext}&session={urllib.parse.quote(session.id)}"
         f"&key={instance.TOKEN}"

@@ -22,7 +22,7 @@ import zipfile
 from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
 
-from libera.host import desktop
+from libera.host import desktop, language
 from libera.host.changelog import ChangeLog
 from libera.payload import generate, locate
 
@@ -569,6 +569,7 @@ def _export(
     from_changes = bool(ChangeLog(doc / "changes" / "changes0.json"))
     options = read_csv_options(staged, like)
     sheets = {} if printing else _all_sheets(session, staged)
+    region = _number_format(session, staged)
     source = doc / "Editor.bin"
     if not rewrites(session):
         _run_save(
@@ -579,6 +580,7 @@ def _export(
             m_nFormatTo=fmt,
             **options,
             **sheets,
+            **region,
             **_passwords(session),
         )
         if not session.editor.converted:
@@ -639,9 +641,22 @@ ALL_SHEETS = '{"spreadsheetLayout":{"ignorePrintArea":false}}'
 
 def _all_sheets(session: Session, staged: pathlib.Path) -> dict[str, str]:
     """What has x2t write a workbook's every sheet in a PDF."""
-    if session.editor.doctype != "cell" or staged.suffix.lower() != ".pdf":
+    return {"m_sJsonParams": ALL_SHEETS} if _draws_cells(session, staged) else {}
+
+
+def _draws_cells(session: Session, staged: pathlib.Path) -> bool:
+    return session.editor.doctype == "cell" and staged.suffix.lower() == ".pdf"
+
+
+def _number_format(session: Session, staged: pathlib.Path) -> dict[str, int]:
+    """The decimal commas and dates the window shows, on paper too.
+
+    ponytail: the system's, which the window starts with, and not the region
+    the user chose in the editor's own settings, which only its page knows.
+    """
+    if not _draws_cells(session, staged):
         return {}
-    return {"m_sJsonParams": ALL_SHEETS}
+    return {"m_nLcid": language.get_format_id()}
 
 
 def _run_save(

@@ -1,0 +1,26 @@
+From d9460451e80f5d26ea66f6cf9a82f16869d76555 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 14:33:10 +0100
+Subject: [PATCH] config: the region, from the wrapper page
+
+Numbers, dates and units follow the language alone otherwise: a system in
+English with French regional settings writes numbers as Americans do.
+---
+ apps/api/documents/index.html.desktop | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/apps/api/documents/index.html.desktop b/apps/api/documents/index.html.desktop
+index 96af3d3e..dd5e2ec6 100644
+--- a/apps/api/documents/index.html.desktop
++++ b/apps/api/documents/index.html.desktop
+@@ -127,6 +127,7 @@
+                     },
+                     mode            : urlParams["mode"] == 'fillforms' ? 'edit' : urlParams["mode"] || 'edit',
+                     lang            : urlParams["lang"] || 'en',
++                    region          : urlParams["region"],
+                     createUrl       : 'desktop://create.new',
+                     user: {
+                         id: urlParams["userid"] || urlParams["username"] || 'uid-901', name: urlParams["username"] || 'Chuk.Gek'
+-- 
+2.55.0
+

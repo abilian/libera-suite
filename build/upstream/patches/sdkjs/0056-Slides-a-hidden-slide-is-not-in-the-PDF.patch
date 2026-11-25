@@ -1,0 +1,31 @@
+From a0509c8a4165ff0572d25aaba77d551a85f411ec Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 14:33:10 +0100
+Subject: [PATCH] Slides: a hidden slide is not in the PDF
+
+As in PowerPoint's, and as when the browser prints. A range asked for has
+it, and so has a deck whose slides are all hidden.
+---
+ slide/api.js | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/slide/api.js b/slide/api.js
+index 1cff719..e2f5bda 100644
+--- a/slide/api.js
++++ b/slide/api.js
+@@ -9108,6 +9108,12 @@ background-repeat: no-repeat;\
+ 		let nativeOptions = options ? options["nativeOptions"] : undefined;
+ 		let pages = nativeOptions ? AscCommon.getNativePrintRanges(nativeOptions["pages"], nativeOptions["currentPage"], pagescount) : undefined;
+ 
++		// A hidden slide is left out, as when the browser prints, unless it was
++		// asked for, or it is the first of a picture of the deck, or all are.
++		let slides = this.WordControl.m_oLogicDocument.Slides.slice(0, pagescount);
++		if (pages === undefined && pagescount > 1 && slides.some(function(slide) { return slide.isVisible(); }))
++			pages = slides.map(function(slide) { return slide.isVisible(); });
++
+ 		for (var i = 0; i < pagescount; i++)
+ 		{
+ 			if (pages !== undefined && !pages[i])
+-- 
+2.55.0
+
