@@ -1,0 +1,65 @@
+From 499f0002f60c722b3803e3f21124df71338b46b5 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Thu, 26 Nov 2026 00:24:24 +0100
+Subject: [PATCH] Word: a picture of balanced columns ends beside its paragraph
+
+Placed for one height of the columns, a picture can go to another column
+and change that height, and back again: the last round of placing was the
+third, whichever it was. It is no more one that leaves a picture away from
+its paragraph.
+---
+ word/Editor/Document.js | 24 +++++++++++++++++++++++-
+ 1 file changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/word/Editor/Document.js b/word/Editor/Document.js
+index 0da8fc5..63e7d10 100644
+--- a/word/Editor/Document.js
++++ b/word/Editor/Document.js
+@@ -5184,7 +5184,7 @@ CDocument.prototype.private_PlaceFlowObjectsAgain = function(pageIndex, pageSect
+ 	
+ 	let page  = this.Pages[pageIndex];
+ 	let round = page.BalancedSections.get(pageSection.GetSectPr());
+-	if (round && (round.count >= 3 || Math.abs(round.y - pageSection.CurrentY) < 0.5))
++	if (round && (round.count >= 4 || Math.abs(round.y - pageSection.CurrentY) < 0.5))
+ 		return false;
+ 	
+ 	let drawings = [];
+@@ -5199,6 +5199,10 @@ CDocument.prototype.private_PlaceFlowObjectsAgain = function(pageIndex, pageSect
+ 	if (!drawings.length)
+ 		return false;
+ 	
++	// The last round is not one that left an object in a column its paragraph is not in
++	if (round && round.count >= 3 && !drawings.some(drawing => this.private_IsAwayFromParagraph(drawing, pageIndex, pageSection)))
++		return false;
++	
+ 	for (let index = 0; index < drawings.length; ++index)
+ 	{
+ 		this.DrawingObjects.removeById(pageIndex, drawings[index].Get_Id());
+@@ -5208,6 +5212,24 @@ CDocument.prototype.private_PlaceFlowObjectsAgain = function(pageIndex, pageSect
+ 	page.BalancedSections.set(pageSection.GetSectPr(), {y : pageSection.CurrentY, count : round ? round.count + 1 : 1});
+ 	return true;
+ };
++CDocument.prototype.private_IsAwayFromParagraph = function(drawing, pageIndex, pageSection)
++{
++	let paragraph = drawing.Get_ParentParagraph();
++	if (!paragraph)
++		return false;
++	
++	let center = drawing.X + drawing.Extent.W / 2;
++	for (let page = 0, count = paragraph.GetPagesCount(); page < count; ++page)
++	{
++		let column = pageSection.Columns[paragraph.GetAbsoluteColumn(page)];
++		if (pageIndex !== paragraph.GetAbsolutePage(page) || !column || paragraph.IsEmptyPage(page))
++			continue;
++		
++		if (column.X <= center && center <= column.XLimit)
++			return false;
++	}
++	return true;
++};
+ CDocument.prototype.IsCalculatingContinuousSectionBottomLine = function()
+ {
+ 	var nPageIndex    = this.FullRecalc.PageIndex;
+-- 
+2.55.0
+

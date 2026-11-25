@@ -13,7 +13,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 ### Fixed
 
 - **Words hyphenates.** Layout ▸ Hyphenation did nothing, and a document that asks for automatic hyphenation was neither shown nor printed with it: the patterns did not ship, the editor asked for them at a wrong address, and the converter was not told where they are. English, French, German, Spanish, Italian and Dutch, 1.5 MB. In columns it hyphenates as often as Word.
-- **A picture or a text box stays with its paragraph in balanced columns**, as in a newsletter. It could be drawn in the column before, or under the section.
+- **A picture or a text box stays with its paragraph in balanced columns**, as in a newsletter. It could be drawn in the column before, or under the section. One placed beside a paragraph that begins the second column could still end in the first, over the footer.
 - **A footer in a table Word took out of a frame is at the bottom of the page.** It was drawn at the top, and the text ran down to where it belongs.
 - **A document that ends with a table can be continued after it**: it now ends with an empty paragraph, as in Word.
 - **Empty paragraphs beside a picture stay beside it** in documents in Word 2010's mode or earlier, where they were moved under it, and the text after them with them.
