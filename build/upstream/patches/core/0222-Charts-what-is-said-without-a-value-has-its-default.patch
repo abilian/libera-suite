@@ -1,0 +1,39 @@
+From 01c56887f225e0c7cad55ba7ae7e6eb92c9b8c38 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 17:35:36 +0100
+Subject: [PATCH] Charts: what is said without a value has its default
+
+A legend's place, a grouping, the direction of bars: read as not said at all,
+so that a legend with no place was put at the bottom by the editor.
+---
+ OOXML/XlsxFormat/Chart/ChartSerialize.h | 8 +++-----
+ 1 file changed, 3 insertions(+), 5 deletions(-)
+
+diff --git a/OOXML/XlsxFormat/Chart/ChartSerialize.h b/OOXML/XlsxFormat/Chart/ChartSerialize.h
+index 1d19e59..70651fd 100644
+--- a/OOXML/XlsxFormat/Chart/ChartSerialize.h
++++ b/OOXML/XlsxFormat/Chart/ChartSerialize.h
+@@ -296,17 +296,15 @@ namespace OOX
+ 			{
+ 				if (oReader.IsValid())
+ 				{
+-					// unique_ptr so the pointer is released if the attribute macros return early
+-					std::unique_ptr<T> pType(new T());
++					// Its default, where it is said without a value: the macros return early then
++					this->m_pPointer = new T();
+ 
+ 					WritingElement_ReadAttributes_Start_No_NS(oReader)
+-						WritingElement_ReadAttributes_ReadSingle(oReader, L"val", *pType)
++						WritingElement_ReadAttributes_ReadSingle(oReader, L"val", *this->m_pPointer)
+ 					WritingElement_ReadAttributes_End_No_NS(oReader)
+ 
+ 					if (!oReader.IsEmptyNode())
+ 						oReader.ReadTillEnd();
+-
+-					this->m_pPointer = pType.release();
+ 				}
+ 				else
+ 					this->m_pPointer = NULL;
+-- 
+2.55.0
+

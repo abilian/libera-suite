@@ -1901,6 +1901,78 @@ def test_the_lines_of_a_slide_are_where_powerpoint_has_them(tmp_path):
         assert at[f"{name}b2"] == pytest.approx(at["Ab2"], abs=0.3), name
 
 
+def _points(*values: int) -> str:
+    each = "".join(
+        f'<c:pt idx="{i}"><c:v>{v}</c:v></c:pt>' for i, v in enumerate(values)
+    )
+    return f'<c:numLit><c:ptCount val="{len(values)}"/>{each}</c:numLit>'
+
+
+def _chart(tmp_path: pathlib.Path, names: list[str], lost: int, legend: str) -> str:
+    """The words of a PDF of a bar chart, with where they are."""
+    series = "".join(
+        f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/><c:tx><c:v>{name}</c:v></c:tx>'
+        f"<c:val>{_points(1, 2)}</c:val></c:ser>"
+        for i, name in enumerate(names)
+    )
+    ends = (
+        '<c:scaling/><c:delete val="0"/><c:axPos val="{}"/><c:crossAx val="{}"/></c:{}>'
+    )
+    chart = (
+        f'<c:chartSpace><c:chart><c:autoTitleDeleted val="{lost}"/><c:plotArea><c:barChart>'
+        f'<c:barDir val="bar"/><c:grouping val="clustered"/>{series}<c:axId val="1"/>'
+        '<c:axId val="2"/></c:barChart><c:catAx><c:axId val="1"/>'
+        + ends.format("l", 2, "catAx")
+        + '<c:valAx><c:axId val="2"/>'
+        + ends.format("b", 1, "valAx")
+        + f'</c:plotArea><c:legend>{legend}<c:overlay val="0"/></c:legend></c:chart>'
+        "</c:chartSpace>"
+    )
+    deck = probes.slides(tmp_path / "deck.pptx", [(0, probes.Probe("chart", chart))])
+    with zipfile.ZipFile(deck) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    slide = "ppt/slides/slide1.xml"
+    parts[slide] = parts[slide].replace(b"'900000'", b"'6000000'")
+    with zipfile.ZipFile(deck, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    pdf = tmp_path / "deck.pdf"
+    slides = open_in(apps.SLIDES, deck, tmp_path / "session")
+    export(slides, pdf, apps.SLIDES.ids_by_ext["pdf"], None)
+    pdftotext = shutil.which("pdftotext")
+    if pdftotext is None:
+        pytest.skip("no pdftotext to read where words are")
+    return subprocess.run(
+        [pdftotext, "-bbox", str(pdf), "-"], capture_output=True, text=True, check=True
+    ).stdout
+
+
+@pytest.mark.parametrize(
+    ("names", "lost", "times"),
+    [(["Zqxone"], 0, 2), (["Zqxone"], 1, 1), (["Zqxone", "Zqxtwo"], 0, 1)],
+)
+def test_a_chart_of_one_series_has_its_name_for_title(tmp_path, names, lost, times):
+    """In Office, unless the title was taken off. None was shown (sdkjs 0058)."""
+    said = _chart(tmp_path, names, lost, '<c:legendPos val="b"/>')
+    assert said.count("Zqxone") == times
+
+
+def test_a_legend_with_no_place_is_on_the_right(tmp_path):
+    """It was at the bottom, over the axis (core 0222)."""
+    said = _chart(tmp_path, ["Zqxone", "Zqxtwo"], 1, "<c:legendPos/>")
+    left = {m[2]: float(m[1]) for m in re.finditer(r'xMin="(.*?)".*?>([^<]*)<', said)}
+    others = [x for word, x in left.items() if not word.startswith("Zqx")]
+    assert others
+    assert left["Zqxone"] > max(others)
+
+
+def test_a_legend_names_bars_from_the_top_one_down(tmp_path):
+    """At the bottom too, as PowerPoint's: the last first (sdkjs 0058)."""
+    said = _chart(tmp_path, ["Zqxone", "Zqxtwo"], 1, '<c:legendPos val="b"/>')
+    left = {m[2]: float(m[1]) for m in re.finditer(r'xMin="(.*?)".*?>([^<]*)<', said)}
+    assert left["Zqxtwo"] < left["Zqxone"]
+
+
 def test_numbers_on_paper_are_the_regions(tmp_path, monkeypatch):
     """They were American, whatever the window showed."""
     monkeypatch.setattr(language, "get_format_id", lambda: 0x040C)

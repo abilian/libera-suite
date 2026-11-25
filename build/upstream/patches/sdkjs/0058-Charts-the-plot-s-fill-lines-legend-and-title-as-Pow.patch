@@ -1,0 +1,173 @@
+From cebdbeca062f594b3d27085af92faf89b2014220 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 17:35:35 +0100
+Subject: [PATCH] Charts: the plot's fill, lines, legend and title as
+ PowerPoint has them
+
+The styles up to 32 fill nothing; PowerPoint's axes and lines are black; bars
+are named from the top one down; a chart of one series that has not lost its
+title has the name of the series, and one taken off is told as lost.
+---
+ common/Drawings/CommonController.js  |  2 ++
+ common/Drawings/Format/ChartSpace.js | 51 +++++++++++++++++++++++++---
+ common/SerializeChart.js             |  1 +
+ 3 files changed, 49 insertions(+), 5 deletions(-)
+
+diff --git a/common/Drawings/CommonController.js b/common/Drawings/CommonController.js
+index e76050b..0f4d43e 100644
+--- a/common/Drawings/CommonController.js
++++ b/common/Drawings/CommonController.js
+@@ -6672,6 +6672,8 @@
+ 							if (content.Is_Empty()) {
+ 								if (chart_selection.selection.title && chart_selection.selection.title.parent) {
+ 									History.Create_NewPoint(AscDFH.historydescription_CommonControllerCheckChartText);
++									if (chart_selection.selection.title.parent.setAutoTitleDeleted)
++										chart_selection.selection.title.parent.setAutoTitleDeleted(true);
+ 									chart_selection.selection.title.parent.setTitle(null);
+ 									bDeleteTitle = true;
+ 								}
+diff --git a/common/Drawings/Format/ChartSpace.js b/common/Drawings/Format/ChartSpace.js
+index c5a0aff..c986281 100644
+--- a/common/Drawings/Format/ChartSpace.js
++++ b/common/Drawings/Format/ChartSpace.js
+@@ -117,7 +117,14 @@ function(window, undefined) {
+ 	}
+ 
+ 
++	function isPresentation() {
++		return !!Asc.editor && Asc.editor.editorId === AscCommon.c_oEditorId.Presentation;
++	}
++
+ 	function checkBlackUnifill(unifill, bLines) {
++		// PowerPoint's are black
++		if (bLines && isPresentation())
++			return;
+ 		if (unifill && unifill.fill && unifill.fill.color) {
+ 			var RGBA = unifill.fill.color.RGBA;
+ 			if (RGBA.R === 0 && RGBA.G === 0 && RGBA.B === 0) {
+@@ -2676,6 +2683,7 @@ function(window, undefined) {
+ 		if (nTitle === c_oAscChartTitleShowSettings.none) {
+ 			if (oChart.title) {
+ 				oChart.setTitle(null);
++				oChart.setAutoTitleDeleted(true);
+ 			}
+ 		} else if (nTitle === c_oAscChartTitleShowSettings.noOverlay
+ 			|| nTitle === c_oAscChartTitleShowSettings.overlay) {
+@@ -2787,6 +2795,7 @@ function(window, undefined) {
+ 		if (nTitle === c_oAscChartTitleShowSettings.none) {
+ 			if (oChart.title) {
+ 				oChart.setTitle(null);
++				oChart.setAutoTitleDeleted(true);
+ 			}
+ 		} else if (nTitle === c_oAscChartTitleShowSettings.noOverlay
+ 			|| nTitle === c_oAscChartTitleShowSettings.overlay) {
+@@ -4749,6 +4758,8 @@ function(window, undefined) {
+ 	CChartSpace.prototype.remove = function () {
+ 		if (this.selection.title) {
+ 			if (this.selection.title.parent) {
++				if (this.selection.title.parent.setAutoTitleDeleted)
++					this.selection.title.parent.setAutoTitleDeleted(true);
+ 				this.selection.title.parent.setTitle(null);
+ 			}
+ 		}
+@@ -6315,7 +6326,7 @@ function(window, undefined) {
+ 		if (b_recalc_legend && this.chart && this.chart.legend) {
+ 			var bResetLegendPos = false;
+ 			if (!AscFormat.isRealNumber(this.chart.legend.legendPos)) {
+-				this.chart.legend.legendPos = Asc.c_oAscChartLegendShowSettings.bottom;
++				this.chart.legend.legendPos = Asc.c_oAscChartLegendShowSettings.right;
+ 				bResetLegendPos = true;
+ 			}
+ 			var pos = this.chartObj.recalculatePositionText(this.chart.legend);
+@@ -7880,6 +7891,15 @@ function(window, undefined) {
+ 						}
+ 					}
+ 				}
++				// Bars side by side are named from the top one down, which is the last. A vertical
++				// legend is turned over when it is laid out
++				else if (aCharts.length === 1 && oTypedChart.getObjectType() === AscDFH.historyitem_type_BarChart
++					&& oTypedChart.barDir === AscFormat.BAR_DIR_BAR
++					&& oTypedChart.grouping !== AscFormat.BAR_GROUPING_STACKED
++					&& oTypedChart.grouping !== AscFormat.BAR_GROUPING_PERCENT_STACKED) {
++					let oCatAx = oTypedChart.getAxisByTypes().catAx[0];
++					bStraightOrder = !!oCatAx && oCatAx.isReversed();
++				}
+ 				if (bStraightOrder) {
+ 					aChartSeries.sort(function (a, b) {
+ 						return a.order - b.order;
+@@ -8227,7 +8247,7 @@ function(window, undefined) {
+ 					var bResetLegendPos = false;
+ 					if (!AscFormat.isRealNumber(this.chart.legend.legendPos)) {
+ 						bResetLegendPos = true;
+-						this.chart.legend.legendPos = Asc.c_oAscChartLegendShowSettings.bottom;
++						this.chart.legend.legendPos = Asc.c_oAscChartLegendShowSettings.right;
+ 					}
+ 
+ 					this.checkPrecalculateChartObject();
+@@ -9306,8 +9326,9 @@ function(window, undefined) {
+ 					default_brush = CreateNoFillUniFill();
+ 				} else {
+ 					var tint = 0.20000;
++					// PowerPoint's and Excel's styles up to 32 fill nothing
+ 					if (this.style >= 1 && this.style <= 32)
+-						default_brush = CreateUnifillSolidFillSchemeColor(6, tint);
++						default_brush = CreateNoFillUniFill();
+ 					else if (this.style >= 33 && this.style <= 34)
+ 						default_brush = CreateUnifillSolidFillSchemeColor(8, 0.20000);
+ 					else if (this.style >= 35 && this.style <= 40)
+@@ -9449,7 +9470,7 @@ function(window, undefined) {
+ 					return compiled_grid_lines;
+ 				}
+ 
+-				axis.compiledLn = calcGridLine(defaultStyle.axisAndMajorGridLines, axis.spPr, subtleLine, parents);
++				axis.compiledLn = calcGridLine(oThis.getDefaultAxisFill(defaultStyle), axis.spPr, subtleLine, parents);
+ 				axis.compiledTickMarkLn = axis.compiledLn.createDuplicate();
+ 				axis.compiledTickMarkLn.headEnd = null;
+ 				axis.compiledTickMarkLn.tailEnd = null;
+@@ -10518,10 +10539,30 @@ function(window, undefined) {
+ 		}
+ 		return null;
+ 	};
++	/**
++	 * Excel's axes and lines are of a lighter text colour, and PowerPoint's of the text colour itself
++	 */
++	CChartSpace.prototype.getDefaultAxisFill = function (defaultStyle) {
++		if (isPresentation() && this.style <= 40)
++			return CreateUniFillSchemeColorWidthTint(this.style <= 32 ? 15 : 8, 0);
++		return defaultStyle.axisAndMajorGridLines;
++	};
++	/**
++	 * The title Office gives a chart of one series that has none and has not lost it: the name of the series
++	 */
++	CChartSpace.prototype.addAutoTitle = function () {
++		if (this.isChartEx() || !this.chart || this.chart.title || this.chart.autoTitleDeleted !== false)
++			return;
++		if (this.getAllSeries().length !== 1)
++			return;
++		let title = new AscFormat.CTitle();
++		title.setOverlay(false);
++		this.chart.setTitle(title);
++	};
+ 	CChartSpace.prototype.calcMajorMinorGridLines = function (axis, defaultStyle, subtleLine, parents) {
+ 		if (!axis)
+ 			return;
+-		axis.compiledMajorGridLines = this.calcGridLine(defaultStyle.axisAndMajorGridLines, axis.majorGridlines, subtleLine, parents);
++		axis.compiledMajorGridLines = this.calcGridLine(this.getDefaultAxisFill(defaultStyle), axis.majorGridlines, subtleLine, parents);
+ 		axis.compiledMinorGridLines = this.calcGridLine(defaultStyle.minorGridlines, axis.minorGridlines, subtleLine, parents);
+ 	};
+ 	CChartSpace.prototype.handleTitlesAfterChangeTheme = function () {
+diff --git a/common/SerializeChart.js b/common/SerializeChart.js
+index 5d10176..8026b4d 100644
+--- a/common/SerializeChart.js
++++ b/common/SerializeChart.js
+@@ -7200,6 +7200,7 @@ BinaryChartReader.prototype.ExternalReadCT_ChartSpace = function (length, val, c
+         return oThis.ReadCT_ChartSpace(t, l, val);
+     });
+     if(val){
++		val.addAutoTitle();
+ 		val.correctAxes();
+ 		if (val.keptPart)
+ 			val.keptState = getChartState(val);
+-- 
+2.55.0
+
