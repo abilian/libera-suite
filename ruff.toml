@@ -386,6 +386,15 @@ lint.extend-ignore = [
 "notes/experiments/fidelity-corpus/collect.py" = ["S310", "S311"]
 # It drives the Mac's applications with osascript, as libera_build/word.py does.
 "notes/experiments/fidelity-corpus/references.py" = ["S404", "S603", "S607"]
+"notes/experiments/fidelity-corpus/odf_probes.py" = [
+    "S314", "S405", # it reads the schema, and what it made itself
+    "C901", "PLR0911", "PLR0912", # a case for each kind of host
+]
+"notes/experiments/office-probes/probes.py" = [
+    "S404", "S603", # it runs pdftotext and the converter, on files it wrote
+    "E501",         # XML
+    "FBT", "PLR0913", "PLR0917", "C901", "PLR0912", "PLR0914",
+]
 "notes/experiments/fidelity-corpus/score.py" = ["S404", "S603"]
 # Documents this machine fetched and checked by their hash.
 "notes/experiments/fidelity-corpus/save_loss.py" = ["S314", "S405"]
