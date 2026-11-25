@@ -1973,6 +1973,57 @@ def test_a_legend_names_bars_from_the_top_one_down(tmp_path):
     assert left["Zqxtwo"] < left["Zqxone"]
 
 
+def test_the_line_of_a_symbol_bullet_is_higher(tmp_path):
+    """Asked of Word: the bullet's font counts above the line, and that is
+    Microsoft's Symbol, whatever stands for it (sdkjs 0059)."""
+
+    def level(look: str) -> probes.Probe:
+        return probes.Probe(
+            "level", f'<w:lvl w:ilvl="0"><w:start w:val="1"/>{look}</w:lvl>'
+        )
+
+    symbol = level(
+        '<w:numFmt w:val="bullet"/><w:lvlText w:val="\uf0b7"/><w:rPr><w:rFonts'
+        ' w:ascii="Symbol" w:hAnsi="Symbol" w:hint="default"/></w:rPr>'
+    )
+    number = level('<w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/>')
+    every = [symbol, symbol, number, number]
+    document = probes.word(tmp_path / "list.docx", list(enumerate(every)))
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "list.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    at = _middles(pdf)
+    first, second, third, fourth = (at[probes.mark(i)] for i in range(4))
+    assert 0.3 < (second - first) - (fourth - third) < 1.5
+
+
+def test_columns_of_a_section_from_right_to_left_are_too(tmp_path):
+    """They went from left to right (sdkjs 0059)."""
+    section = (
+        '<w:pPr><w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar'
+        ' w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="500"'
+        ' w:footer="500" w:gutter="0"/><w:cols w:num="2" w:space="708"/>{}</w:sectPr></w:pPr>'
+    )
+
+    def left(name: str, bidi: str) -> dict[str, float]:
+        body = (
+            '<w:p><w:r><w:t>Zqxfirst</w:t></w:r></w:p><w:p><w:r><w:br w:type="column"/>'
+            f"</w:r><w:r><w:t>Zqxsecond</w:t></w:r></w:p><w:p>{section.format(bidi)}</w:p>"
+        )
+        folder = tmp_path / name
+        folder.mkdir()
+        words = open_in(apps.WORDS, with_body(folder, body), folder / "session")
+        pdf = folder / "columns.pdf"
+        export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+        return {n: _box_of(pdf, n)["xMin"] for n in ("Zqxfirst", "Zqxsecond")}
+
+    plain, turned = left("plain", ""), left("turned", "<w:bidi/>")
+    assert plain["Zqxfirst"] < plain["Zqxsecond"]
+    assert turned["Zqxsecond"] < turned["Zqxfirst"]
+
+
 def test_numbers_on_paper_are_the_regions(tmp_path, monkeypatch):
     """They were American, whatever the window showed."""
     monkeypatch.setattr(language, "get_format_id", lambda: 0x040C)
