@@ -63,6 +63,7 @@ nav = [
     ]},
     { "News" = [
         { "All news" = "news/index.md" },
+        { "The same page as Word, and the same file after a save" = "news/2026-11-25-the-same-page-as-word.md" },
         { "Libera Suite 0.7.3: checkboxes, a pageless view, and documents that look right" = "news/2026-11-20-libera-suite-0-7-3.md" },
         { "Libera Suite 0.7: PDFs, passwords and signatures" = "news/2026-11-10-libera-suite-0-7-released.md" },
         { "Libera Suite 0.6: 44 languages and better support for macOS" = "news/2026-10-26-libera-suite-0-6-released.md" },
