@@ -1833,6 +1833,74 @@ def test_a_deck_that_names_no_notes_master_is_written_as_opendocument(tmp_path):
     assert zipfile.is_zipfile(made)
 
 
+def _middles(pdf: pathlib.Path) -> dict[str, float]:
+    pdftotext = shutil.which("pdftotext")
+    if pdftotext is None:
+        pytest.skip("no pdftotext to read where words are")
+    said = subprocess.run(
+        [pdftotext, "-bbox", str(pdf), "-"], capture_output=True, text=True, check=True
+    ).stdout
+    return {
+        m[3]: (float(m[1]) + float(m[2])) / 2
+        for m in re.finditer(r'yMin="(.*?)" xMax=".*?" yMax="(.*?)">([^<]*)<', said)
+    }
+
+
+def test_the_lines_of_a_slide_are_where_powerpoint_has_them(tmp_path):
+    """Asked of it (office-probes): the base line is at three quarters of a line
+    higher than its text, and nothing is added under the last (sdkjs 0057)."""
+    size, whole = 20, 24.0  # points, and 1.2 times as many: a line at 100 %
+    spacings = {
+        "A": ("spcPct", 100000, whole),
+        "B": ("spcPct", 150000, 1.5 * whole),
+        "C": ("spcPct", 200000, 2 * whole),
+        "D": ("spcPct", 90000, 0.9 * whole),
+        "E": ("spcPts", 4000, 40.0),
+    }
+
+    def box(n: int, name: str, anchor: str) -> str:
+        kind, value, _ = spacings[name]
+        lines = "".join(
+            f'<a:p><a:pPr><a:lnSpc><a:{kind} val="{value}"/></a:lnSpc></a:pPr><a:r><a:rPr'
+            f' lang="en-US" sz="{size}00"><a:latin typeface="Arial"/></a:rPr><a:t>'
+            f"{name}{anchor}{i}</a:t></a:r></a:p>"
+            for i in range(3)
+        )
+        return (
+            f'<p:sp><p:nvSpPr><p:cNvPr id="{n + 9}" name="{name}{anchor}"/><p:cNvSpPr/><p:nvPr/>'
+            f'</p:nvSpPr><p:spPr><a:xfrm><a:off x="{n * 1000000}" y="500000"/><a:ext cx="900000"'
+            ' cy="4000000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>'
+            '<p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0"'
+            f' anchor="{anchor}"><a:noAutofit/></a:bodyPr><a:lstStyle/>{lines}</p:txBody></p:sp>'
+        )
+
+    deck = tmp_path / "deck.pptx"
+    blank_of(apps.SLIDES, deck)
+    with zipfile.ZipFile(deck) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    slide = "ppt/slides/slide1.xml"
+    boxes = [(name, anchor) for name in spacings for anchor in ("t", "b")]
+    made = "".join(box(n, *of) for n, of in enumerate(boxes))
+    parts[slide] = parts[slide].replace(b"</p:spTree>", made.encode() + b"</p:spTree>")
+    with zipfile.ZipFile(deck, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    pdf = tmp_path / "deck.pdf"
+    slides = open_in(apps.SLIDES, deck, tmp_path / "session")
+    export(slides, pdf, apps.SLIDES.ids_by_ext["pdf"], None)
+
+    at = _middles(pdf)
+    text = 0.9726 * size  # where Arial's base line is at 100 %
+    for name, (_, _, high) in spacings.items():
+        for anchor in "tb":
+            first, second = at[f"{name}{anchor}0"], at[f"{name}{anchor}1"]
+            assert second - first == pytest.approx(high, abs=0.3), name
+        base = 0.75 * high if high > whole else text - (whole - high)
+        assert at[f"{name}t0"] - at["At0"] == pytest.approx(base - text, abs=0.3), name
+        # On the bottom of its box, the last line is where any other's is.
+        assert at[f"{name}b2"] == pytest.approx(at["Ab2"], abs=0.3), name
+
+
 def test_numbers_on_paper_are_the_regions(tmp_path, monkeypatch):
     """They were American, whatever the window showed."""
     monkeypatch.setattr(language, "get_format_id", lambda: 0x040C)

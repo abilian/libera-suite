@@ -1,0 +1,64 @@
+From 2bb68fa86c306e193ac41896575a9c0455d03a22 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 17:00:21 +0100
+Subject: [PATCH] Slides: the lines of a text are where PowerPoint has them
+
+The base line of a line higher than its text is at three quarters of it, and
+nothing is added under the last line. Lower ones too, where that is lower.
+Asked of PowerPoint for Windows: six fonts, three sizes, percents and points.
+---
+ word/Editor/Paragraph_Recalculate.js | 24 +++++++++++++++++++++++-
+ 1 file changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/word/Editor/Paragraph_Recalculate.js b/word/Editor/Paragraph_Recalculate.js
+index 12b7399..4dd6146 100644
+--- a/word/Editor/Paragraph_Recalculate.js
++++ b/word/Editor/Paragraph_Recalculate.js
+@@ -1332,6 +1332,9 @@ Paragraph.prototype.private_RecalculateLineMetrics     = function(CurLine, CurPa
+     // Рассчитаем метрики строки
+     this.Lines[CurLine].Metrics.Update( PRS.LineTextAscent, PRS.LineTextAscent2, PRS.LineTextDescent, PRS.LineAscent, PRS.LineDescent, ParaPr );
+ 
++	if (!this.bFromDocument)
++		this.Lines[CurLine].Metrics.PlaceAsPowerPoint(Asc.linerule_Exact === ParaPr.Spacing.LineRule);
++
+ 	if (true === PRS.End && true !== PRS.EmptyLine && true !== PRS.TextOnLine && Math.abs(this.Lines[CurLine].Metrics.Descent - this.Lines[CurLine].Metrics.TextDescent) < 0.001)
+ 		this.Lines[CurLine].Metrics.Descent = 0;
+ };
+@@ -1522,7 +1525,9 @@ Paragraph.prototype.private_RecalculateLinePosition    = function(CurLine, CurPa
+ 	}
+ 
+     Bottom  = Bottom2;
+-    Bottom += this.Lines[CurLine].Metrics.LineGap;
++	// PowerPoint leaves nothing of the spacing under the last line of a text
++	if (this.bFromDocument || true !== PRS.End || this.Get_DocumentNext() || this.Lines[CurLine].Metrics.LineGap < 0)
++		Bottom += this.Lines[CurLine].Metrics.LineGap;
+ 	
+ 	if (this.Lines[CurLine].Metrics.LineGap < 0)
+ 		Bottom2 += this.Lines[CurLine].Metrics.LineGap;
+@@ -3241,6 +3246,23 @@ CParaLineMetrics.prototype =
+         return LineGap;
+     }
+ };
++/**
++ * Where PowerPoint puts the base line: at three quarters of the height of the line. In a line no
++ * higher than its text, where the text has it less what is taken off, when that is lower.
++ */
++CParaLineMetrics.prototype.PlaceAsPowerPoint = function(isExact)
++{
++	let height = this.Ascent + this.Descent + this.LineGap;
++	let text   = this.TextAscent + this.TextDescent;
++	let ascent = height > text + 0.001 ? 0 : this.TextAscent - (text - height);
++	// A superscript has its own place
++	if (height < 0.001 || (!isExact && this.Ascent > this.TextAscent + 0.001))
++		return;
++
++	this.Ascent  = Math.max(0.75 * height, ascent);
++	this.Descent = Math.min(this.TextDescent, height - this.Ascent);
++	this.LineGap = height - this.Ascent - this.Descent;
++};
+ CParaLineMetrics.prototype.Copy = function()
+ {
+ 	var oMetrics = new CParaLineMetrics();
+-- 
+2.55.0
+
