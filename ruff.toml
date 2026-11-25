@@ -67,6 +67,9 @@ lint.extend-ignore = [
 # job, and the generated font index cannot be built anywhere but the target.
 # convert.py shells out to x2t for every open and save: that is the host's job.
 "src/libera/host/carrying.py" = [
+    "S405", # it parses nothing: packages does, and refuses a DTD
+]
+"src/libera/host/packages.py" = [
     "S314", # ElementTree.fromstring, of parts refused if they declare a DTD
     "S405", # the xml.etree import that goes with it
 ]

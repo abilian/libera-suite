@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Un gràfic que heu modificat és d'un tipus que Libera Suite no pot desar: es convertiria en un de més senzill. Per conservar-lo, cancel·leu i desfeu el canvi.",
   "A document is signed as it is saved. Its edits are saved first.": "Un document se signa en desar-lo. Primer es desen les seves modificacions.",
   "About": "Quant a",
   "About Libera Suite": "Quant al Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Voleu desar els canvis de «{name}» abans de tancar?",
   "Save file": "Desa el fitxer",
   "Save “{name}” before signing it?": "Voleu desar «{name}» abans de signar-lo?",
+  "Save “{name}” with a simpler chart?": "Voleu desar «{name}» amb un gràfic més senzill?",
   "Save “{name}” without a password?": "Voleu desar «{name}» sense contrasenya?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Si el deseu, se'n suprimiran les signatures. Per editar-lo, trieu Fitxer ▸ Protegeix ▸ Edita el document, que primer les suprimeix.",
   "Select All": "Selecciona-ho tot",

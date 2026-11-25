@@ -10,7 +10,7 @@ import zipfile
 from typing import TYPE_CHECKING
 
 import pytest
-from support import probes
+from support import probes, repo_root
 
 from libera.host.saving import SaveRequest, save_document
 from libera.host.session import SESSIONS
@@ -80,6 +80,9 @@ def test_an_edit_taken_back_leaves_the_rest(editor_with, tmp_path, name):
         time.sleep(0.5)
     time.sleep(1)
     assert log.stat().st_size, "the edit never reached the log"
+    # As the editor has it, and not merged with the file: that is the last test's.
+    for opened in session.doc.glob("opened.*"):
+        opened.unlink()
     assert save_document(session, SaveRequest())["error"] == 0
 
     now, then = contents(session.document), contents(unedited)
@@ -193,3 +196,46 @@ def test_an_edit_of_an_opendocument_file_is_all_that_changes(
         ):
             assert all(a in after for a in re.findall(r'[\w:-]+="[^"]*"', e)), e
     assert before != after
+
+
+DECK = repo_root() / "tests/b_integration/host/data/everything.pptx"
+
+
+def slides(package: zipfile.ZipFile) -> list[bytes]:
+    names = [n for n in package.namelist() if re.fullmatch(r"ppt/slides/\w+\.xml", n)]
+    return [package.read(n) for n in names]
+
+
+def test_an_edit_of_a_deck_is_all_that_changes(editor_with, tmp_path):
+    """A letter in the third slide, which has animations, and a slide moved."""
+    document = tmp_path / "deck.pptx"
+    shutil.copyfile(DECK, document)
+    editor = editor_with([], document)
+    editor.frame.evaluate(
+        "() => { const d = Asc.editor.WordControl.m_oLogicDocument;"
+        " const s = d.Slides[2].cSld.spTree[0]; d.StartAction(0);"
+        " s.getDocContent().Content[0].Content.find(r => r.AddText && r.Content.length"
+        " > 2).AddText('Zqx', 1); d.Recalculate(); d.FinalizeAction();"
+        " Asc.editor.WordControl.GoToPage(6); Asc.editor.DublicateSlide(); }"
+    )
+    session = SESSIONS["0"]
+    log = session.change_log.path
+    deadline = time.monotonic() + 30
+    while not (log.exists() and log.stat().st_size) and time.monotonic() < deadline:
+        time.sleep(0.5)
+    time.sleep(2)
+    for _ in range(2):  # the second is of the file the first one wrote
+        assert save_document(session, SaveRequest())["error"] == 0
+        with zipfile.ZipFile(DECK) as old, zipfile.ZipFile(session.document) as new:
+            before, after = slides(old), slides(new)
+        assert len(after) == len(before) + 1
+        (edited,) = [s for s in before if s not in after]
+        (changed,) = [s for s in after if b"Zqx" in s]
+        # What moves on it is as it was, by the shapes' own numbers.
+        timing = re.compile(rb"<p:timing>.*</p:timing>", re.DOTALL)
+        for which in (rb'spid="\d+"', rb'presetID="\d+"'):
+            was, now = (
+                re.findall(which, timing.findall(s)[0]) for s in (edited, changed)
+            )
+            assert was
+            assert was == now

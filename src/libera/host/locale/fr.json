@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Un graphique que vous avez modifié est d'un type que Libera Suite ne peut pas enregistrer : il deviendrait un graphique plus simple. Pour le garder, annulez, puis annulez la modification.",
   "A document is signed as it is saved. Its edits are saved first.": "Un document est signé au moment de son enregistrement. Ses modifications sont d'abord enregistrées.",
   "About": "À propos de",
   "About Libera Suite": "À propos de Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Enregistrer les modifications de « {name} » avant de fermer ?",
   "Save file": "Enregistrer le fichier",
   "Save “{name}” before signing it?": "Enregistrer « {name} » avant de le signer ?",
+  "Save “{name}” with a simpler chart?": "Enregistrer « {name} » avec un graphique plus simple ?",
   "Save “{name}” without a password?": "Enregistrer « {name} » sans mot de passe ?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "L'enregistrer supprimerait ses signatures. Pour le modifier, choisissez Fichier ▸ Protéger ▸ Modifier le document, qui les supprime d'abord.",
   "Select All": "Tout sélectionner",

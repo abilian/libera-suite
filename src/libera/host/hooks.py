@@ -57,6 +57,10 @@ class Shell(Protocol):
         """Whether to save a protected document as `document`, in a format
         that carries no password."""
 
+    def confirm_simpler_charts(self, document: Path) -> bool:
+        """Whether to save as `document` with a changed chart made a simpler
+        one, its kind being none that the editor writes."""
+
     def confirm_save_before_signing(self, document: Path) -> bool:
         """Whether to save `document`'s edits so that it can be signed: a
         document is signed as it is on disk."""
@@ -138,6 +142,9 @@ class HeadlessShell:
         logger.warning("edit form: no window to edit it in")
 
     def confirm_unprotected(self, document: Path) -> bool:
+        return False
+
+    def confirm_simpler_charts(self, document: Path) -> bool:
         return False
 
     def confirm_save_before_signing(self, document: Path) -> bool:

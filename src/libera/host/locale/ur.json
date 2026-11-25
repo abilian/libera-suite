@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "آپ کا تبدیل کردہ چارٹ ایسی قسم کا ہے جسے Libera Suite محفوظ نہیں کر سکتا: وہ سادہ تر بن جائے گا۔ اسے برقرار رکھنے کے لیے منسوخ کریں، پھر تبدیلی کو کالعدم کریں۔",
   "A document is signed as it is saved. Its edits are saved first.": "دستاویز محفوظ کرتے وقت اس پر دستخط کیے جاتے ہیں۔ پہلے اس کی ترامیم محفوظ کی جاتی ہیں۔",
   "About": "کے بارے میں",
   "About Libera Suite": "Libera Suite کے بارے میں",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "کیا بند کرنے سے پہلے “{name}” کی تبدیلیاں محفوظ کی جائیں؟",
   "Save file": "فائل محفوظ کریں",
   "Save “{name}” before signing it?": "کیا دستخط کرنے سے پہلے “{name}” کو محفوظ کیا جائے؟",
+  "Save “{name}” with a simpler chart?": "کیا “{name}” کو سادہ تر چارٹ کے ساتھ محفوظ کیا جائے؟",
   "Save “{name}” without a password?": "کیا “{name}” کو پاس ورڈ کے بغیر محفوظ کیا جائے؟",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "اسے محفوظ کرنے سے اس کے دستخط ہٹ جائیں گے۔ اس میں ترمیم کرنے کے لیے فائل ▸ حفاظت کرنا ▸ دستاویز میں ترمیم کریں منتخب کریں، جو پہلے دستخط ہٹا دیتا ہے۔",
   "Select All": "تمام منتخب کریں",

@@ -66,6 +66,7 @@ BESIDE = shape(
 
 
 def saved(part: str) -> str:
+    """The one part whose name this is, as a pattern."""
     session = SESSIONS["0"]
     log = session.change_log.path
     deadline = time.monotonic() + 30
@@ -74,7 +75,8 @@ def saved(part: str) -> str:
     time.sleep(1)  # for the last of the changes
     assert save_document(session, SaveRequest())["error"] == 0
     with zipfile.ZipFile(session.document) as z:
-        return z.read(part).decode()
+        (name,) = [n for n in z.namelist() if re.fullmatch(part, n)]
+        return z.read(name).decode()
 
 
 def held(text: str, element: str) -> int:
@@ -456,7 +458,7 @@ def test_a_chart_is_written_again_only_if_it_was_changed(editor_with, tmp_path, 
         " AscCommon.History.Create_NewPoint(0);"
         f" {CHANGES[change]} d.Recalculate(); Asc.editor.AddSlide(0); }}"
     )
-    text = saved("ppt/charts/chart1.xml")
+    text = saved(r"ppt/charts/\w+\.xml")
     changed = change == "its corners"
     assert ("bubbleChart" in text) != changed, text
     assert ('roundedCorners val="1"' in text) == changed, text

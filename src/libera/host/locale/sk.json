@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Graf, ktorý ste zmenili, je druhu, ktorý Libera Suite nevie uložiť: stal by sa jednoduchším. Ak ho chcete zachovať, zrušte ukladanie a vráťte zmenu späť.",
   "A document is signed as it is saved. Its edits are saved first.": "Dokument sa podpisuje pri ukladaní. Najprv sa uložia jeho úpravy.",
   "About": "O aplikácii",
   "About Libera Suite": "O aplikácii Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Uložiť zmeny dokumentu „{name}“ pred zatvorením?",
   "Save file": "Uložiť súbor",
   "Save “{name}” before signing it?": "Uložiť „{name}“ pred podpísaním?",
+  "Save “{name}” with a simpler chart?": "Uložiť „{name}“ s jednoduchším grafom?",
   "Save “{name}” without a password?": "Uložiť „{name}“ bez hesla?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Uložením by sa odstránili jeho podpisy. Ak ho chcete upraviť, vyberte Súbor ▸ Ochrániť ▸ Upraviť dokument, čo ich najprv odstráni.",
   "Select All": "Vybrať všetko",

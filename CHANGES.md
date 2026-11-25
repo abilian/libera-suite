@@ -28,6 +28,10 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **A letter whose address is in a frame keeps its date at the top of the page**, as in Word, when nothing but the frame comes before the date. The space before it was kept, so the text started lower and a one-page letter could run to two.
 - **Round bullets are round on a Mac.** With the machine's fonts in use, a Word bullet in the Symbol font was drawn as a clock face, and its Greek letters as zodiac signs, because macOS's own Symbol font has different codes.
 - **Saving keeps what the editor does not know.** Hidden shapes and pictures were deleted, sections of a presentation lost, every underline made single, ruby text dropped, TIFF pictures made JPEG. Of 6,624 properties and values of the Office formats, tried one by one, 98 % are kept. A chart nobody changed is put back as it was, whatever its kind.
+- **Saving a deck leaves the slides nobody edited as they were**, with their ink, their add-ins' tags and all the rest the editor does not read, and the custom shows of the deck; of a slide that was edited, the shapes that were not. The first save of a deck takes about twice as long.
+- **A saved deck opens in PowerPoint where it was refused**: one made by PptxGenJS, whose slides and notes share a theme.
+- **SmartArt keeps its drawing** in documents and workbooks, and a Word document its placeholders' fonts.
+- **A changed chart that would become a simpler one is said before the save**: a bubble chart, a pie of pie, a 3D area, line or surface.
 - **Saving an OpenDocument file changes what was edited and nothing else.** An `.odt`, `.ods` or `.odp` lost whatever Microsoft's formats have no place for: overlines, hyphenation, print settings, the shapes of shapes. What was not edited is now as it was in the file, and a file saved with no edit is the same file.
 - **An `.odp` opens every time**, where it failed by chance, and a presentation whose notes are not listed can be saved as one: it crashed the converter.
 - **A PDF or a print leaves hidden slides out**, as PowerPoint does, unless they are asked for.

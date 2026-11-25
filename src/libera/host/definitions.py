@@ -508,14 +508,39 @@ OF_A_BOOK = {
 }  # fmt: skip
 
 
-def workbook(old: str, new: str) -> str:
+# What Excel says it reckons with; x2t writes the slicers.
+OF_THE_WORKBOOK = (
+    "{79F54976-1DA5-4618-B147-4CDE4B953A38}",
+    "{140A7094-0E35-4892-8432-C4D2E57EDEB5}",
+    "{B58B0392-4F1F-4190-BB64-5DF3571DCE5F}",
+    "{D14903EA-33C4-47F7-8F05-3474C54BE107}",
+)
+
+
+def _of_the_workbook(new: str, root: ET.Element) -> str:
+    kept = ""
+    for ext in root.findall(f"{{{X}}}extLst/{{{X}}}ext"):
+        uri = ext.get("uri", "")
+        if uri in OF_THE_WORKBOOK and uri not in new:
+            ext.tail = None
+            kept += ET.tostring(ext, encoding="unicode")
+    if not kept:
+        return new
+    ends = [m.start() for m in re.finditer(r"</extLst\s*>", new)]
+    if ends:
+        return new[: ends[-1]] + kept + new[ends[-1] :]
+    at = new.rindex("</workbook")
+    return f"{new[:at]}<extLst>{kept}</extLst>{new[at:]}"
+
+
+def workbook(old: str, new: str, root: ET.Element) -> str:
     """What is said of the workbook, and of the names it defines."""
     for element, names in OF_A_BOOK.items():
         was, now = (re.search(rf"<{element}\b[^>]*>", text) for text in (old, new))
         if was is not None and now is not None:
             tag = _said(now[0], names, _attributes(was[0]))
             new = new[: now.start()] + tag + new[now.end() :]
-    return _defined_names(old, new)
+    return _of_the_workbook(_defined_names(old, new), root)
 
 
 def _defined_names(old: str, new: str) -> str:

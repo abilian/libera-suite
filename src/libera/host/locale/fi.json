@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Muuttamasi kaavio on lajia, jota Libera Suite ei voi tallentaa: siitä tulisi yksinkertaisempi. Jos haluat säilyttää sen, peruuta ja kumoa muutos.",
   "A document is signed as it is saved. Its edits are saved first.": "Asiakirja allekirjoitetaan tallennettaessa. Sen muokkaukset tallennetaan ensin.",
   "About": "Tietoja",
   "About Libera Suite": "Tietoja: Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Tallennetaanko asiakirjan ”{name}” muutokset ennen sulkemista?",
   "Save file": "Tallenna tiedosto",
   "Save “{name}” before signing it?": "Tallennetaanko ”{name}” ennen allekirjoittamista?",
+  "Save “{name}” with a simpler chart?": "Tallennetaanko ”{name}” yksinkertaisemman kaavion kanssa?",
   "Save “{name}” without a password?": "Tallennetaanko ”{name}” ilman salasanaa?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Sen tallentaminen poistaisi sen allekirjoitukset. Jos haluat muokata sitä, valitse Tiedosto ▸ Suojaa ▸ Muokkaa asiakirjaa, joka poistaa ne ensin.",
   "Select All": "Valitse kaikki",

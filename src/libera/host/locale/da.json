@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Et diagram, du har ændret, er af en type, som Libera Suite ikke kan gemme: Det bliver til et enklere. Hvis du vil beholde det, skal du annullere og derefter fortryde ændringen.",
   "A document is signed as it is saved. Its edits are saved first.": "Et dokument underskrives, når det gemmes. Dets ændringer gemmes først.",
   "About": "Om",
   "About Libera Suite": "Om Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Vil du gemme ændringerne i »{name}«, før du lukker?",
   "Save file": "Gem fil",
   "Save “{name}” before signing it?": "Vil du gemme »{name}«, før du underskriver det?",
+  "Save “{name}” with a simpler chart?": "Vil du gemme »{name}« med et enklere diagram?",
   "Save “{name}” without a password?": "Vil du gemme »{name}« uden adgangskode?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Hvis du gemmer det, fjernes dets underskrifter. Vælg Fil ▸ Beskyt ▸ Rediger dokument for at redigere det; det fjerner dem først.",
   "Select All": "Vælg alle",

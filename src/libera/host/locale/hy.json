@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Ձեր փոփոխած գծապատկերն այնպիսի տեսակի է, որը Libera Suite-ը չի կարող պահպանել. այն կդառնա ավելի պարզ։ Այն պահելու համար չեղարկեք պահպանումը, ապա հետարկեք փոփոխությունը։",
   "A document is signed as it is saved. Its edits are saved first.": "Փաստաթուղթը ստորագրվում է պահպանման ժամանակ։ Նախ պահպանվում են դրա խմբագրումները։",
   "About": "Ծրագրի մասին",
   "About Libera Suite": "Libera Suite-ի մասին",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Պահպանե՞լ «{name}»-ի փոփոխությունները փակելուց առաջ",
   "Save file": "Պահպանել ֆայլը",
   "Save “{name}” before signing it?": "Պահպանե՞լ «{name}»-ը ստորագրելուց առաջ",
+  "Save “{name}” with a simpler chart?": "Պահպանե՞լ «{name}»-ը ավելի պարզ գծապատկերով",
   "Save “{name}” without a password?": "Պահպանե՞լ «{name}»-ը առանց գաղտնաբառի",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Այն պահպանելը կհեռացնի դրա ստորագրությունները։ Այն խմբագրելու համար ընտրեք Ֆայլ ▸ Պաշտպանել ▸ Խմբագրել փաստաթուղթը, որը նախ հեռացնում է դրանք։",
   "Select All": "Ընտրել բոլորը",

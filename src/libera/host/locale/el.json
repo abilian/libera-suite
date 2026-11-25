@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Ένα γράφημα που αλλάξατε είναι είδους που το Libera Suite δεν μπορεί να αποθηκεύσει: θα γινόταν απλούστερο. Για να το διατηρήσετε, ακυρώστε και αναιρέστε την αλλαγή.",
   "A document is signed as it is saved. Its edits are saved first.": "Ένα έγγραφο υπογράφεται κατά την αποθήκευσή του. Οι αλλαγές του αποθηκεύονται πρώτα.",
   "About": "Πληροφορίες για",
   "About Libera Suite": "Πληροφορίες για το Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Αποθήκευση των αλλαγών στο «{name}» πριν από το κλείσιμο;",
   "Save file": "Αποθήκευση αρχείου",
   "Save “{name}” before signing it?": "Αποθήκευση του «{name}» πριν από την υπογραφή του;",
+  "Save “{name}” with a simpler chart?": "Αποθήκευση του «{name}» με απλούστερο γράφημα;",
   "Save “{name}” without a password?": "Αποθήκευση του «{name}» χωρίς κωδικό πρόσβασης;",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Η αποθήκευσή του θα αφαιρούσε τις υπογραφές του. Για να το επεξεργαστείτε, επιλέξτε Αρχείο ▸ Προστασία ▸ Επεξεργασία εγγράφου, που τις αφαιρεί πρώτα.",
   "Select All": "Επιλογή όλων",

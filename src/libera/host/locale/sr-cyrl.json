@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Графикон који сте изменили је врсте коју Libera Suite не може да сачува: постао би једноставнији. Да бисте га задржали, откажите, а затим опозовите измену.",
   "A document is signed as it is saved. Its edits are saved first.": "Документ се потписује док се чува. Прво се чувају његове измене.",
   "About": "О програму",
   "About Libera Suite": "О програму Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Сачувати измене у „{name}“ пре затварања?",
   "Save file": "Сачувај фајл",
   "Save “{name}” before signing it?": "Сачувати „{name}“ пре потписивања?",
+  "Save “{name}” with a simpler chart?": "Сачувати „{name}“ са једноставнијим графиконом?",
   "Save “{name}” without a password?": "Сачувати „{name}“ без лозинке?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Чување би уклонило његове потписе. Да бисте га уредили, изаберите Фајл ▸ Заштити ▸ Уреди документ, чиме се потписи прво уклањају.",
   "Select All": "Одабери све",

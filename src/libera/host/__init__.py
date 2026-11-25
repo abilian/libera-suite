@@ -13,6 +13,9 @@ The layers, innermost first, and nothing imports anything above it:
     updates    once a day, whether a newer version is out
     instance   one running copy: a second launch hands its documents over
     locking    lock files: a document open here, or open somewhere else
+    packages   the parts of a package, and taking them into another
+    decks      what was not edited of a deck, as it was
+    diagrams   those of a document or a workbook, as they were
     opendocument  what was not edited of an OpenDocument file, as it was
     convert    x2t: documents in, documents out
     definitions  what the editor cannot change, as it was

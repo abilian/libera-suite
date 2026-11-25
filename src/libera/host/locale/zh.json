@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "您更改的图表属于 Libera Suite 无法保存的类型，会变成更简单的图表。要保留它，请取消，然后撤销该更改。",
   "A document is signed as it is saved. Its edits are saved first.": "文档在保存时签名。其编辑内容会先保存。",
   "About": "关于",
   "About Libera Suite": "关于 Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "关闭前要保存对“{name}”的更改吗？",
   "Save file": "保存文件",
   "Save “{name}” before signing it?": "签名前要保存“{name}”吗？",
+  "Save “{name}” with a simpler chart?": "要以更简单的图表保存“{name}”吗？",
   "Save “{name}” without a password?": "要在没有密码的情况下保存“{name}”吗？",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "保存会删除其签名。要编辑它，请选择“文件 ▸ 保护 ▸ 编辑文档”，这会先删除签名。",
   "Select All": "全选",

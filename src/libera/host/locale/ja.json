@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "変更したグラフは Libera Suite では保存できない種類のため、より単純なグラフになります。そのまま残すには、キャンセルしてから変更を元に戻してください。",
   "A document is signed as it is saved. Its edits are saved first.": "文書は保存時に署名されます。編集内容が先に保存されます。",
   "About": "バージョン情報",
   "About Libera Suite": "Libera Suite について",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "閉じる前に「{name}」への変更を保存しますか?",
   "Save file": "ファイルを保存",
   "Save “{name}” before signing it?": "署名する前に「{name}」を保存しますか?",
+  "Save “{name}” with a simpler chart?": "より単純なグラフで「{name}」を保存しますか?",
   "Save “{name}” without a password?": "「{name}」をパスワードなしで保存しますか?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "保存すると署名が削除されます。編集するには、ファイル ▸ 保護する ▸ ドキュメントを編集 を選択してください。これにより先に署名が削除されます。",
   "Select All": "すべて選択",

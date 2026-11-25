@@ -376,6 +376,9 @@ class WindowedShell:
     def confirm_unprotected(self, document: Path) -> bool:
         return dialogs.confirm_unprotected(document)
 
+    def confirm_simpler_charts(self, document: Path) -> bool:
+        return dialogs.confirm_simpler_charts(document)
+
     def confirm_save_before_signing(self, document: Path) -> bool:
         return dialogs.confirm_save_before_signing(document)
 

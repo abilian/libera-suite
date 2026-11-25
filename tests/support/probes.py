@@ -1001,6 +1001,9 @@ def saved(kind: Kind, document: Path, work: Path) -> Path:
     )
     session.configure(made)
     convert.convert_to_editor_bin(made, document)
+    # What the editor keeps of what is edited: the rest is merged with the file.
+    for opened in made.doc.glob("opened.*"):
+        opened.unlink()
     (made.doc / "changes").mkdir(exist_ok=True)
     (made.doc / "changes" / "changes0.json").write_text("[]")
     out = work / f"out.{kind.extension}"

@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "변경한 차트는 Libera Suite에서 저장할 수 없는 종류이므로 더 단순한 차트가 됩니다. 그대로 유지하려면 취소한 다음 변경을 실행 취소하세요.",
   "A document is signed as it is saved. Its edits are saved first.": "문서는 저장될 때 서명됩니다. 편집 내용이 먼저 저장됩니다.",
   "About": "정보",
   "About Libera Suite": "Libera Suite 정보",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "닫기 전에 “{name}” 문서의 변경 사항을 저장하시겠습니까?",
   "Save file": "파일 저장",
   "Save “{name}” before signing it?": "서명하기 전에 “{name}” 문서를 저장하시겠습니까?",
+  "Save “{name}” with a simpler chart?": "더 단순한 차트로 “{name}” 문서를 저장하시겠습니까?",
   "Save “{name}” without a password?": "“{name}” 문서를 암호 없이 저장하시겠습니까?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "저장하면 서명이 제거됩니다. 편집하려면 파일 ▸ 보호 ▸ 문서 편집을 선택하십시오. 이 명령은 먼저 서명을 제거합니다.",
   "Select All": "모두 선택",

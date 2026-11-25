@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Dəyişdirdiyiniz diaqram Libera Suite-in yadda saxlaya bilmədiyi növdəndir: o, daha sadə diaqrama çevriləcək. Onu saxlamaq üçün ləğv edin, sonra dəyişikliyi geri qaytarın.",
   "A document is signed as it is saved. Its edits are saved first.": "Sənəd yadda saxlanılarkən imzalanır. Əvvəlcə onun düzəlişləri yadda saxlanılır.",
   "About": "Haqqında",
   "About Libera Suite": "Libera Suite haqqında",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Bağlamazdan əvvəl “{name}” sənədindəki dəyişikliklər yadda saxlanılsın?",
   "Save file": "Faylı yadda saxla",
   "Save “{name}” before signing it?": "İmzalamazdan əvvəl “{name}” sənədi yadda saxlanılsın?",
+  "Save “{name}” with a simpler chart?": "“{name}” daha sadə diaqramla yadda saxlanılsın?",
   "Save “{name}” without a password?": "“{name}” parolsuz yadda saxlanılsın?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Yadda saxlamaq onun imzalarını siləcək. Onu redaktə etmək üçün Fayl ▸ Qoruyun ▸ Sənədi Redaktə edin seçin; bu, əvvəlcə imzaları silir.",
   "Select All": "Hamısını seç",

@@ -7,8 +7,18 @@ import zipfile
 from typing import TYPE_CHECKING
 
 import pytest
+from support import ScriptedShell
 
-from libera.host.carrying import OFFICE, RELS, TYPES, P, W, carry_over, identity_of
+from libera.host import apps, convert, hooks, saving
+from libera.host.carrying import (
+    P,
+    W,
+    carry_over,
+    identity_of,
+    makes_charts_simpler,
+)
+from libera.host.packages import OFFICE, RELS, TYPES
+from libera.host.session import Session
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -314,3 +324,97 @@ def test_a_chart_that_was_changed_stays_as_it_was_written(tmp_path):
     written = package(tmp_path / "new.pptx", new)
     carry_over(package(tmp_path / "old.pptx", old), written)
     assert read(written)["ppt/charts/chart1.xml"] == POINTS
+
+
+@pytest.mark.parametrize(
+    ("was", "now", "simpler"),
+    [
+        (BUBBLES, POINTS, True),
+        (BUBBLES, BUBBLES, False),
+        (POINTS, POINTS, False),
+        (BUBBLES, "", False),  # the chart was deleted
+        ("", POINTS, False),
+    ],
+)
+def test_a_chart_made_a_simpler_one_is_told(tmp_path, was, now, simpler):
+    old = package(tmp_path / "old.pptx", {"ppt/charts/chart1.xml": was})
+    new = package(tmp_path / "new.pptx", {"ppt/charts/chart1.xml": now})
+    assert makes_charts_simpler(old, new) is simpler
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+def test_a_save_that_makes_a_chart_simpler_asks_first(tmp_path, monkeypatch, accepted):
+    document = package(tmp_path / "d.pptx", {"ppt/charts/chart1.xml": BUBBLES})
+    before, asked = document.read_bytes(), []
+    (tmp_path / "work").mkdir()
+    session = Session(
+        payload=tmp_path,
+        work=tmp_path / "work",
+        fonts=tmp_path,
+        document=document,
+        app=apps.SLIDES,
+    )
+    session.write_current_document(document)
+    monkeypatch.setattr(
+        hooks,
+        "shell",
+        ScriptedShell(
+            confirm_simpler_charts=lambda d: asked.append(d) or accepted,
+        ),
+    )
+    monkeypatch.setattr(
+        convert,
+        "export",
+        lambda _s, staged, *_a, **_k: package(
+            staged, {"ppt/charts/chart1.xml": POINTS}
+        ),
+    )
+    outcome = saving.save_document(session, saving.SaveRequest())
+    assert asked == [document]
+    assert (document.read_bytes() == before) is not accepted
+    assert (outcome["error"] == saving.SaveOutcome.SAVED) is accepted
+
+
+def glossary(*names: str) -> str:
+    said = "".join(
+        f'<w:docPart><w:docPartPr><w:name w:val="{n}"/></w:docPartPr></w:docPart>'
+        for n in names
+    )
+    return f'<w:glossaryDocument xmlns:w="{W}">{said}</w:glossaryDocument>'
+
+
+@pytest.mark.parametrize("written", [("a",), ("a", "put in since")])
+def test_the_glossary_is_the_one_there_was(tmp_path, written):
+    """With what hangs off it, unless something was put in it."""
+
+    def document(said: str, fonts: str) -> dict[str, str]:
+        return {
+            "[Content_Types].xml": types(**{"/word/glossary/document.xml": "kind"}),
+            "_rels/.rels": rels(("r", f"{OFFICE}/officeDocument", "word/document.xml")),
+            "word/document.xml": "<w/>",
+            "word/_rels/document.xml.rels": rels((
+                "g",
+                f"{OFFICE}/glossaryDocument",
+                "glossary/document.xml",
+            )),
+            "word/glossary/document.xml": said,
+            "word/glossary/_rels/document.xml.rels": rels((
+                "f",
+                f"{OFFICE}/fontTable",
+                "fontTable.xml",
+            )),
+            "word/glossary/fontTable.xml": fonts,
+        }
+
+    new = document(glossary(*written), "<fewer/>")
+    out = package(tmp_path / "new.docx", new)
+    carry_over(
+        package(tmp_path / "old.docx", document(glossary("a", "b"), "<fonts/>")), out
+    )
+    parts = read(out)
+    if len(written) > 1:
+        assert parts["word/glossary/document.xml"] == new["word/glossary/document.xml"]
+        return
+    assert parts["word/glossary/document.xml"] == glossary("a", "b")
+    assert parts["word/glossary/fontTable.xml"] == "<fonts/>"
+    assert 'Target="glossary/document.xml"' in parts["word/_rels/document.xml.rels"]

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from libera.host import carrying, definitions
+from libera.host import definitions, packages
 from libera.host.definitions import P14, W14, A, P, W, X
 
 
 def parse(text: str):
-    return carrying._parse(text.encode())
+    return packages.parse(text.encode())
 
 
 def theme(name: str, latin: str, ea: str, scripts: str = "") -> str:
@@ -270,7 +270,7 @@ def test_a_workbook_says_what_it_did_of_itself_and_of_its_names():
         '<workbook><workbookPr/><definedNames><definedName name="a">3</definedName>'
         '<definedName name="c">4</definedName></definedNames></workbook>'
     )
-    assert definitions.workbook(old, new) == (
+    assert definitions.workbook(old, new, parse(old)) == (
         '<workbook><workbookPr filterPrivacy="1"/><definedNames><definedName name="a"'
         ' comment="why &amp; how">3</definedName><definedName name="c">4</definedName>'
         "</definedNames></workbook>"
@@ -292,3 +292,26 @@ def test_a_table_says_what_it_did_of_itself_and_of_its_columns():
         + column.format(' dataCellStyle="s"')
         + '<tableColumn id="2" name="m"/></table>'
     )
+
+
+def test_what_a_workbook_says_it_reckons_with():
+    """Whose prefix may be declared at the top."""
+    said = (
+        '<ext uri="{B58B0392-4F1F-4190-BB64-5DF3571DCE5F}">'
+        '<c:calcFeatures><c:feature name="LET"/></c:calcFeatures></ext>'
+    )
+    slicers = '<ext uri="{46BE6895-7355-4a93-B00E-2C351335B9C9}"/>'
+    space = f'xmlns="{X}"'
+    old = (
+        f'<workbook {space} xmlns:c="urn:c"><extLst>{slicers}{said}</extLst></workbook>'
+    )
+    for new in (
+        f"<workbook {space}></workbook>",
+        f"<workbook {space}><extLst>{slicers}</extLst></workbook>",
+    ):
+        for text in (new, definitions.workbook(old, new, parse(old))):
+            made = definitions.workbook(old, text, parse(old))
+            root = parse(made)
+            assert len(root.findall(f"{{{X}}}extLst")) == 1
+            assert len(list(root.iter("{urn:c}feature"))) == 1
+            assert made.count("46BE6895") == new.count("46BE6895")

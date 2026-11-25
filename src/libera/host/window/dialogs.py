@@ -104,6 +104,24 @@ def confirm_unprotected(document: Path) -> bool:
     return answer is Answer.YES
 
 
+def confirm_simpler_charts(document: Path) -> bool:
+    """Ask before a chart that was changed is saved as another kind of chart."""
+    answer = ask(
+        Question(
+            language.translate(
+                "Save “{name}” with a simpler chart?", name=document.name
+            ),
+            language.translate(
+                "A chart you changed is of a kind Libera Suite cannot save: it would "
+                "become a simpler one. To keep it, cancel, then undo the change."
+            ),
+            yes=language.translate("Save"),
+            no=language.translate("Cancel"),
+        )
+    )
+    return answer is Answer.YES
+
+
 def confirm_save_before_signing(document: Path) -> bool:
     """Ask before a document with edits is saved so that it can be signed."""
     answer = ask(

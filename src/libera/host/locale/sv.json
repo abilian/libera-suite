@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Ett diagram som du har ändrat är av en sort som Libera Suite inte kan spara: det skulle bli enklare. Om du vill behålla det avbryter du och ångrar ändringen.",
   "A document is signed as it is saved. Its edits are saved first.": "Ett dokument signeras när det sparas. Ändringarna sparas först.",
   "About": "Om",
   "About Libera Suite": "Om Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Vill du spara ändringarna i ”{name}” innan du stänger?",
   "Save file": "Spara fil",
   "Save “{name}” before signing it?": "Vill du spara ”{name}” innan du signerar det?",
+  "Save “{name}” with a simpler chart?": "Vill du spara ”{name}” med ett enklare diagram?",
   "Save “{name}” without a password?": "Vill du spara ”{name}” utan lösenord?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Om du sparar det tas signaturerna bort. Om du vill redigera det väljer du Arkiv ▸ Skydda ▸ Redigera dokument, som tar bort dem först.",
   "Select All": "Markera allt",

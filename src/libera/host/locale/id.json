@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Bagan yang Anda ubah termasuk jenis yang tidak dapat disimpan Libera Suite: bagan itu akan menjadi lebih sederhana. Untuk mempertahankannya, batalkan, lalu urungkan perubahannya.",
   "A document is signed as it is saved. Its edits are saved first.": "Dokumen ditandatangani saat disimpan. Suntingannya disimpan terlebih dahulu.",
   "About": "Tentang",
   "About Libera Suite": "Tentang Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Simpan perubahan pada “{name}” sebelum menutup?",
   "Save file": "Simpan file",
   "Save “{name}” before signing it?": "Simpan “{name}” sebelum menandatanganinya?",
+  "Save “{name}” with a simpler chart?": "Simpan “{name}” dengan bagan yang lebih sederhana?",
   "Save “{name}” without a password?": "Simpan “{name}” tanpa kata sandi?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Menyimpannya akan menghapus tanda tangannya. Untuk menyuntingnya, pilih File ▸ Proteksi ▸ Edit Dokumen, yang menghapus tanda tangan tersebut terlebih dahulu.",
   "Select All": "Pilih Semua",

@@ -37,6 +37,10 @@ class SaveOutcome(IntEnum):
     FAILED = 2
 
 
+class DeclinedError(Exception):
+    """The user would rather not save this."""
+
+
 @dataclass(frozen=True)
 class SaveRequest:
     """What the editor asked of a save: a format, 0 for the one the document
@@ -290,7 +294,11 @@ def save_document(
     previous = session.password
     if request.password is not None:
         session.password = request.password
-    outcome = _save(session, request, may_ask=may_ask)
+    try:
+        outcome = _save(session, request, may_ask=may_ask)
+    except DeclinedError:
+        logger.info("save cancelled: it would make a chart a simpler one")
+        outcome = {"error": SaveOutcome.DECLINED}
     if outcome["error"] != SaveOutcome.SAVED:
         session.password = previous
     return outcome
@@ -394,6 +402,19 @@ def _save(session: Session, request: SaveRequest, *, may_ask: bool) -> dict:
     return {"error": SaveOutcome.SAVED, "path": str(final)}
 
 
+def _ask_about_charts(
+    plan: Destination, open_file: pathlib.Path, staged: pathlib.Path
+) -> None:
+    """With no one to ask, it is saved as the editor has it."""
+    if (
+        plan.target is not None
+        and hooks.shell.windowed
+        and carrying.makes_charts_simpler(open_file, staged)
+        and not hooks.shell.confirm_simpler_charts(plan.target)
+    ):
+        raise DeclinedError
+
+
 def _export(
     session: Session, plan: Destination, open_file: pathlib.Path | None
 ) -> pathlib.Path | None:
@@ -414,9 +435,13 @@ def _export(
         convert.export(session, staged, plan.fmt, open_file, printing=plan.printing)
         if open_file is not None and open_file.is_file():
             carrying.carry_over(open_file, staged)
+            _ask_about_charts(plan, open_file, staged)
     except convert.ConversionError:
         shutil.rmtree(aside, ignore_errors=True)
         return None
+    except DeclinedError:
+        shutil.rmtree(aside, ignore_errors=True)
+        raise
     if plan.target is None:
         return staged
     _put_in_place(session, staged, plan.target, open_file, printing=plan.printing)

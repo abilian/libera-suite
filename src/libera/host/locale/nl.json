@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Een grafiek die je hebt gewijzigd, is van een soort die Libera Suite niet kan opslaan: ze zou een eenvoudigere worden. Wil je ze behouden, annuleer dan en maak de wijziging ongedaan.",
   "A document is signed as it is saved. Its edits are saved first.": "Een document wordt ondertekend wanneer het wordt opgeslagen. De wijzigingen worden eerst opgeslagen.",
   "About": "Over",
   "About Libera Suite": "Over Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Wijzigingen in ‘{name}’ opslaan voordat je sluit?",
   "Save file": "Bestand opslaan",
   "Save “{name}” before signing it?": "‘{name}’ opslaan voordat je het ondertekent?",
+  "Save “{name}” with a simpler chart?": "‘{name}’ opslaan met een eenvoudigere grafiek?",
   "Save “{name}” without a password?": "‘{name}’ zonder wachtwoord opslaan?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Opslaan zou de handtekeningen verwijderen. Kies Bestand ▸ Beveiligen ▸ Document bewerken om het te bewerken; dat verwijdert ze eerst.",
   "Select All": "Alles selecteren",

@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Egy módosított diagram olyan típusú, amelyet a Libera Suite nem tud menteni: egyszerűbbé válna. A megtartásához válassza a Mégse lehetőséget, majd vonja vissza a módosítást.",
   "A document is signed as it is saved. Its edits are saved first.": "A dokumentum aláírása mentéskor történik. Előbb a módosításai kerülnek mentésre.",
   "About": "Névjegy",
   "About Libera Suite": "A Libera Suite névjegye",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Menti a(z) „{name}” módosításait bezárás előtt?",
   "Save file": "Fájl mentése",
   "Save “{name}” before signing it?": "Menti a(z) „{name}” fájlt az aláírás előtt?",
+  "Save “{name}” with a simpler chart?": "Menti a(z) „{name}” fájlt egyszerűbb diagrammal?",
   "Save “{name}” without a password?": "Menti a(z) „{name}” fájlt jelszó nélkül?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "A mentése eltávolítaná az aláírásait. A szerkesztéséhez válassza a Fájl ▸ Zárolás ▸ Dokumentum szerkesztése parancsot, amely előbb eltávolítja azokat.",
   "Select All": "Összes kiválasztása",

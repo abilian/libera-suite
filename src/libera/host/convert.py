@@ -22,7 +22,7 @@ import zipfile
 from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
 
-from libera.host import desktop, language, opendocument
+from libera.host import decks, desktop, diagrams, language, opendocument, packages
 from libera.host.changelog import ChangeLog
 from libera.payload import generate, locate
 
@@ -397,7 +397,7 @@ def _convert_in(session: Session, src: pathlib.Path) -> None:
         shutil.rmtree(staged, ignore_errors=True)
         msg = f"x2t read {src.name} as another kind of document"
         raise ConversionError(msg)
-    if suffix in OPENDOCUMENT and not secret:
+    if _is_merged(src) and not secret:
         shutil.copyfile(src, staged / f"opened{suffix}")
     shutil.rmtree(session.doc, ignore_errors=True)
     staged.rename(session.doc)
@@ -573,21 +573,27 @@ def _export(
     sheets = {} if printing else _all_sheets(session, staged)
     region = _number_format(session, staged)
     source = doc / "Editor.bin"
+    said: dict[str, str | int] = {"m_nFormatTo": fmt, **options, **sheets, **region}
     if not rewrites(session):
         _run_save(
             session,
             snapshot,
             (source, staged),
             from_changes,
-            m_nFormatTo=fmt,
-            **options,
-            **sheets,
-            **region,
+            **said,
             **_passwords(session),
         )
         opened = doc / f"opened{staged.suffix.lower()}"
         if opened.is_file() and not session.password:
-            _keep_the_unedited(session, snapshot, (opened, staged), fmt, from_changes)
+            try:
+                _keep_the_unedited(
+                    session, snapshot, (opened, staged), from_changes, said
+                )
+            except (ConversionError, *opendocument.UNREADABLE, *decks.UNALIKE) as e:
+                logger.warning("%s is saved as the editor has it: %s", staged.name, e)
+        # One with a password is no zip.
+        if staged.suffix.lower() in DECKS and zipfile.is_zipfile(staged):
+            packages.own_themes(staged)
         if not session.editor.converted:
             _check_pdf_save(source, staged, from_changes=from_changes)
     else:
@@ -640,19 +646,28 @@ def _export(
 
 # The editor's model has no place for much of what these say: a save of one is
 # merged with the file that was opened (`opendocument`).
+DECKS = frozenset({".pptx", ".pptm", ".ppsx", ".ppsm", ".potx", ".potm"})
 OPENDOCUMENT = frozenset({".odt", ".ods", ".odp"})
+
+
+def _is_merged(src: pathlib.Path) -> bool:
+    """As is a deck's, part by part (`decks`), and that of a document or a
+    workbook that has diagrams (`diagrams`)."""
+    suffix = src.suffix.lower()
+    if suffix in {".docx", ".xlsx"} and zipfile.is_zipfile(src):
+        return diagrams.has_some(src)
+    return suffix in OPENDOCUMENT | {".pptx"}
 
 
 def _keep_the_unedited(
     session: Session,
     snapshot: pathlib.Path,
     files: tuple[pathlib.Path, pathlib.Path],
-    fmt: int,
     from_changes: bool,
+    said: dict[str, str | int],
 ) -> None:
     """Put into the file that was opened what was edited, and nothing else. The
-    save is whole without it, so one that cannot be merged stays as it is, and
-    says so."""
+    save is whole without it, and is not touched until it is merged."""
     opened, staged = files
     if not from_changes:
         shutil.copyfile(opened, staged)
@@ -670,17 +685,19 @@ def _keep_the_unedited(
             unedited,
             (unedited / "doc" / "Editor.bin", made),
             True,
-            m_nFormatTo=fmt,
+            **said,
         )
         shutil.move(made, baseline)
-    try:
+    if staged.suffix.lower() == ".pptx":
+        merged = decks.merge(opened, baseline, staged)
+    elif staged.suffix.lower() not in OPENDOCUMENT:
+        merged = diagrams.merge(opened, baseline, staged)
+    else:
         merged = opendocument.merge(
             opened.read_bytes(), baseline.read_bytes(), staged.read_bytes()
         )
-    except opendocument.UNREADABLE as error:
-        logger.warning("%s is saved as the editor has it: %s", staged.name, error)
-        return
-    staged.write_bytes(merged)
+    if merged is not None:
+        staged.write_bytes(merged)
 
 
 # Given no options, the engine writes the sheet in front, and the others are

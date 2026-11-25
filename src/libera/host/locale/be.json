@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Змененая вамі дыяграма такога тыпу, які Libera Suite не можа захаваць: яна стане больш простай. Каб пакінуць яе, скасуйце захаванне і адмяніце змену.",
   "A document is signed as it is saved. Its edits are saved first.": "Дакумент падпісваецца пры захаванні. Спачатку захоўваюцца яго праўкі.",
   "About": "Пра праграму",
   "About Libera Suite": "Пра праграму Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Захаваць змены ў «{name}» перад закрыццём?",
   "Save file": "Захаваць файл",
   "Save “{name}” before signing it?": "Захаваць «{name}» перад падпісаннем?",
+  "Save “{name}” with a simpler chart?": "Захаваць «{name}» з больш простай дыяграмай?",
   "Save “{name}” without a password?": "Захаваць «{name}» без пароля?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Захаванне выдаліць яго подпісы. Каб рэдагаваць яго, выберыце Файл ▸ Абараніць ▸ Рэдагаваць дакумент: гэта спачатку выдаліць подпісы.",
   "Select All": "Абраць усё",

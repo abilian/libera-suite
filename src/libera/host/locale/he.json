@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "תרשים ששינית הוא מסוג ש-Libera Suite אינה יכולה לשמור: הוא יהפוך לתרשים פשוט יותר. כדי לשמור עליו, יש לבטל את השמירה ואז לבטל את השינוי.",
   "A document is signed as it is saved. Its edits are saved first.": "מסמך נחתם בעת שמירתו. העריכות שבו נשמרות קודם.",
   "About": "אודות",
   "About Libera Suite": "אודות Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "לשמור את השינויים במסמך “{name}” לפני הסגירה?",
   "Save file": "שמירת קובץ",
   "Save “{name}” before signing it?": "לשמור את “{name}” לפני החתימה עליו?",
+  "Save “{name}” with a simpler chart?": "לשמור את “{name}” עם תרשים פשוט יותר?",
   "Save “{name}” without a password?": "לשמור את “{name}” ללא סיסמה?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "שמירתו תסיר את החתימות שלו. כדי לערוך אותו, בחר קובץ ▸ הגנה ▸ עריכת מסמך, שמסיר אותן קודם.",
   "Select All": "בחירת הכול",

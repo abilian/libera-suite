@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "Një grafik që keni ndryshuar është i një lloji që Libera Suite nuk mund ta ruajë: do të bëhej më i thjeshtë. Për ta mbajtur, anuloni, pastaj zhbëni ndryshimin.",
   "A document is signed as it is saved. Its edits are saved first.": "Një dokument nënshkruhet ndërsa ruhet. Fillimisht ruhen ndryshimet e tij.",
   "About": "Rreth",
   "About Libera Suite": "Rreth Libera Suite",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "Të ruhen ndryshimet në “{name}” para mbylljes?",
   "Save file": "Ruaj skedarin",
   "Save “{name}” before signing it?": "Të ruhet “{name}” para se të nënshkruhet?",
+  "Save “{name}” with a simpler chart?": "Të ruhet “{name}” me një grafik më të thjeshtë?",
   "Save “{name}” without a password?": "Të ruhet “{name}” pa fjalëkalim?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "Ruajtja do t’i hiqte nënshkrimet. Për ta redaktuar, zgjidhni Skedar ▸ Mbroni ▸ Redakto dokumentin, i cili i heq ato fillimisht.",
   "Select All": "Selekto të gjitha",

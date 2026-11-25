@@ -1,4 +1,5 @@
 {
+  "A chart you changed is of a kind Libera Suite cannot save: it would become a simpler one. To keep it, cancel, then undo the change.": "ඔබ වෙනස් කළ ප්‍රස්ථාරයක් Libera Suite හට සුරැකිය නොහැකි වර්ගයේ එකකි: එය සරල එකක් බවට පත් වේ. එය තබා ගැනීමට, අවලංගු කර, පසුව වෙනස අස් කරන්න.",
   "A document is signed as it is saved. Its edits are saved first.": "ලේඛනයක් සුරකින විට එය අත්සන් කෙරේ. එහි සංස්කරණ පළමුව සුරැකේ.",
   "About": "පිළිබඳ",
   "About Libera Suite": "Libera Suite පිළිබඳ",
@@ -114,6 +115,7 @@
   "Save changes to “{name}” before closing?": "වැසීමට පෙර “{name}” හි වෙනස්කම් සුරකින්නද?",
   "Save file": "ගොනුව සුරකින්න",
   "Save “{name}” before signing it?": "“{name}” අත්සන් කිරීමට පෙර සුරකින්නද?",
+  "Save “{name}” with a simpler chart?": "සරල ප්‍රස්ථාරයක් සමඟ “{name}” සුරකින්නද?",
   "Save “{name}” without a password?": "“{name}” මුරපදයක් නොමැතිව සුරකින්නද?",
   "Saving it would remove its signatures. To edit it, choose File ▸ Protect ▸ Edit document, which removes them first.": "එය සුරැකීමෙන් එහි අත්සන් ඉවත් වනු ඇත. එය සංස්කරණය කිරීමට ගොනුව ▸ ආරක්‍ෂණය ▸ ලේඛනය සංස්කරණය තෝරන්න; එය පළමුව අත්සන් ඉවත් කරයි.",
   "Select All": "සියල්ල තෝරන්න",
