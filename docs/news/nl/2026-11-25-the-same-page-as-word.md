@@ -9,7 +9,7 @@ Een vereniging schrijft aan de gemeente. De brief is in Word gemaakt: het adres 
 
 Twee dingen mogen niet gebeuren. De brief mag niet doorlopen op een tweede pagina, en er mag niets stilletjes uit verdwijnen. Kleine dingen, tot het jouw brief is. Wij nemen ze serieus, dus meten we ze.
 
-## Pagina's vergelijken
+## De opmaak meten
 
 Word maakt een pdf van elk van onze testdocumenten: brieven, offertes, wijkkranten, cv's, verslagen. Libera Suite maakt er zelf ook een. Een programma legt ze pagina voor pagina over elkaar en geeft een score. Bij dertig documenten ging die van **69,8 naar 84,6 op 100**, en alle dertig hebben het juiste aantal pagina's.
 
@@ -21,19 +21,19 @@ Het getal zegt ons waar we moeten kijken. Daarna kijken we, want een score weet 
 
 [Meer pagina's, voor en na, in het Engels](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
 
-## Het aan Word vragen
+## De regels van Word achterhalen
 
 Veel van wat Word doet, staat nergens beschreven. Hoeveel ruimte laat het boven een alinea die op een kader volgt? Wanneer voegt het een lege pagina in, zodat een hoofdstuk rechts begint? Eén document suggereert een antwoord, en je gokt gemakkelijk verkeerd.
 
 Dus vragen we het. We schreven eenenzestig piepkleine documenten die Word elk één vraag stellen, en lazen de antwoorden in wat het afdrukt. Verschillende van onze vermoedens moesten worden bijgesteld. Bedragen staan nu op de komma onder elkaar, woorden worden in zes talen afgebroken, letters worden gekernd, en de kolommen van een krantje eindigen waar Word ze laat eindigen.
 
-## Wat je niet ziet
+## Opslaan zonder iets te verliezen
 
 Een pagina die er verkeerd uitziet, valt op. Wat uit een bestand verdwijnt niet: een overgang, een randstijl, de werkmap achter een grafiek. Onze regel is daarom eenvoudig: **bij het opslaan gaat niets verloren**.
 
 Om die te toetsen namen we de standaard die de bestanden van Word, PowerPoint en Excel beschrijft, en maakten er 6.624 kleine experimenten van. Elk zet één ding in een document, slaat het op en kijkt of het er nog is. **98 % slaagt**, en ze draaien opnieuw bij elke wijziging van de engine. Wat de editor niet gebruikt, bewaart hij nu en zet hij weer terug.
 
-## Een lange weg, gestage vooruitgang
+## Wat er nu komt
 
 Dit is werk in uitvoering, en we gaan gestaag vooruit. We hebben net 180 nieuwe testdocumenten geschreven, in negen talen: teksten, presentaties en spreadsheets. Ze zullen ons laten zien wat we hierna verbeteren.
 

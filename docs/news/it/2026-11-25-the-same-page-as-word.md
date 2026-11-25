@@ -9,7 +9,7 @@ Un'associazione scrive al suo comune. La lettera è stata fatta in Word: l'indir
 
 Due cose non devono succedere. La lettera non deve finire su una seconda pagina, e nulla deve sparire in silenzio. Sono piccole cose, finché la lettera non è la vostra. Noi le prendiamo sul serio, quindi le misuriamo.
 
-## Confrontare le pagine
+## Misurare l'impaginazione
 
 Word fa un PDF di ciascuno dei nostri documenti di prova: lettere, preventivi, giornalini, curriculum, relazioni. Libera Suite fa il suo. Un programma li sovrappone, pagina per pagina, e dà un punteggio. Su trenta documenti il punteggio è passato da **69,8 a 84,6 su 100**, e tutti e trenta hanno il numero di pagine giusto.
 
@@ -21,19 +21,19 @@ Il numero ci dice dove guardare. Poi guardiamo, perché un punteggio non sa che 
 
 [Altre pagine, prima e dopo, in inglese](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
 
-## Chiedere a Word
+## Ricostruire le regole di Word
 
 Molto di ciò che fa Word non è scritto da nessuna parte. Quanto spazio lascia sopra un paragrafo che segue una cornice? Quando inserisce una pagina bianca, perché un capitolo si apra a destra? Un documento suggerisce una risposta, ed è facile sbagliare.
 
 Allora chiediamo. Abbiamo scritto sessantuno documenti minuscoli, ciascuno con una domanda per Word, e letto le risposte in ciò che stampa. Diverse nostre supposizioni sono cambiate. Ora gli importi si allineano sulla virgola, le parole sono sillabate in sei lingue, le lettere hanno la crenatura e le colonne di un giornalino finiscono dove le finisce Word.
 
-## Ciò che non si vede
+## Salvare senza perdere nulla
 
 Una pagina sbagliata si nota. Ciò che sparisce da un file no: una transizione, uno stile di bordo, la cartella di lavoro dietro un grafico. La nostra regola è quindi semplice: **un salvataggio non perde nulla**.
 
 Per verificarla abbiamo preso lo standard che descrive i file Word, PowerPoint ed Excel e ne abbiamo fatto 6.624 piccoli esperimenti. Ciascuno mette una sola cosa in un documento, lo salva e controlla che ci sia ancora. **Il 98 % riesce**, e si ripetono a ogni modifica del motore. Ciò che all'editor non serve, ora lo mette da parte e lo rimette al suo posto.
 
-## Una lunga strada, progressi costanti
+## I prossimi passi
 
 Questo lavoro è in corso e procede con costanza. Abbiamo appena scritto 180 nuovi documenti di prova, in nove lingue: testi, presentazioni e fogli di calcolo. Ci mostreranno che cosa migliorare dopo.
 

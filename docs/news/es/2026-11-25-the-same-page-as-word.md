@@ -9,7 +9,7 @@ Una asociación escribe a su ayuntamiento. La carta se hizo en Word: la direcci�
 
 Hay dos cosas que no deben ocurrir. La carta no debe pasar a una segunda página, y nada debe desaparecer sin avisar. Son cosas pequeñas, hasta que la carta es tuya. Nos las tomamos en serio, así que las medimos.
 
-## Comparar páginas
+## Medir la maquetación
 
 Word hace un PDF de cada uno de nuestros documentos de prueba: cartas, presupuestos, boletines, currículos, informes. Libera Suite hace el suyo. Un programa los superpone, página a página, y da una puntuación. En treinta documentos ha pasado de **69,8 a 84,6 sobre 100**, y los treinta tienen el número de páginas correcto.
 
@@ -21,19 +21,19 @@ El número nos dice dónde mirar. Después miramos, porque una puntuación no sa
 
 [Más páginas, antes y después, en inglés](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
 
-## Preguntar a Word
+## Averiguar las reglas de Word
 
 Mucho de lo que hace Word no está escrito en ninguna parte. ¿Cuánto espacio deja sobre un párrafo que sigue a un marco? ¿Cuándo intercala una página en blanco, para que un capítulo empiece a la derecha? Un documento sugiere una respuesta, y es fácil equivocarse.
 
 Así que preguntamos. Escribimos sesenta y un documentos diminutos, cada uno con una pregunta para Word, y leímos las respuestas en lo que imprime. Varias de nuestras suposiciones cambiaron. Ahora los importes se alinean por la coma, las palabras se dividen con guiones en seis idiomas, las letras llevan ajuste entre caracteres y las columnas de un boletín terminan donde las termina Word.
 
-## Lo que no se ve
+## Guardar sin perder nada
 
 Una página mal compuesta se nota. Lo que desaparece de un archivo, no: una transición, un estilo de borde, el libro que hay detrás de un gráfico. Nuestra regla es por eso sencilla: **al guardar no se pierde nada**.
 
 Para comprobarla, tomamos la norma que describe los archivos de Word, PowerPoint y Excel y la convertimos en 6624 pequeños experimentos. Cada uno pone una sola cosa en un documento, lo guarda y comprueba que sigue ahí. **El 98 % lo consigue**, y se repiten con cada cambio del motor. Lo que el editor no utiliza, ahora lo guarda aparte y lo vuelve a poner en su sitio.
 
-## Un largo camino, un avance constante
+## Próximos pasos
 
 Este trabajo está en curso y avanza de forma constante. Acabamos de escribir 180 documentos de prueba nuevos, en nueve idiomas: textos, presentaciones y hojas de cálculo. Nos mostrarán qué mejorar después.
 

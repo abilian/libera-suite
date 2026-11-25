@@ -9,7 +9,7 @@ An association writes to its town hall. The letter was made in Word: the address
 
 Two things must not happen. The letter must not spill onto a second page. Nothing in it may disappear unnoticed. Those are small things, until the letter is yours. We take them seriously, so we measure them.
 
-## Comparing pages
+## Measuring page layout
 
 Word makes a PDF of each of our test documents: letters, quotes, newsletters, CVs, reports. Libera Suite makes its own. A program lays one over the other, page by page, and gives a score. On thirty documents that score has gone from **69.8 to 84.6 out of 100**. All thirty have the right number of pages.
 
@@ -21,19 +21,19 @@ The number tells us where to look. Then we look, because a score does not know w
 
 [See more pages, before and after](../develop/fidelity/gallery.md){ .md-button .md-button--primary }
 
-## Asking Word
+## Working out Word's rules
 
 Much of what Word does is written nowhere. How much space does it leave above a paragraph that follows a frame? When does it slip in a blank page, so that a chapter opens on the right? One document suggests an answer, often the wrong one.
 
 So we ask. We wrote sixty-one tiny documents, each putting one question to Word, and read the answers in what it printed. Several of our guesses had to change. Amounts now line up on their decimal points, words are hyphenated in six languages, letters are kerned, and newsletter columns end where Word ends them.
 
-## What you cannot see
+## Saving without losing anything
 
 A page that looks wrong gets noticed. What disappears from a file does not: a transition, a border style, the workbook behind a chart. Our rule is therefore simple: **a save loses nothing**.
 
 To test it, we took the standard that describes Word, PowerPoint and Excel files and turned it into 6,624 little experiments. Each puts one thing in a file, saves it, and checks that it is still there. **98 % of them pass**. They run again whenever we change the engine. What the editor has no use for, it now keeps safe and puts back.
 
-## A long road, and steady progress
+## What comes next
 
 This is work in progress. We are progressing steadily. We have just written 180 new test documents, in nine languages, for texts, slides and spreadsheets alike. They will show us the next things to improve.
 
