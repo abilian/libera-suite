@@ -1,7 +1,8 @@
 """A save keeps every property the schema allows, or it is a known loss.
 
 `tests/support/probes.tsv` is one of everything, made from the schema; what is
-lost of it today is `probes_lost.tsv`. A probe lost that is not listed there is
+lost of it today is `probes_lost.tsv`, apart from what only looks lost, which
+`probes_same.tsv` gives the reasons of. A probe lost that is not listed there is
 a regression, and one listed there that is kept is a line to take out: both
 fail, so the list only gets shorter.
 
@@ -16,6 +17,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 from support import probes
+
+from libera.host import convert
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -41,15 +44,21 @@ def write_down(kind: probes.Kind, lost: dict[tuple[str, str], str]) -> None:
 
 @pytest.mark.parametrize("name", probes.KINDS)
 def test_a_save_keeps_every_property_but_the_known_losses(
-    live_payload, tmp_path: Path, name
+    live_payload, tmp_path: Path, name, monkeypatch
 ):
+    # A property that makes x2t loop costs a minute and its line, not ten.
+    monkeypatch.setattr(convert, "X2T_TIMEOUT", 60)
     kind = probes.KINDS[name]
     here = [(i, p) for i, p in enumerate(probes.listed()) if p.host in kind.hosts]
     lost: dict[tuple[str, str], str] = {}
     for start in range(0, len(here), kind.at_once):
         some = here[start : start + kind.at_once]
         of_these = probes.lost(kind, some, tmp_path / str(start))
-        lost |= {(p.host, p.xml): of_these[i] for i, p in some if i in of_these}
+        lost |= {
+            (p.host, p.xml): of_these[i]
+            for i, p in some
+            if i in of_these and not probes.only_in_name(p, of_these[i])
+        }
 
     if os.environ.get("LIBERA_PROBES") == "write":
         write_down(kind, lost)

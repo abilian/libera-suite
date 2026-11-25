@@ -6,6 +6,8 @@ of its own, so that what a save loses names itself.
 
 from __future__ import annotations
 
+import colorsys
+import functools
 import re
 import zipfile
 from dataclasses import dataclass, field
@@ -59,13 +61,25 @@ def listed() -> list[Probe]:
 # What is there of a probe -------------------------------------------------
 
 
+# The same under another name: those of the two versions of the standard.
+ALIASES = {
+    "start": "left",
+    "end": "right",
+    "startChars": "leftChars",
+    "endChars": "rightChars",
+}
+VALUES = {
+    "start": "left", "end": "right", "true": "1", "on": "1", "false": "0", "off": "0",
+    "tb": "lrtb", "rl": "tbrl", "lr": "btlr", "tbv": "lrtbv", "rlv": "tbrlv", "lrv": "tblrv",
+}  # fmt: skip
+
+
 def _same(a: str | None, b: str | None) -> bool:
     if a == b:
         return True
     if a is None or b is None:
         return False
-    switch = {"true": "1", "on": "1", "false": "0", "off": "0"}
-    a, b = switch.get(a.lower(), a.lower()), switch.get(b.lower(), b.lower())
+    a, b = VALUES.get(a.lower(), a.lower()), VALUES.get(b.lower(), b.lower())
     try:
         return a == b or abs(float(a) - float(b)) < 1e-6 * max(1, abs(float(a)))
     except ValueError:
@@ -73,15 +87,51 @@ def _same(a: str | None, b: str | None) -> bool:
 
 
 def _local(name: str) -> str:
-    return name.rsplit("}", maxsplit=1)[-1]
+    local = name.rsplit("}", maxsplit=1)[-1]
+    return ALIASES.get(local, local)
+
+
+def _rgb(color: ET.Element) -> list[float] | None:
+    """A colour said as light, or as hue, saturation and luminance: what it is
+    in the red, green and blue it is written back as."""
+
+    def of_one(name: str) -> float:
+        return float(color.get(name, "0")) / 100000
+
+    match _local(color.tag):
+        case "scrgbClr":
+            linear = [of_one(name) for name in "rgb"]
+            return [
+                255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)
+                for v in linear
+            ]
+        case "hslClr":
+            hue = float(color.get("hue", "0")) / 21600000
+            return [
+                255 * v for v in colorsys.hls_to_rgb(hue, of_one("lum"), of_one("sat"))
+            ]
+        case "srgbClr":
+            text = color.get("val", "")
+            return [int(text[i : i + 2], 16) for i in (0, 2, 4)]
+    return None
+
+
+def _is_color(wanted: ET.Element, found: ET.Element) -> bool:
+    a, b = _rgb(wanted), _rgb(found)
+    return (
+        a is not None
+        and b is not None
+        and all(abs(x - y) <= 1 for x, y in zip(a, b, strict=True))
+    )
 
 
 def missing(wanted: ET.Element, found: ET.Element, path: str = "") -> str | None:
     """What `found` has not of `wanted`, the first of it; None if all is there.
     Under any namespace: Excel 2010's validations are validations."""
+    has_of = {_local(name): value for name, value in found.attrib.items()}
     for name, value in wanted.attrib.items():
-        has = found.get(name)
         local = _local(name)
+        has = has_of.get(local)
         if has is None:  # an attribute may have become an element
             has = next((c.text for c in found if _local(c.tag) == local), None)
         if has is None and local == "val" and value == "1":
@@ -97,6 +147,8 @@ def missing(wanted: ET.Element, found: ET.Element, path: str = "") -> str | None
     for child in wanted:
         local = _local(child.tag)
         at = f"{path}/{local}"
+        if _rgb(child) and any(_is_color(child, c) for c in found):
+            continue
         tries = [
             missing(child, c, at)
             for c in found.iter()
@@ -153,7 +205,7 @@ UP = {
 def _style(i: int, xml: str) -> str:
     kind = "table" if re.search(r"<w:(tbl|tr|tc)", xml) else "paragraph"
     head = f'<w:style w:styleId="{mark(i)}"'
-    if " w:type=" not in xml:
+    if " w:type=" not in xml.split(">", 1)[0]:
         head += f' w:type="{kind}"'
     xml = re.sub(r' w:styleId="[^"]*"', "", xml)
     xml = re.sub(r"<w:name\b[^>]*/>", "", xml).replace("<w:style", head, 1)
@@ -535,6 +587,26 @@ def read_cells(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
                 host = xf.find(wanted.tag)
         found[i] = "(gone)" if host is None else missing(wanted, host)
     return found
+
+
+# What is the same ------------------------------------------------------------
+
+
+def only_in_name(probe: Probe, what: str) -> bool:
+    """Whether what is missing is listed as no loss, in probes_same.tsv."""
+    return any(
+        re.fullmatch(host, probe.host)
+        and re.fullmatch(xml, probe.xml)
+        and re.fullmatch(lost, what)
+        for host, xml, lost in _same_listed()
+    )
+
+
+@functools.cache
+def _same_listed() -> list[tuple[str, str, str]]:
+    lines = (HERE / "probes_same.tsv").read_text(encoding="utf-8").splitlines()
+    fields = [line.split("\t") for line in lines if not line.startswith("#")]
+    return [(host.lstrip("^"), xml, lost) for host, xml, lost, _why in fields]
 
 
 # A save ----------------------------------------------------------------------

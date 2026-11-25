@@ -2882,40 +2882,40 @@ shape	<p:spPr><a:solidFill><a:prstClr val="aliceBlue"><a:blueOff val="45000"/></
 shape	<p:spPr><a:solidFill><a:prstClr val="aliceBlue"><a:blueMod val="45000"/></a:prstClr></a:solidFill></p:spPr>
 shape	<p:spPr><a:solidFill><a:prstClr val="aliceBlue"><a:gamma/></a:prstClr></a:solidFill></p:spPr>
 shape	<p:spPr><a:solidFill><a:prstClr val="aliceBlue"><a:invGamma/></a:prstClr></a:solidFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill flip="none"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill flip="y"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill flip="xy"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:srgbClr val="1A2B3C"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:hslClr hue="2700000" sat="45000" lum="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:sysClr val="scrollBar"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:sysClr val="background"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:sysClr val="scrollBar" lastClr="1A2B3C"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:schemeClr val="bg1"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:schemeClr val="tx1"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:prstClr val="aliceBlue"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:prstClr val="antiqueWhite"/></a:gs></a:gsLst></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:lin/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:lin ang="2700000"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:lin scaled="1"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:lin scaled="0"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path path="shape"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path path="circle"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path path="rect"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect/></a:path></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect l="45000"/></a:path></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect t="45000"/></a:path></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect r="45000"/></a:path></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect b="45000"/></a:path></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect l="45000"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect t="45000"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect r="45000"/></a:gradFill></p:spPr>
-shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect b="45000"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill flip="none"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill flip="y"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill flip="xy"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:srgbClr val="1A2B3C"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:hslClr hue="2700000" sat="45000" lum="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:sysClr val="scrollBar"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:sysClr val="background"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:sysClr val="scrollBar" lastClr="1A2B3C"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:schemeClr val="bg1"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:schemeClr val="tx1"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:prstClr val="aliceBlue"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:prstClr val="antiqueWhite"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:lin/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:lin ang="2700000"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:lin scaled="1"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:lin scaled="0"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path path="shape"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path path="circle"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path path="rect"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect/></a:path></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect l="45000"/></a:path></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect t="45000"/></a:path></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect r="45000"/></a:path></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:path><a:fillToRect b="45000"/></a:path></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect l="45000"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect t="45000"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect r="45000"/></a:gradFill></p:spPr>
+shape	<p:spPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst><a:tileRect b="45000"/></a:gradFill></p:spPr>
 shape	<p:spPr><a:pattFill/></p:spPr>
 shape	<p:spPr><a:pattFill prst="pct5"/></p:spPr>
 shape	<p:spPr><a:pattFill prst="pct10"/></p:spPr>
@@ -2997,10 +2997,10 @@ shape	<p:spPr><a:ln algn="ctr"/></p:spPr>
 shape	<p:spPr><a:ln algn="in"/></p:spPr>
 shape	<p:spPr><a:ln><a:noFill/></a:ln></p:spPr>
 shape	<p:spPr><a:ln><a:solidFill/></a:ln></p:spPr>
-shape	<p:spPr><a:ln><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:ln></p:spPr>
-shape	<p:spPr><a:ln><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:ln></p:spPr>
-shape	<p:spPr><a:ln><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:ln></p:spPr>
-shape	<p:spPr><a:ln><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:ln></p:spPr>
+shape	<p:spPr><a:ln><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:ln></p:spPr>
+shape	<p:spPr><a:ln><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:ln></p:spPr>
+shape	<p:spPr><a:ln><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:ln></p:spPr>
+shape	<p:spPr><a:ln><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:ln></p:spPr>
 shape	<p:spPr><a:ln><a:pattFill/></a:ln></p:spPr>
 shape	<p:spPr><a:ln><a:pattFill prst="pct10"/></a:ln></p:spPr>
 shape	<p:spPr><a:ln><a:prstDash/></a:ln></p:spPr>
@@ -3052,10 +3052,10 @@ shape	<p:spPr><a:effectLst><a:fillOverlay blend="screen"><a:noFill/></a:fillOver
 shape	<p:spPr><a:effectLst><a:fillOverlay blend="darken"><a:noFill/></a:fillOverlay></a:effectLst></p:spPr>
 shape	<p:spPr><a:effectLst><a:fillOverlay blend="lighten"><a:noFill/></a:fillOverlay></a:effectLst></p:spPr>
 shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:solidFill/></a:fillOverlay></a:effectLst></p:spPr>
-shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fillOverlay></a:effectLst></p:spPr>
-shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fillOverlay></a:effectLst></p:spPr>
-shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fillOverlay></a:effectLst></p:spPr>
-shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fillOverlay></a:effectLst></p:spPr>
+shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fillOverlay></a:effectLst></p:spPr>
+shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fillOverlay></a:effectLst></p:spPr>
+shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fillOverlay></a:effectLst></p:spPr>
+shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fillOverlay></a:effectLst></p:spPr>
 shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:pattFill/></a:fillOverlay></a:effectLst></p:spPr>
 shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:pattFill prst="pct10"/></a:fillOverlay></a:effectLst></p:spPr>
 shape	<p:spPr><a:effectLst><a:fillOverlay blend="over"><a:grpFill/></a:fillOverlay></a:effectLst></p:spPr>
@@ -3223,10 +3223,10 @@ shape	<p:spPr><a:effectDag><a:duotone><a:prstClr val="aliceBlue"/></a:duotone></
 shape	<p:spPr><a:effectDag><a:duotone><a:prstClr val="antiqueWhite"/></a:duotone></a:effectDag></p:spPr>
 shape	<p:spPr><a:effectDag><a:fill><a:noFill/></a:fill></a:effectDag></p:spPr>
 shape	<p:spPr><a:effectDag><a:fill><a:solidFill/></a:fill></a:effectDag></p:spPr>
-shape	<p:spPr><a:effectDag><a:fill><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fill></a:effectDag></p:spPr>
-shape	<p:spPr><a:effectDag><a:fill><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fill></a:effectDag></p:spPr>
-shape	<p:spPr><a:effectDag><a:fill><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fill></a:effectDag></p:spPr>
-shape	<p:spPr><a:effectDag><a:fill><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fill></a:effectDag></p:spPr>
+shape	<p:spPr><a:effectDag><a:fill><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fill></a:effectDag></p:spPr>
+shape	<p:spPr><a:effectDag><a:fill><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fill></a:effectDag></p:spPr>
+shape	<p:spPr><a:effectDag><a:fill><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fill></a:effectDag></p:spPr>
+shape	<p:spPr><a:effectDag><a:fill><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:fill></a:effectDag></p:spPr>
 shape	<p:spPr><a:effectDag><a:fill><a:pattFill/></a:fill></a:effectDag></p:spPr>
 shape	<p:spPr><a:effectDag><a:fill><a:pattFill prst="pct10"/></a:fill></a:effectDag></p:spPr>
 shape	<p:spPr><a:effectDag><a:fill><a:grpFill/></a:fill></a:effectDag></p:spPr>
@@ -3694,10 +3694,10 @@ text	<a:pPr><a:defRPr><a:ln algn="ctr"/></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:ln algn="in"/></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:noFill/></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:solidFill/></a:defRPr></a:pPr>
-text	<a:pPr><a:defRPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:defRPr></a:pPr>
-text	<a:pPr><a:defRPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:defRPr></a:pPr>
-text	<a:pPr><a:defRPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:defRPr></a:pPr>
-text	<a:pPr><a:defRPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:defRPr></a:pPr>
+text	<a:pPr><a:defRPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:defRPr></a:pPr>
+text	<a:pPr><a:defRPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:defRPr></a:pPr>
+text	<a:pPr><a:defRPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:defRPr></a:pPr>
+text	<a:pPr><a:defRPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:pattFill/></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:pattFill prst="pct10"/></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:grpFill/></a:defRPr></a:pPr>
@@ -3719,10 +3719,10 @@ text	<a:pPr><a:defRPr><a:uLn algn="in"/></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:uFillTx/></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:uFill><a:noFill/></a:uFill></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:uFill><a:solidFill/></a:uFill></a:defRPr></a:pPr>
-text	<a:pPr><a:defRPr><a:uFill><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:uFill></a:defRPr></a:pPr>
-text	<a:pPr><a:defRPr><a:uFill><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:uFill></a:defRPr></a:pPr>
-text	<a:pPr><a:defRPr><a:uFill><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:uFill></a:defRPr></a:pPr>
-text	<a:pPr><a:defRPr><a:uFill><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:uFill></a:defRPr></a:pPr>
+text	<a:pPr><a:defRPr><a:uFill><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:uFill></a:defRPr></a:pPr>
+text	<a:pPr><a:defRPr><a:uFill><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:uFill></a:defRPr></a:pPr>
+text	<a:pPr><a:defRPr><a:uFill><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:uFill></a:defRPr></a:pPr>
+text	<a:pPr><a:defRPr><a:uFill><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:uFill></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:uFill><a:pattFill/></a:uFill></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:uFill><a:pattFill prst="pct10"/></a:uFill></a:defRPr></a:pPr>
 text	<a:pPr><a:defRPr><a:uFill><a:grpFill/></a:uFill></a:defRPr></a:pPr>
@@ -3794,10 +3794,10 @@ grid	<a:tblPr bandCol="1"/>
 grid	<a:tblPr bandCol="0"/>
 grid	<a:tblPr><a:noFill/></a:tblPr>
 grid	<a:tblPr><a:solidFill/></a:tblPr>
-grid	<a:tblPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tblPr>
-grid	<a:tblPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tblPr>
-grid	<a:tblPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tblPr>
-grid	<a:tblPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tblPr>
+grid	<a:tblPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tblPr>
+grid	<a:tblPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tblPr>
+grid	<a:tblPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tblPr>
+grid	<a:tblPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tblPr>
 grid	<a:tblPr><a:pattFill/></a:tblPr>
 grid	<a:tblPr><a:pattFill prst="pct10"/></a:tblPr>
 grid	<a:tblPr><a:grpFill/></a:tblPr>
@@ -3875,10 +3875,10 @@ box	<a:tcPr><a:cell3D><a:bevel/><a:lightRig rig="legacyFlat2" dir="tl"/></a:cell
 box	<a:tcPr><a:cell3D><a:bevel/><a:lightRig rig="legacyFlat1" dir="t"/></a:cell3D></a:tcPr>
 box	<a:tcPr><a:noFill/></a:tcPr>
 box	<a:tcPr><a:solidFill/></a:tcPr>
-box	<a:tcPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tcPr>
-box	<a:tcPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tcPr>
-box	<a:tcPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tcPr>
-box	<a:tcPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tcPr>
+box	<a:tcPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tcPr>
+box	<a:tcPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tcPr>
+box	<a:tcPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tcPr>
+box	<a:tcPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></a:tcPr>
 box	<a:tcPr><a:pattFill/></a:tcPr>
 box	<a:tcPr><a:pattFill prst="pct10"/></a:tcPr>
 box	<a:tcPr><a:grpFill/></a:tcPr>
@@ -3888,10 +3888,10 @@ background	<p:bgPr><a:noFill/></p:bgPr>
 background	<p:bgPr shadeToTitle="1"><a:noFill/></p:bgPr>
 background	<p:bgPr shadeToTitle="0"><a:noFill/></p:bgPr>
 background	<p:bgPr><a:solidFill/></p:bgPr>
-background	<p:bgPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:bgPr>
-background	<p:bgPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:bgPr>
-background	<p:bgPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:bgPr>
-background	<p:bgPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:bgPr>
+background	<p:bgPr><a:gradFill><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:bgPr>
+background	<p:bgPr><a:gradFill flip="x"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:bgPr>
+background	<p:bgPr><a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:bgPr>
+background	<p:bgPr><a:gradFill rotWithShape="0"><a:gsLst><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs><a:gs pos="45000"><a:scrgbClr r="45000" g="45000" b="45000"/></a:gs></a:gsLst></a:gradFill></p:bgPr>
 background	<p:bgPr><a:pattFill/></p:bgPr>
 background	<p:bgPr><a:pattFill prst="pct10"/></p:bgPr>
 background	<p:bgPr><a:grpFill/></p:bgPr>
@@ -4298,51 +4298,51 @@ sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1" hiddenButton="0"/></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1" showButton="1"/></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1" showButton="0"/></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters blank="1"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters blank="0"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorian"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianUs"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianMeFrench"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianArabic"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="hijri"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="hebrew"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="taiwan"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="japan"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="thai"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="korea"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="saka"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianXlitEnglish"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianXlitFrench"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="none"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters blank="1"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters blank="0"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorian"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianUs"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianMeFrench"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianArabic"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="hijri"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="hebrew"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="taiwan"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="japan"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="thai"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="korea"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="saka"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianXlitEnglish"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="gregorianXlitFrench"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters calendarType="none"><x:filter val="4"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="text"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="year"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="year" month="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="year" day="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="year" hour="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="year" minute="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="year" second="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="month"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="day"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="hour"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="minute"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:dateGroupItem year="7" dateTimeGrouping="second"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="year"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="7" dateTimeGrouping="year"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="year" month="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="year" day="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="year" hour="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="year" minute="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="year" second="7"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="month"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="day"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="hour"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="minute"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:filters><x:filter val="4"/><x:dateGroupItem year="2026" dateTimeGrouping="second"/></x:filters></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:top10 val="1.5"/></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:top10 val="1.5" top="1"/></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:top10 val="1.5" top="0"/></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:top10 val="1.5" percent="1"/></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:top10 val="1.5" percent="0"/></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:top10 val="1.5" filterVal="1.5"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters and="1"><x:customFilter/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters and="0"><x:customFilter/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter operator="equal"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter operator="lessThan"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter operator="lessThanOrEqual"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter operator="notEqual"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter operator="greaterThanOrEqual"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter operator="greaterThan"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter val="4"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters and="1"><x:customFilter val="4"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters and="0"><x:customFilter val="4"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter val="4" operator="equal"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter val="4" operator="lessThan"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter val="4" operator="lessThanOrEqual"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter val="4" operator="notEqual"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter val="4" operator="greaterThanOrEqual"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter val="4" operator="greaterThan"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:customFilters><x:customFilter val="text"/></x:customFilters></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:dynamicFilter type="null"/></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:dynamicFilter type="aboveAverage"/></x:filterColumn></x:autoFilter></x:worksheet>
@@ -4404,15 +4404,14 @@ sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:iconFilter iconSet="5Rating"/></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:iconFilter iconSet="5Quarters"/></x:filterColumn></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:filterColumn colId="1"><x:iconFilter iconSet="3Arrows" iconId="7"/></x:filterColumn></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3"/></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" columnSort="1"/></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" columnSort="0"/></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" caseSensitive="1"/></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" caseSensitive="0"/></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" sortMethod="stroke"/></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" sortMethod="pinYin"/></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" sortMethod="none"/></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3"><x:sortCondition ref="B2:C3"/></x:sortState></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" columnSort="1"><x:sortCondition ref="B2:C3"/></x:sortState></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" columnSort="0"><x:sortCondition ref="B2:C3"/></x:sortState></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" caseSensitive="1"><x:sortCondition ref="B2:C3"/></x:sortState></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" caseSensitive="0"><x:sortCondition ref="B2:C3"/></x:sortState></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" sortMethod="stroke"><x:sortCondition ref="B2:C3"/></x:sortState></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" sortMethod="pinYin"><x:sortCondition ref="B2:C3"/></x:sortState></x:autoFilter></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3" sortMethod="none"><x:sortCondition ref="B2:C3"/></x:sortState></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3"><x:sortCondition ref="B2:C3" descending="1"/></x:sortState></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3"><x:sortCondition ref="B2:C3" descending="0"/></x:sortState></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3"><x:sortCondition ref="B2:C3" sortBy="value"/></x:sortState></x:autoFilter></x:worksheet>
@@ -4422,14 +4421,14 @@ sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3"><x:sortCondition ref="B2:C3" customList="text"/></x:sortState></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3"><x:sortCondition ref="B2:C3" iconSet="3ArrowsGray"/></x:sortState></x:autoFilter></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:autoFilter ref="A1:C9"><x:sortState ref="B2:C3"><x:sortCondition ref="B2:C3" iconId="7"/></x:sortState></x:autoFilter></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3"/></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" columnSort="1"/></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" columnSort="0"/></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" caseSensitive="1"/></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" caseSensitive="0"/></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" sortMethod="stroke"/></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" sortMethod="pinYin"/></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" sortMethod="none"/></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3"><x:sortCondition ref="B2:C3"/></x:sortState></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" columnSort="1"><x:sortCondition ref="B2:C3"/></x:sortState></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" columnSort="0"><x:sortCondition ref="B2:C3"/></x:sortState></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" caseSensitive="1"><x:sortCondition ref="B2:C3"/></x:sortState></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" caseSensitive="0"><x:sortCondition ref="B2:C3"/></x:sortState></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" sortMethod="stroke"><x:sortCondition ref="B2:C3"/></x:sortState></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" sortMethod="pinYin"><x:sortCondition ref="B2:C3"/></x:sortState></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:sortState ref="B2:C3" sortMethod="none"><x:sortCondition ref="B2:C3"/></x:sortState></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:mergeCells><x:mergeCell ref="B2:C3"/></x:mergeCells></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula></x:cfRule></x:conditionalFormatting></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3" pivot="1"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula></x:cfRule></x:conditionalFormatting></x:worksheet>
@@ -4486,46 +4485,46 @@ sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRul
 sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7" stdDev="7"><x:formula>1</x:formula></x:cfRule></x:conditionalFormatting></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7" equalAverage="1"><x:formula>1</x:formula></x:cfRule></x:conditionalFormatting></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7" equalAverage="0"><x:formula>1</x:formula></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="percent"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="max"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="min"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="formula"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="percentile"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num" val="text"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num" gte="1"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num" gte="0"/><x:color rgb="FF1A2B3C"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num"/><x:color rgb="FF1A2B3C" auto="1"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num"/><x:color rgb="FF1A2B3C" auto="0"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num"/><x:color rgb="FF1A2B3C" indexed="7"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num"/><x:color rgb="FF1A2B3C" theme="7"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:colorScale><x:cfvo type="num"/><x:color rgb="FF1A2B3C" tint="0.5" theme="4"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar minLength="7"><x:cfvo type="num"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar maxLength="7"><x:cfvo type="num"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar showValue="1"><x:cfvo type="num"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar showValue="0"><x:cfvo type="num"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="percent"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num" val="text"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num" gte="1"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num" gte="0"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num"/><x:color rgb="FF1A2B3C" auto="1"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num"/><x:color rgb="FF1A2B3C" auto="0"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num"/><x:color rgb="FF1A2B3C" indexed="7"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num"/><x:color rgb="FF1A2B3C" theme="7"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:dataBar><x:cfvo type="num"/><x:color rgb="FF1A2B3C" tint="0.5" theme="4"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet><x:cfvo type="num"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet iconSet="3ArrowsGray"><x:cfvo type="num"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet showValue="1"><x:cfvo type="num"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet showValue="0"><x:cfvo type="num"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet percent="1"><x:cfvo type="num"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet percent="0"><x:cfvo type="num"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet reverse="1"><x:cfvo type="num"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet reverse="0"><x:cfvo type="num"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet><x:cfvo type="percent"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet><x:cfvo type="num" val="text"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet><x:cfvo type="num" gte="1"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
-sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="expression" priority="7"><x:formula>1</x:formula><x:iconSet><x:cfvo type="num" gte="0"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="percent" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="max"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="min"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="formula" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="percentile" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="text"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="1" gte="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="1" gte="0"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" auto="1"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" auto="0"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" indexed="7"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" theme="7"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="colorScale" priority="7"><x:colorScale><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" tint="0.5" theme="4"/><x:color rgb="FF0000FF"/></x:colorScale></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar minLength="7"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar maxLength="7"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar showValue="1"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar showValue="0"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="percent" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="text"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="1" gte="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="1" gte="0"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" auto="1"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" auto="0"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" indexed="7"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" theme="7"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="dataBar" priority="7"><x:dataBar><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="50"/><x:color rgb="FF1A2B3C" tint="0.5" theme="4"/></x:dataBar></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet iconSet="3ArrowsGray"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet showValue="1"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet showValue="0"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet percent="1"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet percent="0"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet reverse="1"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet reverse="0"><x:cfvo type="num" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet><x:cfvo type="percent" val="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet><x:cfvo type="num" val="text"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet><x:cfvo type="num" val="1" gte="1"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
+sheet	<x:worksheet><x:sheetData/><x:conditionalFormatting sqref="B2:C3"><x:cfRule type="iconSet" priority="7"><x:iconSet><x:cfvo type="num" val="1" gte="0"/><x:cfvo type="percent" val="33"/><x:cfvo type="percent" val="66"/></x:iconSet></x:cfRule></x:conditionalFormatting></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:dataValidations><x:dataValidation type="whole" operator="equal" sqref="B2:C3"><x:formula1>1</x:formula1></x:dataValidation></x:dataValidations></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:dataValidations disablePrompts="1"><x:dataValidation type="whole" operator="equal" sqref="B2:C3"><x:formula1>1</x:formula1></x:dataValidation></x:dataValidations></x:worksheet>
 sheet	<x:worksheet><x:sheetData/><x:dataValidations disablePrompts="0"><x:dataValidation type="whole" operator="equal" sqref="B2:C3"><x:formula1>1</x:formula1></x:dataValidation></x:dataValidations></x:worksheet>

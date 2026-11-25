@@ -1,0 +1,56 @@
+# What a save loses in name only, or a probe the schema allows and no program means.
+# A pattern over the host, a tab, the XML, a tab and what is missing; a tab; why.
+^\w+	.*	.*@(hidden|collapsed|default|customStyle|qFormat|semiHidden|unhideWhenUsed|outline|diagonalDown|diagonalUp|phonetic|ph|percent|stopIfTrue|equalAverage|bottom|pivot|and|reverse|differentFirst|differentOddEven|customHeight|zeroHeight|hiddenButton|val|tentative|null)=0	the default, said
+^\w+	.*	.*@(aboveAverage|showButton|top|showValue|rotWithShape|scaleWithDoc|alignWithMargins|gridLinesSet|showRuler|showWhiteSpace|showOutlineSymbols|defaultGridColor)=1	the default, said
+^\w+	.*	.*/(dstrike|titlePg|rtlGutter|showingPlcHdr|temporary)$	off, which is the default
+^alignment	.*(general|shrinkToFit="0"|bottom|wrapText="0"|justifyLastLine="0").*	.*	the default, said
+^font	.*val="0".*	.*	off, which is the default
+^font	.*	/u@val=single	the default, said
+^shape	.*flip="none".*	.*	the default, said
+^inside	.*(clear="none"|textWrapping).*	.*	the default, said
+^row	.*hRule="atLeast".*	.*	the default in Word
+^row	.*hRule="auto".*	.*	a height of no rule is none
+^section	.*newPage.*	.*	the default, said
+^table	.*(tblLayout/|"overlap").*	.*	the default, said
+^table	.*tblLook w:val.*	.*	the same in six attributes
+^paragraph	.*val="nil".*	.*	none under another name
+^inside	<w:r><w:(cr|pgNum)/></w:r>	.*	a break, and a PAGE field
+^inside	.*lastRenderedPageBreak.*	.*	a cache
+^inside	.*xml:space="text".*	.*	not a value of it
+^(letters|text)	.*(dirty|err|smtClean|smtId)=.*	.*	PowerPoint's notes to itself
+^shape	.*scrollBar.*lastClr.*	.*	a cache of the system's colour
+^(font|fill|sheet)	.*[cC]olor rgb="FF1A2B3C" (auto|indexed|theme|tint)=.*	.*	two colours at once
+^border	.*<x:(start|end)>.*	.*	a colour of no line
+^(cell|table)	.*<w:(tcMar|tblCellMar)/?>.*	.*	a margin of no width or no type
+^cell	.*continue.*	.*	a merge that nothing starts
+^inside	.*<w:name/>.*	.*	a field of no name
+^inside	.*(delInstrText|delText|instrText)/?.*	.*	no text, outside of a field or a deletion
+^run	<w:rPr><w:(lang|rFonts)/></w:rPr>	.*	an element that says nothing
+^(text|grid|background|body)	.*(<a:tabLst/>|<a:effectLst/>|textNoShape).*	.*	an element that says nothing
+^shape	.*<a:gd name="text".*	.*	a formula that is none
+^(paragraph|level)	.*w:line="-117".*	.*	a negative height of line
+^paragraph	.*themeColor="none".*	.*	a colour that is none
+^section	.*(w:w="283"|top="-117"|landscape).*	.*	a page of five millimetres, or contradictory
+^section	.*<w:pgBorders[^>]*/>.*	.*	borders of no side
+^section	.*<w:(top|bottom|left|right) w:val="none"/></w:pgBorders>.*	.*	a side that is none
+^table	.*tblpPr w:vertAnchor="(page|margin)"/>.*	.*	a place from which nothing is measured
+^(row|table)	.*type="pct".*	.*	Word measures none of these in percent
+^transition	<p:transition spd="\w+"/>	.*	the speed of no transition
+^sheet	.*<x:row r="\d" (customFormat|customHeight|hidden|collapsed|ph|thickBot|thickTop)="\d"/>.*	.*	an empty row that says nothing of itself
+^sheet	.*<x:row r="\d"/>.*	.*	an empty row
+^sheet	.*<x:c r="B2"( \w+="\w+")?/>.*	.*	an empty cell
+^sheet	.*dateGroupItem.*	.*	a date of no month, or of more than it groups by
+^sheet	.*(maxValIso|valIso).*	.*	for no filter
+^sheet	.*colorFilter.*	.*	the colour of no format
+^sheet	.*<x:headerFooter \w+="\d"/>.*	.*	of no header
+^sheet	.*paper(Height|Width)="text".*	.*	not a length
+^sheet	.*orientation="default".*	.*	upright, under its name
+^sheet	.*algorithmName="text".*	.*	not an algorithm
+^sheet	.*(dataBar|colorScale|iconSet)[^>]*><x:cfvo.*	.*/(cfvo@|color@|iconSet/cfvo|colorScale$|dataBar/cfvo|dataBar$).*	a rule whose values are of two kinds: Excel's extension has them
+^sheet	.*col min="7" max="7" style="7".*	.*	a style that is not there
+^sheet	.*pane .*activePane.*	.*@activePane.*	the part of a pane the cursor is in
+^sheet	.*iconSet percent="1".*	.*	the default, said
+^sheet	.*col min="7" max="7" hidden="0".*	.*	a column of no width
+^sheet	.*sheetProtection (objects|scenarios)=.*	.*	of a sheet that is not protected
+^style	.*w:default="1".*	.*	the paragraph's default has another
+^font	.*<x:(charset|family|condense|extend|outline|shadow).*	.*	a font of no name, of which this workbook has several
