@@ -27,6 +27,14 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **Amounts on a decimal tab are aligned on their decimal separator.** A decimal tab was given no width, and a table's column of amounts aligned on one, as in a quote or an invoice, was shown on the left of its cells.
 - **A letter whose address is in a frame keeps its date at the top of the page**, as in Word, when nothing but the frame comes before the date. The space before it was kept, so the text started lower and a one-page letter could run to two.
 - **Round bullets are round on a Mac.** With the machine's fonts in use, a Word bullet in the Symbol font was drawn as a clock face, and its Greek letters as zodiac signs, because macOS's own Symbol font has different codes.
+- **Saving keeps what the editor does not know.** Hidden shapes and pictures were deleted, sections of a presentation lost, every underline made single, ruby text dropped, TIFF pictures made JPEG. Of 6,624 properties and values of the Office formats, tried one by one, 98 % are kept. A chart nobody changed is put back as it was, whatever its kind.
+- **An `.odp` opens every time**, where it failed by chance, and a presentation whose notes are not listed can be saved as one: it crashed the converter.
+- **A PDF or a print leaves hidden slides out**, as PowerPoint does, unless they are asked for.
+- **Numbers and dates on paper are the region's.** A workbook's PDF had American ones, whatever the window showed; and the window follows the system's region, not its language alone.
+- **The lines of a slide are where PowerPoint has them**: spacing over 100 % goes above the line.
+- **A presentation's charts look as in PowerPoint**: no white ground and black lines where the chart says nothing, the legend on the right, bars named from the top down, and a single series' name as its title.
+- **Lists with round bullets are as high as Word's**, so the pages after them are cut where Word cuts them.
+- **Columns go from right to left in a right-to-left section**, Arabic's for example, and the drop cap of such a text is on its right.
 - **Hidden text is hidden.** Text a Word document marks as hidden was shown and printed, a worksheet's answers for example. It now takes no room and is not printed, and the formatting marks show it. A paragraph hidden whole keeps its empty line.
 - **On macOS, the question about unsaved changes is shown in front** when a document is opened from a terminal. It stayed behind every window, and the launch looked hung, deaf to Ctrl-C.
 
