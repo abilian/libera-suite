@@ -5,9 +5,9 @@ description: Libera Suite 0.6 parle toutes les langues de ses applications, met 
 
 # Libera Suite 0.6 : 44 langues et une meilleure prise en charge de macOS
 
-Libera Suite 0.6 est disponible. Ses menus et ses fenêtres parlent désormais les 44 langues de ses applications, et un document dont vous n'avez pas les polices se met en page comme dans Word.
+Libera Suite 0.6 est disponible. Ses menus et ses fenêtres parlent désormais les 44 langues de ses applications. Un document dont vous n'avez pas les polices se met désormais en page comme dans Word.
 
-Libera Suite est une suite bureautique libre (open source) pour Windows, macOS et Linux : Libera Words pour le texte, Libera Tables pour les feuilles de calcul, Libera Slides pour les présentations, et Libera Diagrams, une visionneuse de dessins Visio. Elle ouvre et enregistre les formats de Microsoft Office et de LibreOffice, sur votre propre ordinateur, sans compte ni service en ligne.
+Libera Suite est une suite bureautique libre (open source) pour Windows, macOS et Linux : Libera Words pour le texte, Libera Tables pour les feuilles de calcul, Libera Slides pour les présentations et Libera Diagrams, une visionneuse de dessins Visio. Elle ouvre et enregistre les formats de Microsoft Office et de LibreOffice, sur votre propre ordinateur, sans compte ni service en ligne.
 
 [Installer Libera Suite](../main/install.md){ .md-button .md-button--primary }
 
@@ -15,9 +15,9 @@ Vous l'utilisez déjà ? Quittez Libera Suite si elle est ouverte, puis relancez
 
 ## Toutes les langues
 
-Depuis la 0.5, les applications suivent la langue de votre système, mais la barre de menus, la fenêtre d'accueil et les boîtes de dialogue ne le faisaient qu'en français, en allemand, en italien et en espagnol. Elles suivent désormais dans les 44 langues, de l'arabe au vietnamien, et en arabe, en hébreu et en ourdou la fenêtre d'accueil se lit de droite à gauche.
+Depuis la 0.5, les applications suivent la langue de votre système, mais la barre de menus, la fenêtre d'accueil et les boîtes de dialogue ne le faisaient qu'en français, en allemand, en italien et en espagnol. Elles suivent désormais dans les 44 langues, de l'arabe au vietnamien ; en arabe, en hébreu et en ourdou, la fenêtre d'accueil se lit de droite à gauche.
 
-Seules les traductions française, allemande, italienne et espagnole ont été relues par un locuteur natif. Les autres sont des ébauches : si un mot de votre langue est faux ou maladroit, [écrivez-nous](../feedback.md), et votre correction entrera dans la version suivante.
+Seules les traductions dans ces quatre premières langues ont été relues par un locuteur natif. Les autres sont des ébauches : si un mot de votre langue est faux ou maladroit, [écrivez-nous](../feedback.md) : votre correction entrera dans la version suivante.
 
 ## Le remplacement des polices manquantes
 
@@ -29,7 +29,7 @@ Quand un document demande une police absente de votre ordinateur, Libera Suite l
 
 ## Autres changements
 
-- **Sous macOS, Libera Suite figure parmi vos applications.** Le script d'installation place `Libera.app` dans votre dossier Applications, et `libera --launcher-install` fait de même après Homebrew : le Finder la propose dans *Ouvrir avec*, un double-clic sur un document peut l'y ouvrir, et le Dock affiche Libera, là où il affichait Python.
+- **Sous macOS, Libera Suite figure parmi vos applications.** Le script d'installation place `Libera.app` dans votre dossier Applications ; `libera --launcher-install` fait de même après Homebrew. Le Finder la propose dans *Ouvrir avec*, un double-clic sur un document peut l'y ouvrir et le Dock affiche Libera, là où il affichait Python.
 - **Le Markdown garde ses titres.** Un fichier Markdown ouvert, modifié et enregistré transformait chaque titre en paragraphe gras.
 - **La vérification orthographique en néerlandais**, avec le dictionnaire OpenTaal. Chaque dictionnaire est désormais accompagné de sa licence.
 - **Sous Linux, le menu Fichier affiche ses raccourcis :** Nouveau, Ouvrir et Fermer montrent Ctrl-N, Ctrl-O et Ctrl-W.
@@ -39,10 +39,10 @@ Quand un document demande une police absente de votre ordinateur, Libera Suite l
 
 - **Linux sur arm64** installe toujours la 0.4.1 : il n'existe pas encore de version arm64 de la 0.6.
 
-La page [État des lieux](../main/status.md) indique l'état de chaque fonction : terminée, à moitié faite ou pas encore commencée.
+La page [État des lieux](../main/status.md) indique l'état de chaque fonction : terminée, en partie faite ou pas encore commencée.
 
 ## Vos retours
 
-Libera Suite est un projet jeune, et chaque signalement compte. Le plus utile reste un document qui s'affiche mal, joint à votre message avec la sortie de `libera --diagnose`. La page [Vos retours](../feedback.md) explique comment nous écrire.
+Libera Suite est un projet jeune : chaque signalement compte. Le plus utile reste un document qui s'affiche mal, joint à votre message avec la sortie de `libera --diagnose`. La page [Vos retours](../feedback.md) explique comment nous écrire.
 
 *Abilian*

@@ -20,7 +20,7 @@ description: Libera Suite, une suite bureautique libre et gratuite pour Linux, W
 | **Libera Slides** | Présentations | `.pptx` `.odp` |
 | **Libera Diagrams** | Une visionneuse de dessins Visio | `.vsdx` |
 
-Un fichier Word, Excel ou PowerPoint s'ouvre avec sa mise en page : polices, images, tableaux et suivi des modifications compris. L'enregistrement produit un fichier du même format, que Microsoft Office et LibreOffice ouvrent comme n'importe quel autre.
+Un fichier Word, Excel ou PowerPoint s'ouvre avec sa mise en page : polices, images, tableaux et suivi des modifications compris. Libera Suite l'enregistre dans le même format : Microsoft Office et LibreOffice l'ouvrent comme n'importe quel autre.
 
 Les quatre applications partagent une fenêtre d'accueil avec les documents récents, la correction orthographique en cinq langues, l'export PDF, l'impression et la récupération du travail après un plantage.
 
@@ -46,7 +46,7 @@ La [page d'installation](../main/install.md) donne les commandes.
 
 ## Les limites de la bêta
 
-Chaque document a sa propre fenêtre, sans onglets. Rien n'empêche encore deux fenêtres de modifier le même document : la dernière à enregistrer écrase le travail de l'autre. Diagrams lit les fichiers Visio sans pouvoir les enregistrer. L'installateur Windows n'est pas encore signé : Windows affiche un avertissement à son ouverture. La page [État des lieux](../main/status.md) donne la liste complète et reste à jour.
+Chaque document a sa propre fenêtre, sans onglets. Rien n'empêche encore deux fenêtres de modifier le même document : la dernière à enregistrer écrase le travail de l'autre. Diagrams lit les dessins Visio sans pouvoir les enregistrer. L'installateur Windows n'est pas encore signé : Windows affiche un avertissement à son ouverture. La page [État des lieux](../main/status.md) donne la liste complète et reste à jour.
 
 ## Vos retours
 
@@ -58,7 +58,7 @@ La page [Vos retours](../feedback.md) explique comment nous écrire.
 
 ## Abilian et Euro-Office
 
-Libera Suite est développée par [Abilian](https://abilian.com), une entreprise française de logiciel libre. Elle est bâtie sur les composants d'[Euro-Office](https://github.com/Euro-Office), un fork d'[ONLYOFFICE](https://www.onlyoffice.com/), le logiciel d'Ascensio System SIA. Ces composants apportent le moteur de documents et la prise en charge des formats. Abilian a écrit l'application de bureau qui les héberge : les fenêtres, les menus, l'ouverture et l'enregistrement des fichiers, l'empaquetage.
+Libera Suite est développée par [Abilian](https://abilian.com), une entreprise française de logiciel libre. Elle est bâtie sur les composants d'[Euro-Office](https://github.com/Euro-Office), un fork d'[ONLYOFFICE](https://www.onlyoffice.com/), le logiciel d'Ascensio System SIA. Ces composants apportent le moteur de documents et la prise en charge des formats. Abilian a écrit l'application de bureau qui les héberge : les fenêtres, les menus, l'ouverture et l'enregistrement des documents, l'empaquetage.
 
 Nous compilons les composants d'Euro-Office depuis ses sources, à des révisions fixées. Les correctifs que nous y appliquons sont [publiés et expliqués](/en/develop/patches/).
 
