@@ -1,0 +1,60 @@
+From ee9c55f5fa4072e1d795fbb872894e07273ad489 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 15:12:40 +0100
+Subject: [PATCH] OpenDocument presentations: read every time, and written from
+ any deck
+
+The family of a shape's base style was read before it was set, so a deck
+opened or did not by what the memory held. A deck whose presentation names
+no notes master, and which has one, crashed the writer.
+---
+ OOXML/Binary/Presentation/PPTXWriter.cpp       | 6 +++---
+ OdfFile/Reader/Converter/pptx_text_context.cpp | 1 +
+ 2 files changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/OOXML/Binary/Presentation/PPTXWriter.cpp b/OOXML/Binary/Presentation/PPTXWriter.cpp
+index c0ac19a..a7c71c9 100644
+--- a/OOXML/Binary/Presentation/PPTXWriter.cpp
++++ b/OOXML/Binary/Presentation/PPTXWriter.cpp
+@@ -604,7 +604,7 @@ namespace NSBinPptxRW
+ 					m_arNotesMasters.push_back(elm);
+ 
+ 					m_oReader.m_pRels->Clear();
+-					m_oReader.m_pRels->StartThemeNotesMaster(m_arNotesMasters_Theme[0]);
++					m_oReader.m_pRels->StartThemeNotesMaster(m_arNotesMasters_Theme.empty() ? 0 : m_arNotesMasters_Theme[0]);
+ 
+ 					bNotesMasterPresent = true;
+ 					if (lCount > 0)
+@@ -633,7 +633,7 @@ namespace NSBinPptxRW
+ 					}
+ 					else
+ 					{
+-						CreateDefaultNotesMasters(m_arNotesMasters_Theme[0]);
++						CreateDefaultNotesMasters(m_arNotesMasters_Theme.empty() ? 0 : m_arNotesMasters_Theme[0]);
+ 					}
+ 				}
+ 			}
+@@ -658,7 +658,7 @@ namespace NSBinPptxRW
+ 					m_arHandoutMasters.push_back(elm);
+ 
+ 					m_oReader.m_pRels->Clear();
+-					m_oReader.m_pRels->StartThemeHandoutMaster(m_arHandoutMasters_Theme[0]);
++					m_oReader.m_pRels->StartThemeHandoutMaster(m_arHandoutMasters_Theme.empty() ? 0 : m_arHandoutMasters_Theme[0]);
+ 
+ 					if (lCount > 0)
+ 					{
+diff --git a/OdfFile/Reader/Converter/pptx_text_context.cpp b/OdfFile/Reader/Converter/pptx_text_context.cpp
+index 02f33bf..0dafdc3 100644
+--- a/OdfFile/Reader/Converter/pptx_text_context.cpp
++++ b/OdfFile/Reader/Converter/pptx_text_context.cpp
+@@ -183,6 +183,7 @@ pptx_text_context::Impl::Impl(odf_reader::odf_read_context & odf_contxt_, pptx_c
+ 	new_list_style_number_=0;
+ 	local_styles_ptr_ = NULL;
+ 	process_layouts_ = false;
++	base_style_family_ = odf_types::style_family::None;
+ }
+ 
+ void pptx_text_context::Impl::add_text(const std::wstring & text)
+-- 
+2.55.0
+

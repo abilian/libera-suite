@@ -1754,6 +1754,85 @@ def test_a_hidden_slide_is_not_in_the_pdf(tmp_path, hidden, shown):
     assert [n for n in (1, 2, 3) if f"Zqx{n}" in said] == shown
 
 
+OASIS = "urn:oasis:names:tc:opendocument:xmlns:"
+A_SHAPE = (
+    '<draw:page draw:name="P" draw:master-page-name="M"><draw:custom-shape svg:x="1cm"'
+    ' svg:y="1cm" svg:width="4cm" svg:height="3cm"><text:p><text:span text:style-name="S">'
+    "Zqx</text:span></text:p><draw:enhanced-geometry"
+    ' draw:type="rectangle" svg:viewBox="0 0 21600 21600" draw:enhanced-path="M 0 0 L'
+    ' 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape></draw:page>'
+)
+
+
+def test_a_presentation_of_the_least_opens_every_time(tmp_path):
+    """The style of its shape had none to be made from, and a family that was
+    whatever the memory held: it opened now and then (core 0221)."""
+    spaces = " ".join(
+        f'xmlns:{p}="{OASIS}{u}:1.0"'
+        for p, u in {
+            **{n: n for n in ("office", "style", "text", "presentation")},
+            "draw": "drawing", "fo": "xsl-fo-compatible", "svg": "svg-compatible",
+        }.items()
+    )  # fmt: skip
+    mime = "application/vnd.oasis.opendocument.presentation"
+    entries = "".join(
+        f'<manifest:file-entry manifest:full-path="{n}" manifest:media-type="{m}"/>'
+        for n, m in (
+            ("/", mime),
+            ("content.xml", "text/xml"),
+            ("styles.xml", "text/xml"),
+        )
+    )
+    deck = tmp_path / "deck.odp"
+    with zipfile.ZipFile(deck, "w") as z:
+        z.writestr("mimetype", mime)
+        z.writestr(
+            "content.xml",
+            f'<office:document-content {spaces} office:version="1.3">'
+            '<office:automatic-styles><style:style style:name="S" style:family="text">'
+            '<style:text-properties fo:color="#336699"/></style:style>'
+            f"</office:automatic-styles><office:body><office:presentation>{A_SHAPE}"
+            "</office:presentation></office:body></office:document-content>",
+        )
+        z.writestr(
+            "styles.xml",
+            f'<office:document-styles {spaces} office:version="1.3"><office:styles/>'
+            '<office:automatic-styles><style:page-layout style:name="L"/>'
+            "</office:automatic-styles><office:master-styles><style:master-page"
+            ' style:name="M" style:page-layout-name="L"/></office:master-styles>'
+            "</office:document-styles>",
+        )
+        z.writestr(
+            "META-INF/manifest.xml",
+            f'<manifest:manifest xmlns:manifest="{OASIS}manifest:1.0">{entries}'
+            "</manifest:manifest>",
+        )
+    for n in range(8):
+        assert open_in(apps.SLIDES, deck, tmp_path / str(n)).document == deck
+
+
+def test_a_deck_that_names_no_notes_master_is_written_as_opendocument(tmp_path):
+    """It has one, as python-pptx's have: x2t crashed (core 0221)."""
+    deck = tmp_path / "deck.pptx"
+    blank_of(apps.SLIDES, deck)
+    with zipfile.ZipFile(deck) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    part = "ppt/presentation.xml"
+    parts[part], found = re.subn(
+        rb"<p:notesMasterIdLst>.*?</p:notesMasterIdLst>", b"", parts[part]
+    )
+    assert found == 1
+    with zipfile.ZipFile(deck, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    made = tmp_path / "deck.odp"
+
+    slides = open_in(apps.SLIDES, deck, tmp_path / "session")
+    export(slides, made, apps.SLIDES.ids_by_ext["odp"], None)
+
+    assert zipfile.is_zipfile(made)
+
+
 def test_numbers_on_paper_are_the_regions(tmp_path, monkeypatch):
     """They were American, whatever the window showed."""
     monkeypatch.setattr(language, "get_format_id", lambda: 0x040C)
