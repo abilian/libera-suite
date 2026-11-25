@@ -27,11 +27,13 @@
 
 ```sh
 uv run build/corpus/make.py                                         # the documents
-python notes/experiments/fidelity-corpus/references.py --made       # Office's PDFs: the owner, with Office closed
+# Office for Windows's PDFs: notes/experiments/fidelity-corpus/README.md
 python notes/experiments/fidelity-corpus/score.py docx --made       # and --check, --held
 ```
 
 After a change to the generator: `uv run build/corpus/make.py --manifest`, and every reference made again. So it changes seldom, and by adding.
+
+**The references are Office for Windows's** (the owner's decision, 2026-11-25): most documents are made and read there. Office for Mac agrees with it in decks (99.9) and in Word but for hyphenation (95); no two Excels agree (33), so workbooks are not scored by pixels (`notes/30-first-report.md`).
 
 ## Seen while making it
 
