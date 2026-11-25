@@ -128,7 +128,7 @@ EDITS = {
     "odp": "const d = Asc.editor.WordControl.m_oLogicDocument;"
     " const s = d.Slides[0].cSld.spTree[0]; d.StartAction(0);"
     " s.getDocContent().Content[0].Content.find(r => r.AddText && r.Content.length > 2)"
-    ".AddText('Zqx', 1); d.Recalculate(); d.FinalizeAction();",
+    ".AddText('Zqx', 1); d.Recalculate(); d.FinalizeAction(); d.UpdateUndoRedo();",
 }
 
 
@@ -180,6 +180,8 @@ def test_an_edit_of_an_opendocument_file_is_all_that_changes(
     deadline = time.monotonic() + 30
     while not (log.exists() and log.stat().st_size) and time.monotonic() < deadline:
         time.sleep(0.5)
+    assert log.exists(), "the edit never reached the log"
+    assert log.stat().st_size, "the edit never reached the log"
     time.sleep(1)
     for _ in range(2):  # a second save, of the file the first one wrote
         assert save_document(session, SaveRequest())["error"] == 0
@@ -215,7 +217,7 @@ def test_an_edit_of_a_deck_is_all_that_changes(editor_with, tmp_path):
         "() => { const d = Asc.editor.WordControl.m_oLogicDocument;"
         " const s = d.Slides[2].cSld.spTree[0]; d.StartAction(0);"
         " s.getDocContent().Content[0].Content.find(r => r.AddText && r.Content.length"
-        " > 2).AddText('Zqx', 1); d.Recalculate(); d.FinalizeAction();"
+        " > 2).AddText('Zqx', 1); d.Recalculate(); d.FinalizeAction(); d.UpdateUndoRedo();"
         " Asc.editor.WordControl.GoToPage(6); Asc.editor.DublicateSlide(); }"
     )
     session = SESSIONS["0"]
@@ -223,6 +225,8 @@ def test_an_edit_of_a_deck_is_all_that_changes(editor_with, tmp_path):
     deadline = time.monotonic() + 30
     while not (log.exists() and log.stat().st_size) and time.monotonic() < deadline:
         time.sleep(0.5)
+    assert log.exists(), "the edit never reached the log"
+    assert log.stat().st_size, "the edit never reached the log"
     time.sleep(2)
     for _ in range(2):  # the second is of the file the first one wrote
         assert save_document(session, SaveRequest())["error"] == 0

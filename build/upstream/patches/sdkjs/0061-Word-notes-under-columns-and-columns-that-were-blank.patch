@@ -1,0 +1,127 @@
+From fe3badf56b3279be76b44e5887947b1133c12e4a Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 23:14:24 +0100
+Subject: [PATCH] Word: notes under columns, and columns that were blank
+
+A page's room for notes was that of its first section: under a title in one
+column, the notes of the second and third columns were nowhere. A heading kept
+with the next column's text left the columns before blank. What is left of a
+note went nowhere when a section ended before its last column, a note tried on
+a page stayed there once its text had left, and notes of columns from right to
+left were under the others. A table with no room beside what the text goes
+around is under it.
+---
+ word/Editor/Document.js               | 21 +++++++++++++++++++++
+ word/Editor/Footnotes.js              |  8 +++++++-
+ word/Editor/Table.js                  |  4 ++++
+ word/Editor/Table/TableRecalculate.js |  7 +++++--
+ 4 files changed, 37 insertions(+), 3 deletions(-)
+
+diff --git a/word/Editor/Document.js b/word/Editor/Document.js
+index 68222ad..0da8fc5 100644
+--- a/word/Editor/Document.js
++++ b/word/Editor/Document.js
+@@ -4094,6 +4094,15 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
+             _bStart     = false;
+ 
+ 			let currPageSection = this.Pages[_PageIndex].Sections[_SectionIndex];
++			if (_ColumnIndex > 0)
++			{
++				// The columns before it stay as they are
++				for (let columnIndex = _ColumnIndex; columnIndex < currPageSection.Columns.length; ++columnIndex)
++					currPageSection.Columns[columnIndex].Reset();
++				
++				break;
++			}
++
+ 			currPageSection.Init(_PageIndex, _sectPr, this.Layout.GetSectionIndex(_sectPr));
+ 			if (_SectionIndex > 0)
+ 			{
+@@ -4264,6 +4273,8 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
+ 					NewPageSection.YLimit2           = this.Pages[PageIndex].YLimit;
+ 					NewPageSection.ResetSectionStart = nextIndex === Index;
+ 					Page.Sections[_SectionIndex] = NewPageSection;
++					// There are no footnotes above: those of this section go under its own columns
++					this.Footnotes.Reset(PageIndex, nextSectPr);
+ 					// YLimit, YLimit2 проставляем здесь, потому что в функции Init учитываются настройки уже
+ 					// новой секции, а нам нужно расчет вести с учетом отступов самой первой секции
+ 					break;
+@@ -4312,6 +4323,16 @@ CDocument.prototype.Recalculate_PageColumn                   = function()
+         this.private_RecalculateShiftFootnotes(PageIndex, ColumnIndex, Y, SectPr);
+     }
+ 
++	// A section ended before its last column: what is left of its notes goes under those that have no text
++	if (Index < Count && _PageIndex > PageIndex)
++	{
++		for (let columnIndex = ColumnIndex + 1; columnIndex < ColumnsCount && this.Footnotes.HaveContinuesFootnotes(PageIndex, columnIndex - 1); ++columnIndex)
++		{
++			this.Footnotes.ContinueElementsFromPreviousColumn(PageIndex, columnIndex, PageSection.Y, YLimit);
++			this.private_RecalculateShiftFootnotes(PageIndex, columnIndex, PageSection.Y, SectPr);
++		}
++	}
++
+     if (true === bReDraw)
+     {
+         this.DrawingDocument.OnRecalculatePage(PageIndex, this.Pages[PageIndex]);
+diff --git a/word/Editor/Footnotes.js b/word/Editor/Footnotes.js
+index 9ea988c..14001ea 100644
+--- a/word/Editor/Footnotes.js
++++ b/word/Editor/Footnotes.js
+@@ -243,6 +243,9 @@ CFootnotesController.prototype.Reset = function(nPageIndex, oSectPr)
+ 
+ 		var _XLimit = (nColumnsCount - 1 !== nColumnIndex ? _X + oSectPr.GetColumnWidth(nColumnIndex) : XLimit);
+ 
++		if (oSectPr.IsRightToLeft())
++			[_X, _XLimit] = [X + XLimit - _XLimit, X + XLimit - _X];
++
+ 		var oColumn    = new CFootEndnotePageColumn();
+ 		oColumn.X      = _X;
+ 		oColumn.XLimit = _XLimit;
+@@ -276,7 +279,10 @@ CFootnotesController.prototype.ContinueElementsFromPreviousColumn = function(nPa
+ 	oColumn.Y      = Y;
+ 	oColumn.YLimit = YLimit;
+ 
+-	oColumn.Reset();
++	// Those of the columns that follow were of an earlier try
++	for (let nIndex = nColumnAbs; nIndex < nColumnsCount; ++nIndex)
++		this.Pages[nPageAbs].Columns[nIndex].Reset();
++
+ 	var oPrevColumn = (nColumnAbs > 0 ? this.Pages[nPageAbs].Columns[nColumnAbs - 1] : (nPageAbs > 0 ? this.Pages[nPageAbs - 1].Columns[this.Pages[nPageAbs - 1].Columns.length - 1] : null));
+ 	if (null !== oPrevColumn)
+ 	{
+diff --git a/word/Editor/Table.js b/word/Editor/Table.js
+index 4bb161d..4d17b51 100644
+--- a/word/Editor/Table.js
++++ b/word/Editor/Table.js
+@@ -3164,6 +3164,10 @@ CTable.prototype.private_CheckRangeOnReset = function()
+ 		}
+ 	}
+ 
++	// With no room beside what the text goes around, it is under it and not outside of its column
++	if (XLimit - X < 25.4)
++		return;
++
+ 	this.X      = X;
+ 	this.XLimit = XLimit;
+ };
+diff --git a/word/Editor/Table/TableRecalculate.js b/word/Editor/Table/TableRecalculate.js
+index 1e5cfbc..e8cc05f 100644
+--- a/word/Editor/Table/TableRecalculate.js
++++ b/word/Editor/Table/TableRecalculate.js
+@@ -533,8 +533,11 @@ CTable.prototype.private_RecalculateGrid = function(pageFields)
+ 				}
+ 			}
+ 
+-			oPageFields.X      = _X;
+-			oPageFields.XLimit = _XLimit;
++			if (_XLimit - _X >= 25.4)
++			{
++				oPageFields.X      = _X;
++				oPageFields.XLimit = _XLimit;
++			}
+ 		}
+ 
+ 		var nMaxTableW = oPageFields.XLimit - oPageFields.X - TablePr.TableInd - this.GetTableOffsetCorrection() + this.GetRightTableOffsetCorrection();
+-- 
+2.55.0
+

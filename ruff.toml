@@ -414,6 +414,10 @@ lint.extend-ignore = [
     "C901", # one function for each thing a schema says, as long as that is
     "PLR0912",
 ]
+"tests/support/layouts.py" = [
+    "S311", # documents at random, from a seed
+    "S404", "S603", "S607", # it runs `libera` and pdftotext on files it wrote
+]
 "tests/support/probes.py" = [
     "S314", # ElementTree.fromstring, of files a test has just made
     "S405",
