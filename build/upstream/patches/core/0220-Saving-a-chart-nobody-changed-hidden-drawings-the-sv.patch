@@ -1,0 +1,297 @@
+From 76b390646b92ff01f05a802400fd9a95ec98af14 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 09:32:29 +0100
+Subject: [PATCH] Saving: a chart nobody changed, hidden drawings, the svg of a
+ fill, runs of nothing
+
+A chart's part is told to the editor by its bytes, and named in what is written
+while nobody has changed it, for the host to put back (sdkjs 0055). The svg of
+a shape's fill is referred to again; an anchor keeps its lock, its overlap and
+its simple position; a run of nothing is not written.
+---
+ .../Document/BinReader/BinaryReaderD.cpp      | 14 ++++++++++
+ .../Binary/Document/BinReader/BinaryReaderD.h |  1 +
+ .../Document/BinReader/ReaderClasses.cpp      |  4 +--
+ .../Binary/Document/BinReader/ReaderClasses.h |  2 ++
+ .../Document/BinWriter/BinaryWriterD.cpp      |  4 +--
+ .../Sheets/Reader/ChartFromToBinary.cpp       | 27 +++++++++++++++++--
+ OOXML/PPTXFormat/Logic/UniFill.cpp            | 12 +++++++++
+ OOXML/XlsxFormat/Chart/Chart.cpp              | 20 ++++++++++++++
+ OOXML/XlsxFormat/Chart/Chart.h                |  5 ++++
+ 9 files changed, 83 insertions(+), 6 deletions(-)
+
+diff --git a/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp b/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
+index fb08603..aea75cd 100644
+--- a/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
++++ b/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
+@@ -5468,9 +5468,14 @@ int Binary_DocumentTableReader::ReadParagraphContent(BYTE type, long length, voi
+ 	{
+ 		m_oCur_rPr.Clear();
+ 		oBinary_rPrReader.m_sPiece.clear();
++		const size_t nBefore = GetCurrentStringWriter().GetCurSize();
++		m_bRunContent = false;
+         GetCurrentStringWriter().WriteString(std::wstring(_T("<w:r>")));
+ 		READ1_DEF(length, res, this->ReadRun, nullptr);
+         GetCurrentStringWriter().WriteString(std::wstring(_T("</w:r>")));
++		// The editor has runs of nothing, and each save made more of them
++		if (!m_bRunContent)
++			GetCurrentStringWriter().SetCurSize(nBefore);
+ 	}
+ 	else if ( c_oSerParType::CommentStart == type )
+ 	{
+@@ -8608,6 +8613,7 @@ int Binary_DocumentTableReader::ReadPTab(BYTE type, long length, void* poResult)
+ int Binary_DocumentTableReader::ReadRunContent(BYTE type, long length, void* poResult)
+ {
+ 	int res = c_oSerConstants::ReadOk;
++	m_bRunContent = true;
+ 
+ 	if (c_oSerRunType::run == type)
+ 	{
+@@ -9406,6 +9412,14 @@ int Binary_DocumentTableReader::ReadPptxDrawing(BYTE type, long length, void* po
+ 		pDrawingProperty->bDistB = true;
+ 		pDrawingProperty->DistB = (__int64)m_oBufferedStream.GetULong();
+ 	}
++	else if ( c_oSerImageType2::AllowOverlap == type )
++	{
++		pDrawingProperty->AllowOverlap = m_oBufferedStream.GetBool();
++	}
++	else if ( c_oSerImageType2::Locked == type )
++	{
++		pDrawingProperty->Locked = m_oBufferedStream.GetBool();
++	}
+ 	else if ( c_oSerImageType2::LayoutInCell == type )
+ 	{
+ 		pDrawingProperty->bLayoutInCell = true;
+diff --git a/OOXML/Binary/Document/BinReader/BinaryReaderD.h b/OOXML/Binary/Document/BinReader/BinaryReaderD.h
+index 80010a5..c5d1f31 100644
+--- a/OOXML/Binary/Document/BinReader/BinaryReaderD.h
++++ b/OOXML/Binary/Document/BinReader/BinaryReaderD.h
+@@ -300,6 +300,7 @@ private:
+ 	NSStringUtils::CStringBuilder*	m_pCurWriter;
+    
+ 	OOX::Logic::CRunProperty		m_oCur_rPr;
++	bool							m_bRunContent = false;
+ 	OOX::Logic::CRunProperty		m_oMath_rPr;
+ 	OOX::Logic::CParagraphProperty	m_oCur_pPr;
+ 	nullable<SimpleTypes::CLongHexNumber> m_oParaId;
+diff --git a/OOXML/Binary/Document/BinReader/ReaderClasses.cpp b/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
+index 573d96b..b5b806c 100644
+--- a/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
++++ b/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
+@@ -1057,9 +1057,9 @@ distR=\"" + std::to_wstring(emuDistR) + L"\" \
+ simplePos=\"" + std::to_wstring(nSimplePos) + L"\" \
+ relativeHeight=\"" + std::to_wstring(nRelativeHeight) + L"\" \
+ behindDoc=\"" + std::to_wstring(nBehindDoc) + L"\" \
+-locked=\"0\" \
++locked=\"" + std::wstring(Locked ? L"1" : L"0") + L"\" \
+ layoutInCell=\"" + std::to_wstring(nLayoutInCell) + L"\" \
+-allowOverlap=\"1\">";
++allowOverlap=\"" + std::wstring(AllowOverlap ? L"1" : L"0") + L"\">";
+ 
+ 				_INT64 emuX = 0;
+ 				if (bSimplePosX)
+diff --git a/OOXML/Binary/Document/BinReader/ReaderClasses.h b/OOXML/Binary/Document/BinReader/ReaderClasses.h
+index 7904772..36cbc51 100644
+--- a/OOXML/Binary/Document/BinReader/ReaderClasses.h
++++ b/OOXML/Binary/Document/BinReader/ReaderClasses.h
+@@ -372,6 +372,8 @@ public:
+ 	_INT64 DistR;
+ 	_INT64 DistB;
+     bool LayoutInCell;
++    bool Locked = false;
++    bool AllowOverlap = true;
+ 	_UINT32 RelativeHeight;
+     bool BSimplePos;
+ 	_INT64 EffectExtentL;
+diff --git a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+index 3bf6a40..1460378 100644
+--- a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
++++ b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+@@ -7795,11 +7795,11 @@ void BinaryDocumentTableWriter::WriteSimplePos(const ComplexTypes::Drawing::CPoi
+ 	//document is corrupted if the value is greater INT32
+ 	m_oBcw.m_oStream.WriteBYTE(c_oSerSimplePos::XEmu);
+ 	m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+-	m_oBcw.m_oStream.WriteLONG((_INT32)oSimplePos.m_oX.GetValue());
++	m_oBcw.m_oStream.WriteLONG((_INT32)oSimplePos.m_oX.ToEmu());
+ 
+ 	m_oBcw.m_oStream.WriteBYTE(c_oSerSimplePos::YEmu);
+ 	m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+-	m_oBcw.m_oStream.WriteLONG((_INT32)oSimplePos.m_oY.GetValue());
++	m_oBcw.m_oStream.WriteLONG((_INT32)oSimplePos.m_oY.ToEmu());
+ }
+ void BinaryDocumentTableWriter::WriteWrapSquare(const OOX::Drawing::CWrapSquare& oWrapSquare)
+ {
+diff --git a/OOXML/Binary/Sheets/Reader/ChartFromToBinary.cpp b/OOXML/Binary/Sheets/Reader/ChartFromToBinary.cpp
+index 61722b1..3f2df64 100644
+--- a/OOXML/Binary/Sheets/Reader/ChartFromToBinary.cpp
++++ b/OOXML/Binary/Sheets/Reader/ChartFromToBinary.cpp
+@@ -63,6 +63,7 @@ namespace BinXlsxRW
+ 	const BYTE c_oserct_chartspacePRINTSETTINGS = 12;
+ 	const BYTE c_oserct_chartspaceUSERSHAPES = 13;
+ 	const BYTE c_oserct_chartspaceTHEMEOVERRIDE = 15;
++	const BYTE c_oserct_chartspaceKEPT = 100; // Ours: which part of the file it is, while nobody has changed it
+ 	const BYTE c_oserct_chartspaceXLSX = 16;
+ 	const BYTE c_oserct_chartspaceSTYLES = 17;
+ 	const BYTE c_oserct_chartspaceCOLORS = 18;
+@@ -1047,7 +1048,11 @@ namespace BinXlsxRW
+ 			if (!pChart->m_oChartSpace.m_extLst.IsInit()) pChart->m_oChartSpace.m_extLst.Init();
+ 			return ReadExtensions(type, length, pChart->m_oChartSpace.m_extLst.GetPointer());
+ 		}
+-		if (c_oserct_chartspaceDATE1904 == type)
++		if (c_oserct_chartspaceKEPT == type)
++		{
++			pChart->m_sKept = m_oBufferedStream.GetString3(length);
++		}
++		else if (c_oserct_chartspaceDATE1904 == type)
+ 		{
+ 			bool pNewElem;
+ 			READ1_DEF(length, res, this->ReadCT_Boolean, &pNewElem);
+@@ -6234,7 +6239,11 @@ namespace BinXlsxRW
+ 		int res = c_oSerConstants::ReadOk;
+ 		OOX::Spreadsheet::CChartExFile *pChart = static_cast<OOX::Spreadsheet::CChartExFile*>(poResult);
+ 
+-		if (c_oserct_chartExSpaceCHART == type)
++		if (c_oserct_chartspaceKEPT == type)
++		{
++			pChart->m_sKept = m_oBufferedStream.GetString3(length);
++		}
++		else if (c_oserct_chartExSpaceCHART == type)
+ 		{
+ 			READ1_DEF(length, res, this->ReadCT_ChartExChart, &pChart->m_oChartSpace.m_chart);
+ 		}
+@@ -7340,6 +7349,13 @@ namespace BinXlsxRW
+ 	{
+ 		CT_ChartSpace& oVal = oChartFile.m_oChartSpace;
+ 		
++		const std::wstring sIdentity = OOX::Spreadsheet::GetChartIdentity(oChartFile.GetReadPath());
++		if (!sIdentity.empty())
++		{
++			int nCurPos = m_oBcw.WriteItemStart(c_oserct_chartspaceKEPT);
++			m_oBcw.m_oStream.WriteStringW3(sIdentity);
++			m_oBcw.WriteItemEnd(nCurPos);
++		}
+ 		if (oVal.m_date1904.IsInit())
+ 		{
+ 			int nCurPos = m_oBcw.WriteItemStart(c_oserct_chartspaceDATE1904);
+@@ -11794,6 +11810,13 @@ namespace BinXlsxRW
+ 	{
+ 		OOX::Spreadsheet::ChartEx::CChartSpace & oVal = oChartFile.m_oChartSpace;
+ 
++		const std::wstring sIdentity = OOX::Spreadsheet::GetChartIdentity(oChartFile.GetReadPath());
++		if (!sIdentity.empty())
++		{
++			int nCurPos = m_oBcw.WriteItemStart(c_oserct_chartspaceKEPT);
++			m_oBcw.m_oStream.WriteStringW3(sIdentity);
++			m_oBcw.WriteItemEnd(nCurPos);
++		}
+ 		{
+ 			int nCurPos = m_oBcw.WriteItemStart(c_oserct_chartExSpaceCHARTDATA);
+ 			WriteCT_ChartExChartData(&oVal.m_chartData);
+diff --git a/OOXML/PPTXFormat/Logic/UniFill.cpp b/OOXML/PPTXFormat/Logic/UniFill.cpp
+index e1ec804..304df99 100644
+--- a/OOXML/PPTXFormat/Logic/UniFill.cpp
++++ b/OOXML/PPTXFormat/Logic/UniFill.cpp
+@@ -23,6 +23,7 @@
+  *
+  */
+ #include "UniFill.h"
++#include "../../DocxFormat/Media/Image.h"
+ #include "../../SystemUtility/File.h"
+ #include "../../../DesktopEditor/common/File.h"
+ #include "../../../DesktopEditor/raster/ImageFileFormatChecker.h"
+@@ -198,6 +199,17 @@ namespace PPTX
+ 						pFill->m_namespace = _T("a");
+ 						pFill->fromPPTY(pReader);
+ 
++						// A picture's svg is named by the picture itself; that of a fill was left in the package, and named by nothing
++						for (smart_ptr<OOX::File>& file : pFill->additionalFiles)
++						{
++							if (file.IsInit() && file->type() == OOX::FileTypes::SvgBlip && pFill->blip.IsInit() && !pFill->blip->mediaRid.empty())
++							{
++								PPTX::Logic::Ext ext;
++								ext.link_svg = OOX::RId(pFill->blip->mediaRid);
++								pFill->blip->ExtLst.push_back(ext);
++							}
++						}
++
+ 						m_type = blipFill;
+ 						Fill = pFill;						
+ 					}break;
+diff --git a/OOXML/XlsxFormat/Chart/Chart.cpp b/OOXML/XlsxFormat/Chart/Chart.cpp
+index 9c059ec..8f14bba 100644
+--- a/OOXML/XlsxFormat/Chart/Chart.cpp
++++ b/OOXML/XlsxFormat/Chart/Chart.cpp
+@@ -30,6 +30,24 @@ namespace OOX
+ {
+ 	namespace Spreadsheet
+ 	{
++		std::wstring GetChartIdentity(const CPath& oPath)
++		{
++			BYTE* pData = nullptr;
++			DWORD nSize = 0;
++			if (oPath.GetPath().empty() || !NSFile::CFileBinary::ReadAllBytes(oPath.GetPath(), &pData, nSize) || !pData)
++				return L"";
++			unsigned long long nHash = 14695981039346656037ULL;
++			for (DWORD i = 0; i < nSize; ++i)
++				nHash = (nHash ^ pData[i]) * 1099511628211ULL;
++			delete[] pData;
++			return std::to_wstring(nSize) + L"-" + std::to_wstring(nHash);
++		}
++		// The host finds the part by it in the file that is open, and puts it back
++		static void WriteKept(const std::wstring& sKept, NSStringUtils::CStringBuilder& sXml)
++		{
++			if (!sKept.empty() && std::wstring::npos == sKept.find_first_not_of(L"0123456789-"))
++				sXml.WriteString(L"<!--libera:kept:" + sKept + L":-->");
++		}
+ 		CChartFile::CChartFile(OOX::Document* pMain, bool bDocument) : OOX::FileGlobalEnumerated(pMain), OOX::IFileContainer(pMain)
+ 		{
+ 			m_bDocument = bDocument;
+@@ -76,6 +94,7 @@ namespace OOX
+ 		{
+ 			NSStringUtils::CStringBuilder sXml;
+ 			sXml.WriteString(L"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n");
++			WriteKept(m_sKept, sXml);
+ 			toXML(sXml);
+ 			NSFile::CFileBinary::SaveToFile(sFilename, sXml.GetData());
+ 		}
+@@ -152,6 +171,7 @@ namespace OOX
+ 		{
+ 			NSStringUtils::CStringBuilder sXml;
+ 			sXml.WriteString(L"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n");
++			WriteKept(m_sKept, sXml);
+ 			toXML(sXml);
+ 			NSFile::CFileBinary::SaveToFile(sFilename, sXml.GetData());
+ 		}
+diff --git a/OOXML/XlsxFormat/Chart/Chart.h b/OOXML/XlsxFormat/Chart/Chart.h
+index bd0d325..f617c96 100644
+--- a/OOXML/XlsxFormat/Chart/Chart.h
++++ b/OOXML/XlsxFormat/Chart/Chart.h
+@@ -36,6 +36,9 @@ namespace OOX
+ {
+ 	namespace Spreadsheet
+ 	{
++		// Of a chart's part, by its bytes: their number, and their FNV-1a of 64 bits
++		std::wstring GetChartIdentity(const CPath& oPath);
++
+ 		class CChartFile: public OOX::FileGlobalEnumerated, public OOX::IFileContainer
+ 		{
+ 		public:
+@@ -58,6 +61,7 @@ namespace OOX
+ 			const CPath& GetReadPath();
+ 
+ 			CT_ChartSpace m_oChartSpace;
++			std::wstring m_sKept; // the identity of the part it was read from, if the editor has not changed it
+ 
+ 		private:
+ 			CPath m_oReadPath;
+@@ -89,6 +93,7 @@ namespace OOX
+ 			const CPath& GetReadPath();
+ 
+ 			ChartEx::CChartSpace m_oChartSpace;
++			std::wstring m_sKept;
+ 
+ 		private:
+ 			CPath m_oReadPath;
+-- 
+2.55.0
+

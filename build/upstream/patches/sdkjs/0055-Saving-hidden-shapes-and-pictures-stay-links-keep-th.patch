@@ -1,0 +1,608 @@
+From 61b22db2409144db82df07c370427480b6f48ae1 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 09:32:29 +0100
+Subject: [PATCH] Saving: hidden shapes and pictures stay, links keep their
+ details
+
+They were left out when read, so a save deleted them: now neither drawn,
+selected nor wrapped around. A chart that would be written as it was read says
+which part of the file it is (core 0220). A link keeps its frame, its history
+and its highlight. The strings of a protection were written with a length too
+many, and the settings with them came out empty.
+---
+ common/Drawings/CommonController.js       |  3 +-
+ common/Drawings/DrawingObjectsHandlers.js |  2 +
+ common/Drawings/Format/GroupShape.js      |  8 ++-
+ common/SerializeChart.js                  | 57 ++++++++++++++++-
+ common/Shapes/Serialize.js                | 39 +++++-------
+ common/Shapes/SerializeWriter.js          |  9 ++-
+ word/Editor/Hyperlink.js                  |  8 +++
+ word/Editor/Paragraph/ParaDrawing.js      | 11 +++-
+ word/Editor/Serialize2.js                 | 74 ++++++++++++++---------
+ 9 files changed, 147 insertions(+), 64 deletions(-)
+
+diff --git a/common/Drawings/CommonController.js b/common/Drawings/CommonController.js
+index fb5e1ca..e76050b 100644
+--- a/common/Drawings/CommonController.js
++++ b/common/Drawings/CommonController.js
+@@ -5934,7 +5934,8 @@
+ 							this.resetSelection();
+ 							var drawings = this.getDrawingObjects();
+ 							for (i = drawings.length - 1; i > -1; --i) {
+-								this.selectObject(drawings[i], 0);
++								if (!AscCommon.IsHiddenObj(drawings[i]))
++									this.selectObject(drawings[i], 0);
+ 							}
+ 						}
+ 					} else {
+diff --git a/common/Drawings/DrawingObjectsHandlers.js b/common/Drawings/DrawingObjectsHandlers.js
+index 67dfa32..17e72a1 100644
+--- a/common/Drawings/DrawingObjectsHandlers.js
++++ b/common/Drawings/DrawingObjectsHandlers.js
+@@ -312,6 +312,8 @@ function handleFloatObjects(drawingObjectsController, drawingArr, e, x, y, group
+     for(var i = drawingArr.length-1; i > -1; --i)
+     {
+         drawing = drawingArr[i];
++        if(AscCommon.IsHiddenObj(drawing))
++            continue;
+ 
+         switch(drawing.getObjectType())
+         {
+diff --git a/common/Drawings/Format/GroupShape.js b/common/Drawings/Format/GroupShape.js
+index 3254b85..7ebc107 100644
+--- a/common/Drawings/Format/GroupShape.js
++++ b/common/Drawings/Format/GroupShape.js
+@@ -441,7 +441,7 @@
+ 
+ 		CGroupShape.prototype.hit = function (x, y) {
+ 			for (var i = this.spTree.length - 1; i > -1; --i) {
+-				if (this.spTree[i].hit(x, y)) {
++				if (!AscCommon.IsHiddenObj(this.spTree[i]) && this.spTree[i].hit(x, y)) {
+ 					return true;
+ 				}
+ 			}
+@@ -476,8 +476,10 @@
+ 				graphics.SaveGrState();
+ 				graphics.AddClipRect(oClipRect.x, oClipRect.y, oClipRect.w, oClipRect.h);
+ 			}
+-			for (var i = 0; i < this.spTree.length; ++i)
+-				this.spTree[i].draw(graphics);
++			for (var i = 0; i < this.spTree.length; ++i) {
++				if (!AscCommon.IsHiddenObj(this.spTree[i]))
++					this.spTree[i].draw(graphics);
++			}
+ 
+ 
+ 			this.drawLocks(this.transform, graphics);
+diff --git a/common/SerializeChart.js b/common/SerializeChart.js
+index 4793309..5d10176 100644
+--- a/common/SerializeChart.js
++++ b/common/SerializeChart.js
+@@ -283,6 +283,7 @@ var c_oserct_chartspaceTHEMEOVERRIDE = 15;
+ var c_oserct_chartspaceXLSX = 16;
+ var c_oserct_chartspaceSTYLES = 17;
+ var c_oserct_chartspaceCOLORS = 18;
++var c_oserct_chartspaceKEPT = 100; // Ours: which part of the file it is, while nobody has changed it
+ var c_oserct_chartspaceXLSXEXTERNAL = 19;
+ var c_oserct_chartspaceXLSXZIP = 20;
+ 
+@@ -1448,8 +1449,48 @@ BinaryChartWriter.prototype.WriteCT_extLst = function (oVal) {
+ 		}
+ 		return bWriteExternalReference;
+ 	};
++// A chart that would be written as it was when it was read has not been changed: the host puts its part back
++function getChartState(chart) {
++    const writer = new BinaryChartWriter(new AscCommon.CMemory(false));
++    // Where it is on its page is not in its part
++    const spPr = chart.spPr;
++    const xfrm = spPr ? spPr.xfrm : null;
++    if (spPr) {
++        spPr.xfrm = null;
++        if (!spPr.Fill && !spPr.ln && !spPr.effectProps && !spPr.geometry && !spPr.scene3d && !spPr.sp3d)
++            chart.spPr = null;
++    }
++    if (chart.isChartEx())
++        writer.WriteCT_ChartExSpace(chart, undefined, true);
++    else
++        writer.WriteCT_ChartSpace(chart, undefined, true);
++    if (spPr) {
++        spPr.xfrm = xfrm;
++        chart.spPr = spPr;
++    }
++
++    let hash = 0x811c9dc5;
++    function add(data, length) {
++        for (let i = 0; i < length; ++i)
++            hash = Math.imul(hash ^ data[i], 0x01000193);
++    }
++    add(writer.memory.data, writer.memory.pos);
++    if (chart.XLSX)
++        add(chart.XLSX, chart.XLSX.length);
++    return writer.memory.pos + "-" + (hash >>> 0);
++}
++BinaryChartWriter.prototype.WriteKept = function (chart, oCopyPaste, bSkipWriteXLSX) {
++    if (!chart.keptPart || oCopyPaste || bSkipWriteXLSX || getChartState(chart) !== chart.keptState)
++        return;
++
++    const memory = this.memory;
++    this.bs.WriteItem(c_oserct_chartspaceKEPT, function () {
++        memory.WriteString3(chart.keptPart);
++    });
++};
+ BinaryChartWriter.prototype.WriteCT_ChartSpace = function (oVal, oCopyPaste, bSkipWriteXLSX) {
+     const oThis = this;
++    this.WriteKept(oVal, oCopyPaste, bSkipWriteXLSX);
+ 		const bWriteExternalReference = this.WriteCT_ChartXLSX(oVal, oCopyPaste, bSkipWriteXLSX);
+ 
+     if (null != oVal.date1904) {
+@@ -1561,6 +1602,7 @@ BinaryChartWriter.prototype.WriteCT_ChartSpace = function (oVal, oCopyPaste, bSk
+ };
+ BinaryChartWriter.prototype.WriteCT_ChartExSpace = function (oVal, oCopyPaste, bSkipWriteXLSX) {
+     var oThis = this;
++    this.WriteKept(oVal, oCopyPaste, bSkipWriteXLSX);
+ 	const bWriteExternalReference = this.WriteCT_ChartXLSX(oVal, oCopyPaste, bSkipWriteXLSX);
+     if(oVal.chartData !== null) {
+         this.bs.WriteItem(c_oserct_chartExSpaceCHARTDATA, function() {
+@@ -7159,6 +7201,8 @@ BinaryChartReader.prototype.ExternalReadCT_ChartSpace = function (length, val, c
+     });
+     if(val){
+ 		val.correctAxes();
++		if (val.keptPart)
++			val.keptState = getChartState(val);
+         }
+     /*if(this.curWorksheet) {
+         var aStyles = null;
+@@ -7380,6 +7424,8 @@ BinaryChartReader.prototype.ExternalReadCT_ChartExSpace = function (length, val,
+     });
+     if(val) {
+ 		val.correctAxes();
++		if (val.keptPart)
++			val.keptState = getChartState(val);
+ 	}
+     return res;
+ };
+@@ -7402,7 +7448,10 @@ BinaryChartReader.prototype.ReadCT_ChartSpace = function (type, length, val, cur
+ 			}
+ 			return res;
+ 		}
+-    if (c_oserct_chartspaceDATE1904 === type) {
++    if (c_oserct_chartspaceKEPT === type) {
++        val.keptPart = this.bcr.stream.GetString2LE(length);
++    }
++    else if (c_oserct_chartspaceDATE1904 === type) {
+         oNewVal = { m_val: null };
+         res = this.bcr.Read1(length, function (t, l) {
+             return oThis.ReadCT_Boolean(t, l, oNewVal);
+@@ -7575,7 +7624,11 @@ BinaryChartReader.prototype.ReadCT_ChartExSpace = function (type, length, val) {
+ 		}
+ 		return res;
+ 	}
+-    if(c_oserct_chartExSpaceCHARTDATA === type)
++    if (c_oserct_chartspaceKEPT === type)
++    {
++        val.keptPart = this.bcr.stream.GetString2LE(length);
++    }
++    else if(c_oserct_chartExSpaceCHARTDATA === type)
+     {
+         oNewVal = new AscFormat.CChartData();
+         res = this.bcr.Read1(length, function (t, l) {
+diff --git a/common/Shapes/Serialize.js b/common/Shapes/Serialize.js
+index ace5291..5162c5c 100644
+--- a/common/Shapes/Serialize.js
++++ b/common/Shapes/Serialize.js
+@@ -40,6 +40,8 @@ function IsHiddenObj(object)
+ {
+     if (!object)
+         return false;
++    if (object.parent && object.parent.docPr && object.parent.docPr.isHidden)
++        return true;
+     var _uniProps = object.getUniNvProps && object.getUniNvProps();
+     if (!_uniProps)
+         return false;
+@@ -6853,7 +6855,7 @@ function BinaryPPTYLoader()
+                             case 1:
+                             {
+                                 _object = this.ReadShape();
+-                                if (!IsHiddenObj(_object) && _object.spPr && _object.spPr.xfrm)
++                                if (_object.spPr && _object.spPr.xfrm)
+                                 {
+                                     shape.addToSpTree(shape.spTree.length,_object);
+                                     shape.spTree[shape.spTree.length-1].setGroup(shape);
+@@ -6866,7 +6868,7 @@ function BinaryPPTYLoader()
+                             case 8:
+                             {
+                                 _object = this.ReadPic(_type);
+-                                if (!IsHiddenObj(_object) && _object.spPr && _object.spPr.xfrm)
++                                if (_object.spPr && _object.spPr.xfrm)
+                                 {
+                                     shape.addToSpTree(shape.spTree.length,_object);
+                                     shape.spTree[shape.spTree.length-1].setGroup(shape);
+@@ -6876,7 +6878,7 @@ function BinaryPPTYLoader()
+                             case 3:
+                             {
+                                 _object = this.ReadCxn();
+-                                if (!IsHiddenObj(_object) && _object.spPr && _object.spPr.xfrm)
++                                if (_object.spPr && _object.spPr.xfrm)
+                                 {
+                                     shape.addToSpTree(shape.spTree.length,_object);
+                                     shape.spTree[shape.spTree.length-1].setGroup(shape);
+@@ -6886,7 +6888,7 @@ function BinaryPPTYLoader()
+                             case 4:
+                             {
+                                 _object = this.ReadGroupShape();
+-                                if (!IsHiddenObj(_object) && _object.spPr && _object.spPr.xfrm && _object.spTree.length > 0)
++                                if (_object.spPr && _object.spPr.xfrm && _object.spTree.length > 0)
+                                 {
+                                     shape.addToSpTree(shape.spTree.length,_object);
+                                     shape.spTree[shape.spTree.length-1].setGroup(shape);
+@@ -6943,7 +6945,6 @@ function BinaryPPTYLoader()
+     {
+         let s = this.stream;
+ 
+-        let bIsNoSlideSpTree = this.IsNoSlideSpTree();
+         let _type = s.GetUChar();
+         let _object;
+         switch (_type)
+@@ -6951,14 +6952,7 @@ function BinaryPPTYLoader()
+             case 1:
+             {
+                 _object = this.ReadShape();
+-                if (!IsHiddenObj(_object) || bIsNoSlideSpTree)
+-                {
+-                    _object.setParent2(this.TempMainObject);
+-                }
+-                else
+-                {
+-                    _object = null;
+-                }
++                _object.setParent2(this.TempMainObject);
+                 break;
+             }
+             case 6:
+@@ -7001,14 +6995,7 @@ function BinaryPPTYLoader()
+         }
+         if(_object)
+         {
+-            if (!IsHiddenObj(_object) || bIsNoSlideSpTree)
+-            {
+-                _object.setParent2(this.TempMainObject);
+-            }
+-            else
+-            {
+-                _object = null
+-            }
++            _object.setParent2(this.TempMainObject);
+         }
+         let nCurPos = s.cur;
+         let nType = s.GetUChar();
+@@ -10559,6 +10546,7 @@ function BinaryPPTYLoader()
+                                         if (_run.hlink.tooltip) {
+                                           hyperlink.SetToolTip(_run.hlink.tooltip);
+                                         }
++                                        hyperlink.Kept = _run.hlink;
+                                         // if(!_run.Unifill)
+                                         // {
+                                         //     _run.Unifill = AscFormat.CreateUniFillSchemeColorWidthTint(11, 0);
+@@ -10714,6 +10702,7 @@ function BinaryPPTYLoader()
+                                         if (_run.hlink.tooltip) {
+                                           hyperlink.SetToolTip(_run.hlink.tooltip);
+                                         }
++                                        hyperlink.Kept = _run.hlink;
+                                     }
+                                     var text_pr = new CTextPr();
+                                     if(_run.Unifill && !_run.Unifill.fill)
+@@ -11737,7 +11726,7 @@ function BinaryPPTYLoader()
+                                 case 1:
+                                 {
+                                     sp = this.ReadShape();
+-                                    if(!IsHiddenObj(sp) && sp.spPr && sp.spPr.xfrm){
++                                    if(sp.spPr && sp.spPr.xfrm){
+                                         sp.setGroup(shape);
+                                         shape.addToSpTree(shape.spTree.length, sp);
+                                     }
+@@ -11749,7 +11738,7 @@ function BinaryPPTYLoader()
+                                 case 8:
+                                 {
+                                     sp = this.ReadPic(_type);
+-                                    if(!IsHiddenObj(sp) && sp.spPr && sp.spPr.xfrm){
++                                    if(sp.spPr && sp.spPr.xfrm){
+                                         sp.setGroup(shape);
+                                         shape.addToSpTree(shape.spTree.length, sp);
+                                     }
+@@ -11758,7 +11747,7 @@ function BinaryPPTYLoader()
+                                 case 3:
+                                 {
+                                     sp = this.ReadCxn();
+-                                    if(!IsHiddenObj(sp) && sp.spPr && sp.spPr.xfrm) {
++                                    if(sp.spPr && sp.spPr.xfrm) {
+                                         sp.setGroup(shape);
+                                         shape.addToSpTree(shape.spTree.length, sp);
+                                     }
+@@ -11767,7 +11756,7 @@ function BinaryPPTYLoader()
+                                 case 4:
+                                 {
+                                     sp = this.ReadGroupShape();
+-                                    if(sp && !IsHiddenObj(sp) && sp.spPr && sp.spPr.xfrm && sp.spTree.length > 0 ) {
++                                    if(sp && sp.spPr && sp.spPr.xfrm && sp.spTree.length > 0 ) {
+                                         sp.setGroup(shape);
+                                         shape.addToSpTree(shape.spTree.length, sp);
+                                     }
+diff --git a/common/Shapes/SerializeWriter.js b/common/Shapes/SerializeWriter.js
+index 92e83ec..de95c1d 100644
+--- a/common/Shapes/SerializeWriter.js
++++ b/common/Shapes/SerializeWriter.js
+@@ -2328,8 +2328,15 @@ function CBinaryFileWriter()
+         }
+ 
+         oThis._WriteString1(0, url);
++        // What the editor has no place for of a link, while it leads where it did
++        const kept = hlink.Kept && hlink.Kept.id === hlink.Value ? hlink.Kept : {};
++        oThis._WriteString2(1, kept.invalidUrl);
+         oThis._WriteString2(2, action);
++        oThis._WriteString2(3, kept.tgtFrame);
+         oThis._WriteString2(4, hlink.tooltip);
++        oThis._WriteBool2(5, kept.history);
++        oThis._WriteBool2(6, kept.highlightClick);
++        oThis._WriteBool2(7, kept.endSnd);
+ 
+         oThis.WriteUChar(g_nodeAttributeEnd);
+     };
+@@ -3448,7 +3455,7 @@ function CBinaryFileWriter()
+                 }
+                 case para_Hyperlink:
+                 {
+-                    var _hObj = { Value : _elem.GetValue(), tooltip: _elem.ToolTip};
++                    var _hObj = { Value : _elem.GetValue(), tooltip: _elem.ToolTip, Kept: _elem.Kept};
+                     var _content_len_h = _elem.Content.length;
+ 
+                     for (var hi = 0; hi < _content_len_h; hi++)
+diff --git a/word/Editor/Hyperlink.js b/word/Editor/Hyperlink.js
+index 3c24bf5..2ff74ea 100644
+--- a/word/Editor/Hyperlink.js
++++ b/word/Editor/Hyperlink.js
+@@ -41,6 +41,7 @@ function ParaHyperlink()
+     this.Visited = false;
+     this.ToolTip = "";
+     this.Anchor  = "";
++    this.Kept    = null; // What the file says of the link and nothing here uses
+ 
+     // Добавляем данный класс в таблицу Id (обязательно в конце конструктора)
+     AscCommon.g_oTableId.Add( this, this.Id );
+@@ -74,8 +75,15 @@ ParaHyperlink.prototype.Copy = function(Selected, oPr)
+     NewHyperlink.SetToolTip(this.ToolTip);
+     NewHyperlink.SetAnchor(this.Anchor);
+     NewHyperlink.Visited = this.Visited;
++    NewHyperlink.Kept = this.Kept;
+     return NewHyperlink;
+ };
++ParaHyperlink.prototype.keep = function(name, value)
++{
++    if (!this.Kept)
++        this.Kept = {};
++    this.Kept[name] = value;
++};
+ 
+ ParaHyperlink.prototype.GetSelectedElementsInfo = function(Info, ContentPos, Depth)
+ {
+diff --git a/word/Editor/Paragraph/ParaDrawing.js b/word/Editor/Paragraph/ParaDrawing.js
+index 7bca437..72e591a 100644
+--- a/word/Editor/Paragraph/ParaDrawing.js
++++ b/word/Editor/Paragraph/ParaDrawing.js
+@@ -1224,9 +1224,14 @@ ParaDrawing.prototype.Draw = function( X, Y, pGraphics, PDSE)
+ 	pGraphics.End_Command();
+ };
+ 
++// Kept in the document, and neither drawn nor in the way
++ParaDrawing.prototype.isHidden = function()
++{
++	return !!(this.docPr && this.docPr.isHidden) || AscCommon.IsHiddenObj(this.GraphicObj);
++};
+ ParaDrawing.prototype.Measure = function()
+ {
+-	if (!this.GraphicObj)
++	if (!this.GraphicObj || this.isHidden())
+ 	{
+ 		this.Width  = 0;
+ 		this.Height = 0;
+@@ -1892,7 +1897,7 @@ ParaDrawing.prototype.SetForceNoWrap = function(noWrap)
+ };
+ ParaDrawing.prototype.Use_TextWrap = function()
+ {
+-	if (this.IsInline())
++	if (this.IsInline() || this.isHidden())
+ 		return false;
+ 	
+ 	// TODO: Проверить, возможно данную проверку можно заменить на Paragraph.IsInline()
+@@ -2507,7 +2512,7 @@ ParaDrawing.prototype.draw = function(graphics, PDSE)
+ {
+ 	let iO = AscCommon.isRealObject;
+ 	let iN = AscFormat.isRealNumber;
+-	if (this.GraphicObj)
++	if (this.GraphicObj && !this.isHidden())
+ 	{
+ 		graphics.SaveGrState();
+ 		let bInline = this.Is_Inline();
+diff --git a/word/Editor/Serialize2.js b/word/Editor/Serialize2.js
+index 80c8ee4..f229def 100644
+--- a/word/Editor/Serialize2.js
++++ b/word/Editor/Serialize2.js
+@@ -5982,8 +5982,18 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
+             this.memory.WriteString2(sTooltip);
+         }
+         this.bs.WriteItem(c_oSer_HyperlinkType.History, function(){
+-            oThis.memory.WriteBool(true);
++            oThis.memory.WriteBool(!oHyperlink.Kept || false !== oHyperlink.Kept.history);
+         });	
++        if (oHyperlink.Kept && oHyperlink.Kept.docLocation)
++        {
++            this.memory.WriteByte(c_oSer_HyperlinkType.DocLocation);
++            this.memory.WriteString2(oHyperlink.Kept.docLocation);
++        }
++        if (oHyperlink.Kept && oHyperlink.Kept.tgtFrame)
++        {
++            this.memory.WriteByte(c_oSer_HyperlinkType.TgtFrame);
++            this.memory.WriteString2(oHyperlink.Kept.tgtFrame);
++        }
+         //Content
+         this.bs.WriteItem(c_oSer_HyperlinkType.Content, function () {
+             oThis.WriteParagraphContent(oHyperlink, bUseSelection, false);
+@@ -6500,6 +6510,18 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
+ 				this.memory.WriteBool(img.behindDoc);
+ 			}
+ 			this.WriteDistance(img);
++            if(false === img.AllowOverlap)
++            {
++                this.memory.WriteByte(c_oSerImageType2.AllowOverlap);
++                this.memory.WriteByte(c_oSerPropLenType.Byte);
++                this.memory.WriteBool(false);
++            }
++            if(img.Locked)
++            {
++                this.memory.WriteByte(c_oSerImageType2.Locked);
++                this.memory.WriteByte(c_oSerPropLenType.Byte);
++                this.memory.WriteBool(true);
++            }
+             if(null != img.LayoutInCell)
+             {
+                 this.memory.WriteByte(c_oSerImageType2.LayoutInCell);
+@@ -7933,13 +7955,13 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
+ 		if (null != oDocProtect.algIdExt)
+ 		{
+ 			this.bs.WriteItem(c_oDocProtect.AlgIdExt, function () {
+-				oThis.memory.WriteString2(oDocProtect.algIdExt);
++				oThis.memory.WriteString3(oDocProtect.algIdExt);
+ 			});
+ 		}
+ 		if (null != oDocProtect.algIdExtSource)
+ 		{
+ 			this.bs.WriteItem(c_oDocProtect.AlgIdExtSource, function () {
+-				oThis.memory.WriteString2(oDocProtect.algIdExtSource);
++				oThis.memory.WriteString3(oDocProtect.algIdExtSource);
+ 			});
+ 		}
+ 		if (null != oDocProtect.cryptAlgorithmClass)
+@@ -7962,8 +7984,8 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
+ 		}
+ 		if (null != oDocProtect.cryptProvider)
+ 		{
+-			this.bs.WriteItem(c_oDocProtect.cryptProvider, function () {
+-				oThis.memory.WriteString2(oDocProtect.cryptProvider);
++			this.bs.WriteItem(c_oDocProtect.CryptProvider, function () {
++				oThis.memory.WriteString3(oDocProtect.cryptProvider);
+ 			});
+ 		}
+ 		if (null != oDocProtect.cryptProviderType)
+@@ -7975,13 +7997,13 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
+ 		if (null != oDocProtect.cryptProviderTypeExt)
+ 		{
+ 			this.bs.WriteItem(c_oDocProtect.CryptProviderTypeExt, function () {
+-				oThis.memory.WriteString2(oDocProtect.cryptProviderTypeExt);
++				oThis.memory.WriteString3(oDocProtect.cryptProviderTypeExt);
+ 			});
+ 		}
+ 		if (null != oDocProtect.cryptProviderTypeExtSource)
+ 		{
+ 			this.bs.WriteItem(c_oDocProtect.CryptProviderTypeExtSource, function () {
+-				oThis.memory.WriteString2(oDocProtect.cryptProviderTypeExtSource);
++				oThis.memory.WriteString3(oDocProtect.cryptProviderTypeExtSource);
+ 			});
+ 		}
+ 	}
+@@ -8003,13 +8025,13 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
+ 		if (oWriteProtect.hashValue)
+ 		{
+ 			this.bs.WriteItem(c_oWriteProtect.HashValue, function () {
+-				oThis.memory.WriteString2(oWriteProtect.hashValue);
++				oThis.memory.WriteString3(oWriteProtect.hashValue);
+ 			});
+ 		}
+ 		if (oWriteProtect.SaltValue)
+ 		{
+ 			this.bs.WriteItem(c_oWriteProtect.SaltValue, function () {
+-				oThis.memory.WriteString2(oWriteProtect.SaltValue);
++				oThis.memory.WriteString3(oWriteProtect.SaltValue);
+ 			});
+ 		}
+ 		if (oWriteProtect.spinCount)
+@@ -8022,13 +8044,13 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
+ 		if (oWriteProtect.algIdExt)
+ 		{
+ 			this.bs.WriteItem(c_oWriteProtect.AlgIdExt, function () {
+-				oThis.memory.WriteString2(oWriteProtect.algIdExt);
++				oThis.memory.WriteString3(oWriteProtect.algIdExt);
+ 			});
+ 		}
+ 		if (oWriteProtect.algIdExtSource)
+ 		{
+ 			this.bs.WriteItem(c_oWriteProtect.AlgIdExtSource, function () {
+-				oThis.memory.WriteString2(oWriteProtect.algIdExtSource);
++				oThis.memory.WriteString3(oWriteProtect.algIdExtSource);
+ 			});
+ 		}
+ 		if (oWriteProtect.cryptAlgorithmClass)
+@@ -8052,7 +8074,7 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
+ 		if (oWriteProtect.cryptProvider)
+ 		{
+ 			this.bs.WriteItem(c_oWriteProtect.CryptProvider, function () {
+-				oThis.memory.WriteString2(oWriteProtect.cryptProvider);
++				oThis.memory.WriteString3(oWriteProtect.cryptProvider);
+ 			});
+ 		}
+ 		if (oWriteProtect.cryptProviderType)
+@@ -8064,13 +8086,13 @@ function BinarySettingsTableWriter(memory, doc, saveParams)
+ 		if (oWriteProtect.cryptProviderTypeExt)
+ 		{
+ 			this.bs.WriteItem(c_oWriteProtect.CryptProviderTypeExt, function () {
+-				oThis.memory.WriteString2(oWriteProtect.cryptProviderTypeExt);
++				oThis.memory.WriteString3(oWriteProtect.cryptProviderTypeExt);
+ 			});
+ 		}
+ 		if (oWriteProtect.cryptProviderTypeExtSource)
+ 		{
+ 			this.bs.WriteItem(c_oWriteProtect.CryptProviderTypeExtSource, function () {
+-				oThis.memory.WriteString2(oWriteProtect.cryptProviderTypeExtSource);
++				oThis.memory.WriteString3(oWriteProtect.cryptProviderTypeExtSource);
+ 			});
+ 		}
+ 	}
+@@ -12425,15 +12447,15 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
+         else if (c_oSer_HyperlinkType.Tooltip === type) {
+ 			oNewHyperlink.SetToolTip(this.stream.GetString2LE(length));
+         }
+-        // else if (c_oSer_HyperlinkType.History === type) {
+-        //     oNewHyperlink.History = this.stream.GetBool();
+-        // }
+-        // else if (c_oSer_HyperlinkType.DocLocation === type) {
+-        //     oNewHyperlink.DocLocation = this.stream.GetString2LE(length);
+-        // }
+-        // else if (c_oSer_HyperlinkType.TgtFrame === type) {
+-        //     oNewHyperlink.TgtFrame = this.stream.GetString2LE(length);
+-        // }
++        else if (c_oSer_HyperlinkType.History === type) {
++            oNewHyperlink.keep("history", this.stream.GetBool());
++        }
++        else if (c_oSer_HyperlinkType.DocLocation === type) {
++            oNewHyperlink.keep("docLocation", this.stream.GetString2LE(length));
++        }
++        else if (c_oSer_HyperlinkType.TgtFrame === type) {
++            oNewHyperlink.keep("tgtFrame", this.stream.GetString2LE(length));
++        }
+         else if (c_oSer_HyperlinkType.Content === type) {
+             res = this.bcr.Read1(length, function (t, l) {
+                 return oThis.ReadParagraphContent(t, l, oNewHyperlink);
+@@ -12745,12 +12767,6 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
+ 				}
+ 			}
+ 
+-			if(AscCommon.isRealObject(oParaDrawing.docPr) && oParaDrawing.docPr.isHidden)
+-			{
+-				oParaDrawing.GraphicObj = null;
+-				GraphicObj = null;
+-			}
+-
+ 			if(GraphicObj)
+ 			{
+ 				if(GraphicObj.bEmptyTransform)
+-- 
+2.55.0
+

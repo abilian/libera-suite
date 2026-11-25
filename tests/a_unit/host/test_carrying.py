@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from libera.host.carrying import OFFICE, RELS, TYPES, P, W, carry_over
+from libera.host.carrying import OFFICE, RELS, TYPES, P, W, carry_over, identity_of
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -244,3 +244,73 @@ def test_what_is_not_a_package_is_left_alone(tmp_path):
     before = written.read_bytes()
     carry_over(original, written)
     assert written.read_bytes() == before
+
+
+CHART = f"{OFFICE}/chart"
+BUBBLES = '<c:chartSpace xmlns:c="c"><c:bubbleChart/></c:chartSpace>'
+POINTS = '<c:chartSpace xmlns:c="c"><c:scatterChart/></c:chartSpace>'
+
+
+def deck(chart: str, **others: str) -> dict[str, str]:
+    """A slide and its chart, with its workbook and its colours."""
+    return {
+        "[Content_Types].xml": types(**{f"/{n}": "kind" for n in others}),
+        "_rels/.rels": rels(DECK),
+        "ppt/presentation.xml": presentation("<p:sldSz/>"),
+        "ppt/slides/slide1.xml": "<slide/>",
+        "ppt/slides/_rels/slide1.xml.rels": rels((
+            "rId1",
+            CHART,
+            "../charts/chart1.xml",
+        )),
+        "ppt/charts/chart1.xml": chart,
+        "ppt/charts/_rels/chart1.xml.rels": rels(
+            *(
+                (f"rId{n}", f"{OFFICE}/kind{n}", f"../../{name}")
+                for n, name in enumerate(others)
+            )
+        ),
+        **others,
+    }
+
+
+def marked(chart: str, kept: str) -> str:
+    size, number = identity_of(kept.encode())
+    return chart.replace(
+        "<c:chartSpace", f"<!--libera:kept:{size}-{number}:--><c:chartSpace", 1
+    )
+
+
+@pytest.mark.parametrize("of", [BUBBLES, POINTS.replace("scatter", "radar")])
+def test_a_chart_nobody_changed_is_the_one_there_was(tmp_path, of):
+    """Found by its bytes, whatever its name: another's is not taken."""
+    old = deck(
+        BUBBLES, **{"ppt/embeddings/a.xlsx": "book", "ppt/charts/colors1.xml": "<c/>"}
+    )
+    new = deck(
+        marked(POINTS, of),
+        **{"ppt/embeddings/b.xlsx": "another", "ppt/charts/colors1.xml": "<d/>"},
+    )
+    written = package(tmp_path / "new.pptx", new)
+    carry_over(package(tmp_path / "old.pptx", old), written)
+
+    parts = read(written)
+    if of != BUBBLES:
+        assert parts == new
+        return
+    assert parts["ppt/charts/chart1.xml"] == BUBBLES
+    assert parts["ppt/embeddings/a.xlsx"] == "book"
+    assert parts["ppt/charts/colors1.xml"] == "<c/>"
+    assert "ppt/embeddings/b.xlsx" not in parts
+    assert "b.xlsx" not in parts["[Content_Types].xml"]
+    assert "ppt/charts/colors1.xml" in parts["[Content_Types].xml"]
+    targets = re.findall(r'Target="([^"]*)"', parts["ppt/charts/_rels/chart1.xml.rels"])
+    assert sorted(targets) == ["../embeddings/a.xlsx", "colors1.xml"]
+
+
+def test_a_chart_that_was_changed_stays_as_it_was_written(tmp_path):
+    old = deck(BUBBLES, **{"ppt/embeddings/a.xlsx": "book"})
+    new = deck(POINTS, **{"ppt/embeddings/b.xlsx": "another"})
+    written = package(tmp_path / "new.pptx", new)
+    carry_over(package(tmp_path / "old.pptx", old), written)
+    assert read(written)["ppt/charts/chart1.xml"] == POINTS

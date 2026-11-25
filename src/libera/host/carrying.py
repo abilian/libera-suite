@@ -65,6 +65,7 @@ class Package:
         self.archive = archive
         self.there = set(archive.namelist())
         self.changed: dict[str, bytes] = {}
+        self.gone: set[str] = set()
 
     def __contains__(self, part: str) -> bool:
         return part in self.there
@@ -78,10 +79,16 @@ class Package:
         self.there.add(part)
         self.changed[part] = data
 
+    def remove(self, part: str) -> None:
+        self.there.discard(part)
+        self.changed.pop(part, None)
+        self.gone.add(part)
+
     def write(self, path: pathlib.Path) -> None:
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as out:
             for entry in self.archive.infolist():
-                if entry.filename not in self.changed and not entry.is_dir():
+                skipped = entry.filename in self.changed or entry.filename in self.gone
+                if not (skipped or entry.is_dir()):
                     with (
                         self.archive.open(entry) as src,
                         out.open(entry, "w") as dst,
@@ -188,10 +195,10 @@ class _Carrier:
                 f" ContentType={quoteattr(kind)}/>",
             )
         for link in _links(self.old, part):
-            self.link(name, link, self._brought(part, link))
+            self.link(name, link, self.brought(part, link))
         return name
 
-    def _brought(self, part: str, link: Link) -> str:
+    def brought(self, part: str, link: Link) -> str:
         if link.external:
             return link.target
         target = _target(part, link)
@@ -312,6 +319,90 @@ def _last_printed(carrier: _Carrier) -> None:
         )
 
 
+# What core writes into a chart nobody has changed: which part of the file it is.
+KEPT = re.compile(rb"<!--libera:kept:(\d+)-(\d+):-->")
+
+
+def identity_of(data: bytes) -> tuple[int, int]:
+    """As core has it: the number of bytes, and their FNV-1a of 64 bits."""
+    found = 14695981039346656037
+    for byte in data:
+        found = (found ^ byte) * 1099511628211 & 0xFFFFFFFFFFFFFFFF
+    return len(data), found
+
+
+def _unchanged(carrier: _Carrier) -> None:
+    """The charts that nobody has changed, as they were, with what hangs off
+    each. The editor draws a bubble as a point and has no pie of a pie, and
+    what it wrote of those was that."""
+    old, new = carrier.old, carrier.new
+    charts = {
+        part: (int(kept[1]), int(kept[2]))
+        for part in new.there
+        if re.fullmatch(r"(?:ppt|word|xl)/charts/\w+\.xml", part)
+        and (kept := KEPT.search(new[part][:500]))
+    }
+    if not charts:
+        return
+    sizes = {size for size, _ in charts.values()}
+    parts = [p for p in old.there if "/charts/" in p and p.endswith(".xml")]
+    known = {
+        identity_of(old[p]): p
+        for p in parts
+        if old.archive.getinfo(p).file_size in sizes
+    }
+    sources = {
+        part: known[identity] for part, identity in charts.items() if identity in known
+    }
+    dropped: set[str] = set()
+    for part in sources:
+        dropped |= {
+            _target(part, link) for link in _links(new, part) if not link.external
+        }
+        if _rels_of(part) in new:
+            new.remove(_rels_of(part))
+    _drop(new, dropped)
+    for part, source in sources.items():
+        new[part] = old[source]
+        carrier.names[source] = part  # what it refers to is from there
+        for link in _links(old, source):
+            carrier.link(part, link, carrier.brought(source, link))
+
+
+def _drop(parts: Package, names: set[str]) -> None:
+    """The parts that nothing refers to any more, and what only they did."""
+    while names:
+        used = {
+            _target(of, link)
+            for rels in parts.there
+            if rels.endswith(".rels")
+            for of in [
+                posixpath.normpath(
+                    f"{posixpath.dirname(rels)}/../{posixpath.basename(rels)[:-5]}"
+                )
+            ]
+            for link in _links(parts, "" if rels == "_rels/.rels" else of)
+            if not link.external
+        }
+        unused = {name for name in names if name in parts and name not in used}
+        names = {
+            _target(name, link)
+            for name in unused
+            for link in _links(parts, name)
+            if not link.external
+        }
+        types = parts["[Content_Types].xml"].decode()
+        for name in unused:
+            types = re.sub(
+                rf'<Override [^>]*PartName="/{re.escape(name)}"[^>]*/>', "", types
+            )
+            parts.remove(name)
+            if _rels_of(name) in parts:
+                parts.remove(_rels_of(name))
+        if unused:
+            parts["[Content_Types].xml"] = types.encode()
+
+
 STEPS = {
     PRESENTATION: _presentation,
     FONT_TABLE: _fonts,
@@ -346,6 +437,14 @@ def _sheets(parts: Package) -> dict[str, str]:
     }
 
 
+def _tables(parts: Package) -> dict[str, str]:
+    return {
+        _parse(parts[part]).get("displayName", ""): part
+        for part in parts.there
+        if re.fullmatch(r"xl/tables/\w+\.xml", part)
+    }
+
+
 def _definitions(carrier: _Carrier) -> None:
     old, new = carrier.old, carrier.new
     changed = {
@@ -364,6 +463,16 @@ def _definitions(carrier: _Carrier) -> None:
             changed[part] = definitions.sheet(
                 old[sheets[name]].decode(), new[part].decode()
             )
+    if WORKBOOK in old and WORKBOOK in new:
+        changed[WORKBOOK] = definitions.workbook(
+            old[WORKBOOK].decode(), new[WORKBOOK].decode()
+        )
+        tables = _tables(old)
+        for name, part in _tables(new).items():
+            if name in tables:
+                changed[part] = definitions.table(
+                    old[tables[name]].decode(), new[part].decode()
+                )
     for part, text in changed.items():
         if text.encode() != new[part]:
             _parse(text.encode())  # what is not XML raises, and is not written
@@ -390,6 +499,7 @@ def _carry(old: Package, new: Package) -> None:
     for part, step in STEPS.items():
         if part in old and part in new:
             step(carrier)
+    _unchanged(carrier)
     _definitions(carrier)
 
 
