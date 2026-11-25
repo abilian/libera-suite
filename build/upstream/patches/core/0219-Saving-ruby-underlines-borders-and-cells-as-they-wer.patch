@@ -1,0 +1,1603 @@
+From 7ff0d6663945fbaac9b06412b1fb522a6097ce2e Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 07:59:16 +0100
+Subject: [PATCH] Saving: ruby, underlines, borders and cells as they were; hue
+ and light of colours
+
+Ruby, soft hyphens and symbols go to the editor as the text that stands for
+them, with what to write back for it (sdkjs 0054). The kind of an underline,
+the shadow and frame of a border, a cell's diagonals, hidden rows, tables from
+right to left, indents in characters, justifications and what a content control
+accepts are given back while the editor's value agrees. Colours given as light
+or as hue, saturation and luminance are read; a cell's bevel and the ends of
+its lines, an underline's line and custom dashes are kept. What is before and
+after a row keeps its width.
+---
+ .../Document/BinReader/BinaryReaderD.cpp      | 203 +++++++++++++-
+ .../Binary/Document/BinReader/BinaryReaderD.h |   4 +
+ .../Document/BinReader/ReaderClasses.cpp      |   2 +-
+ .../BinWriter/BinReaderWriterDefines.h        |  14 +-
+ .../Document/BinWriter/BinaryWriterD.cpp      | 257 ++++++++++++++++--
+ .../Binary/Document/BinWriter/BinaryWriterD.h |   2 +-
+ OOXML/Common/ComplexTypes.cpp                 |   2 +-
+ OOXML/Common/SimpleTypes_Spreadsheet.cpp      |   4 +-
+ OOXML/DocxFormat/Logic/Run.cpp                |   2 +
+ OOXML/DocxFormat/Logic/RunContent.cpp         |  73 ++++-
+ OOXML/DocxFormat/Logic/RunContent.h           |   8 +
+ OOXML/DocxFormat/Logic/Sdt.cpp                |   6 +-
+ .../PPTXFormat/Limit/TextAutonumberScheme.cpp |   2 +-
+ OOXML/PPTXFormat/Logic/Cell3D.cpp             |   9 +-
+ OOXML/PPTXFormat/Logic/Colors/SrgbClr.cpp     |  53 +++-
+ OOXML/PPTXFormat/Logic/Colors/SrgbClr.h       |   2 +
+ OOXML/PPTXFormat/Logic/Ln.cpp                 |  32 ++-
+ OOXML/PPTXFormat/Logic/Ln.h                   |   1 +
+ OOXML/PPTXFormat/Logic/RunProperties.cpp      |  15 +
+ OOXML/PPTXFormat/Logic/RunProperties.h        |   2 +
+ .../Logic/Table/TableCellProperties.cpp       |  75 ++++-
+ .../Logic/Table/TableCellProperties.h         |   4 +
+ .../Logic/Table/TableProperties.cpp           |   6 +-
+ OOXML/PPTXFormat/Logic/UniColor.cpp           |   6 +-
+ 24 files changed, 714 insertions(+), 70 deletions(-)
+
+diff --git a/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp b/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
+index e147ac7..fb08603 100644
+--- a/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
++++ b/OOXML/Binary/Document/BinReader/BinaryReaderD.cpp
+@@ -84,6 +84,7 @@ public:
+ 	nullable<OOX::Logic::CRunProperty> m_oEndPr;
+ 	nullable<OOX::Logic::CRunProperty> m_oRPr;
+ 	int m_nType;
++	std::wstring m_sKept;
+ 	
+ 	SdtWraper(int nType) : m_nType(nType) {}
+ 	~SdtWraper() {}
+@@ -361,7 +362,22 @@ int Binary_CommonReader2::ReadBorder(BYTE type, long length, void* poResult)
+ 	else if (c_oSerBorderType::ValueType == type)
+ 	{
+ 		pBorder->m_oVal.Init();
+-		pBorder->m_oVal->SetValue((SimpleTypes::EBorder)m_oBufferedStream.GetLong());
++		_INT32 nVal = m_oBufferedStream.GetLong();
++		if (nVal > 0)
++		{
++			if (nVal & 0x10000)
++			{
++				pBorder->m_oShadow.Init();
++				pBorder->m_oShadow->FromBool(0 != (nVal & 0x20000));
++			}
++			if (nVal & 0x40000)
++			{
++				pBorder->m_oFrame.Init();
++				pBorder->m_oFrame->FromBool(0 != (nVal & 0x80000));
++			}
++			nVal &= 0xFFFF;
++		}
++		pBorder->m_oVal->SetValue((SimpleTypes::EBorder)nVal);
+ 	}
+ 	else if ( c_oSerBorderType::ColorTheme == type )
+ 	{
+@@ -938,9 +954,18 @@ int Binary_rPrReader::ReadContent(BYTE type, long length, void* poResult)
+ 		}break;		
+ 		case c_oSerProp_rPrType::Kept:
+ 		{
+-			OOX::Logic::CRunProperty oKept;
+-			if (ReadKept(m_oBufferedStream.GetString3(length), oKept))
++			std::wstring sKept = m_oBufferedStream.GetString3(length);
++			const size_t nPiece = sKept.find(L'\x0001');
++			if (std::wstring::npos != nPiece)
+ 			{
++				m_sPiece = sKept.substr(nPiece);
++				sKept.resize(nPiece);
++			}
++			OOX::Logic::CRunProperty oKept;
++			if (ReadKept(sKept, oKept))
++			{
++				if (oKept.m_oU.IsInit() && (oKept.m_oU->m_oVal.IsInit() ? (pRPr->m_oU.IsInit() && pRPr->m_oU->m_oVal.IsInit() && SimpleTypes::underlineNone != pRPr->m_oU->m_oVal->GetValue()) : !pRPr->m_oU.IsInit()))
++					pRPr->m_oU = oKept.m_oU;
+ #define LIBERA_KEEP(FIELD) if (oKept.FIELD.IsInit()) pRPr->FIELD = oKept.FIELD;
+ 				KEPT_OF_RUN(LIBERA_KEEP)
+ #undef LIBERA_KEEP
+@@ -1138,6 +1163,35 @@ int Binary_pPrReader::ReadContent(BYTE type, long length, void* poResult)
+ #define LIBERA_KEEP(FIELD) if (oKept.FIELD.IsInit()) pPPr->FIELD = oKept.FIELD;
+ 			KEPT_OF_PARAGRAPH(LIBERA_KEEP)
+ #undef LIBERA_KEEP
++			if (oKept.m_oPBdr.IsInit() && oKept.m_oPBdr->m_oBar.IsInit())
++			{
++				if (!pPPr->m_oPBdr.IsInit())
++					pPPr->m_oPBdr.Init();
++				pPPr->m_oPBdr->m_oBar = oKept.m_oPBdr->m_oBar;
++			}
++			if (oKept.m_oFramePr.IsInit() && pPPr->m_oFramePr.IsInit())
++				pPPr->m_oFramePr->m_oAnchorLock = oKept.m_oFramePr->m_oAnchorLock;
++			if (oKept.m_oJc.IsInit() && oKept.m_oJc->m_oVal.IsInit() && pPPr->m_oJc.IsInit() && pPPr->m_oJc->m_oVal.IsInit())
++			{
++				const SimpleTypes::EJc eKept = oKept.m_oJc->m_oVal->GetValue();
++				const bool bBoth = SimpleTypes::jcDistribute == eKept || SimpleTypes::jcThaiDistribute == eKept;
++				const SimpleTypes::EJc eNow = pPPr->m_oJc->m_oVal->GetValue();
++				if (bBoth ? SimpleTypes::jcBoth == eNow : (SimpleTypes::jcLeft == eNow || SimpleTypes::jcStart == eNow))
++					pPPr->m_oJc = oKept.m_oJc;
++			}
++			if (oKept.m_oInd.IsInit())
++			{
++				if (!pPPr->m_oInd.IsInit())
++					pPPr->m_oInd.Init();
++				ComplexTypes::Word::CInd& oInd = *pPPr->m_oInd;
++				const ComplexTypes::Word::CInd& oWas = *oKept.m_oInd;
++#define LIBERA_AGREE(FIELD, CHARS) if (oWas.CHARS.IsInit() && (oWas.FIELD.IsInit() ? oWas.FIELD->ToTwips() : 0) == (oInd.FIELD.IsInit() ? oInd.FIELD->ToTwips() : 0)) oInd.CHARS = oWas.CHARS;
++				LIBERA_AGREE(m_oStart, m_oStartChars)
++				LIBERA_AGREE(m_oEnd, m_oEndChars)
++				LIBERA_AGREE(m_oFirstLine, m_oFirstLineChars)
++				LIBERA_AGREE(m_oHanging, m_oHangingChars)
++#undef LIBERA_AGREE
++			}
+ 		}
+ 	}break;
+ 	case c_oSerProp_pPrType::CnfStyle:
+@@ -1628,6 +1682,10 @@ int Binary_pPrReader::Read_SecPr(BYTE type, long length, void* poResult)
+ #define LIBERA_KEEP(FIELD) if (oKept.FIELD.IsInit()) pSectPr->FIELD = oKept.FIELD;
+ 			KEPT_OF_SECTION(LIBERA_KEEP)
+ #undef LIBERA_KEEP
++			// The number of a paper, while it is that paper
++			if (oKept.m_oPgSz.IsInit() && pSectPr->m_oPgSz.IsInit() && oKept.m_oPgSz->m_oW.IsInit() && pSectPr->m_oPgSz->m_oW.IsInit() && oKept.m_oPgSz->m_oH.IsInit() && pSectPr->m_oPgSz->m_oH.IsInit()
++				&& oKept.m_oPgSz->m_oW->ToTwips() == pSectPr->m_oPgSz->m_oW->ToTwips() && oKept.m_oPgSz->m_oH->ToTwips() == pSectPr->m_oPgSz->m_oH->ToTwips())
++				pSectPr->m_oPgSz->m_oCode = oKept.m_oPgSz->m_oCode;
+ 		}
+ 	}
+ 	else
+@@ -2192,7 +2250,22 @@ int Binary_pPrReader::ReadPageBorder(BYTE type, long length, void* poResult)
+ 	else if ( c_oSerPageBorders::Val == type )
+ 	{
+ 		pPageBorder->m_oVal.Init();
+-		pPageBorder->m_oVal->SetValue((SimpleTypes::EBorder)m_oBufferedStream.GetLong());
++		_INT32 nVal = m_oBufferedStream.GetLong();
++		if (nVal > 0)
++		{
++			if (nVal & 0x10000)
++			{
++				pPageBorder->m_oShadow.Init();
++				pPageBorder->m_oShadow->FromBool(0 != (nVal & 0x20000));
++			}
++			if (nVal & 0x40000)
++			{
++				pPageBorder->m_oFrame.Init();
++				pPageBorder->m_oFrame->FromBool(0 != (nVal & 0x80000));
++			}
++			nVal &= 0xFFFF;
++		}
++		pPageBorder->m_oVal->SetValue((SimpleTypes::EBorder)nVal);
+ 	}
+ 	else if ( c_oSerPageBorders::Frame == type )
+ 	{
+@@ -2235,7 +2308,7 @@ int Binary_tblPrReader::Read_tblPr(BYTE type, long length, void* poResult)
+             case align_Right:   pWiterTblPr->Props += L"<w:jc w:val=\"right\" />"; break;
+             case align_Center:  pWiterTblPr->Props += L"<w:jc w:val=\"center\" />"; break;
+             case align_Justify: pWiterTblPr->Props += L"<w:jc w:val=\"both\" />";  break;
+-            case align_Left:
++            case align_Left:    pWiterTblPr->Props += L"<w:jc w:val=\"left\" />"; break;
+             default:            break;
+         }
+ 	}
+@@ -2375,6 +2448,12 @@ int Binary_tblPrReader::Read_tblPr(BYTE type, long length, void* poResult)
+ 		if (val) 
+ 			pWiterTblPr->Props += L"<w:bidiVisual/>";
+ 	}
++	else if (c_oSerProp_tblPrType::Kept == type)
++	{
++		const std::wstring sKept = m_oBufferedStream.GetString3(length);
++		if (0 == sKept.compare(0, 3, L"<w:")) // A table pasted from a deck has something else
++			pWiterTblPr->Props = sKept + pWiterTblPr->Props;
++	}
+ 	else
+ 		res = c_oSerConstants::ReadUnknown;
+ 	return res;
+@@ -2592,7 +2671,7 @@ int Binary_tblPrReader::Read_RowPr(BYTE type, long length, void* poResult)
+ 	{
+ 		rowPrAfterBefore orowPrAfterBefore(_T("After"));
+ 		READ2_DEF(length, res, this->ReadAfter, &orowPrAfterBefore);
+-		if (orowPrAfterBefore.bGridAfter && orowPrAfterBefore.nGridAfter > 0 && !orowPrAfterBefore.oAfterWidth.bW)
++		if (orowPrAfterBefore.bGridAfter && orowPrAfterBefore.nGridAfter > 0 && !orowPrAfterBefore.oAfterWidth.bW && !orowPrAfterBefore.oAfterWidth.bWDocx)
+ 		{
+ 			//search by tblGrid
+ 			long nGridLength = (long)m_aCurTblGrid.size();
+@@ -2613,7 +2692,7 @@ int Binary_tblPrReader::Read_RowPr(BYTE type, long length, void* poResult)
+ 	{
+ 		rowPrAfterBefore orowPrAfterBefore(_T("Before"));
+ 		READ2_DEF(length, res, this->ReadBefore, &orowPrAfterBefore);
+-		if (orowPrAfterBefore.bGridAfter && orowPrAfterBefore.nGridAfter > 0 && !orowPrAfterBefore.oAfterWidth.bW)
++		if (orowPrAfterBefore.bGridAfter && orowPrAfterBefore.nGridAfter > 0 && !orowPrAfterBefore.oAfterWidth.bW && !orowPrAfterBefore.oAfterWidth.bWDocx)
+ 		{
+ 			//search by tblGrid
+ 			if (orowPrAfterBefore.nGridAfter < (long)m_aCurTblGrid.size())
+@@ -2703,6 +2782,12 @@ int Binary_tblPrReader::Read_RowPr(BYTE type, long length, void* poResult)
+ 		
+ 		pCStringWriter->WriteString(L"<w:cnfStyle" + cnf.ToString() + L"/>");
+ 	}
++	else if (c_oSerProp_rowPrType::Kept == type)
++	{
++		const std::wstring sKept = m_oBufferedStream.GetString3(length);
++		if (0 == sKept.compare(0, 3, L"<w:"))
++			pCStringWriter->WriteString(sKept);
++	}
+ 	else
+ 		res = c_oSerConstants::ReadUnknown;
+ 	return res;
+@@ -2769,7 +2854,28 @@ int Binary_tblPrReader::Read_CellPr(BYTE type, long length, void* poResult)
+ 	int res = c_oSerConstants::ReadOk;
+ 	NSStringUtils::CStringBuilder* pCStringWriter = static_cast<NSStringUtils::CStringBuilder*>(poResult);
+ 	
+-	if ( c_oSerProp_cellPrType::GridSpan == type )
++	if (c_oSerProp_cellPrType::Kept == type)
++	{
++		OOX::Logic::CTableCellProperties oKept;
++		if (ReadKept(m_oBufferedStream.GetString3(length), oKept))
++		{
++			m_oKeptBorders = oKept.m_oTcBorders;
++#define LIBERA_KEEP(FIELD) if (oKept.FIELD.IsInit()) oOnly.FIELD = oKept.FIELD;
++			OOX::Logic::CTableCellProperties oOnly;
++			KEPT_OF_CELL(LIBERA_KEEP)
++#undef LIBERA_KEEP
++			if (oKept.m_oHeaders.IsInit())
++			{
++				oOnly.m_oHeaders.Init();
++				oOnly.m_oHeaders->m_arrHeaders.swap(oKept.m_oHeaders->m_arrHeaders);
++			}
++			const std::wstring sXml = oOnly.toXML();
++			const size_t nStart = sXml.find(L'>'), nEnd = sXml.rfind(L"</");
++			if (std::wstring::npos != nEnd && nStart < nEnd)
++				m_sKeptOfCell = sXml.substr(nStart + 1, nEnd - nStart - 1);
++		}
++	}
++	else if ( c_oSerProp_cellPrType::GridSpan == type )
+ 	{
+ 		long nGridSpan = m_oBufferedStream.GetLong();
+ 		if (nGridSpan > 1)
+@@ -2790,6 +2896,12 @@ int Binary_tblPrReader::Read_CellPr(BYTE type, long length, void* poResult)
+ 	{
+ 		OOX::Logic::CTcBorders tcBorders;
+ 		READ1_DEF(length, res, oBinary_pPrReader.ReadTableCellBorders, &tcBorders);
++		if (m_oKeptBorders.IsInit())
++		{
++			tcBorders.m_oTL2BR = m_oKeptBorders->m_oTL2BR;
++			tcBorders.m_oTR2BL = m_oKeptBorders->m_oTR2BL;
++			m_oKeptBorders.reset();
++		}
+        
+ 		std::wstring sTcBorders = tcBorders.toXML();
+ 		if (!sTcBorders.empty())
+@@ -3048,7 +3160,11 @@ int Binary_tblPrReader::ReadTcPrChange(BYTE type, long length, void* poResult)
+ 	else if (c_oSerProp_RevisionType::tcPrChange == type)
+ 	{
+ 		pTrackRevision->tcPr = new NSStringUtils::CStringBuilder();
++		const std::wstring sKeptOfCell = m_sKeptOfCell;
++		m_sKeptOfCell.clear();
+ 		READ2_DEF(length, res, this->Read_CellPr, pTrackRevision->tcPr);
++		pTrackRevision->tcPr->WriteString(m_sKeptOfCell);
++		m_sKeptOfCell = sKeptOfCell;
+ 	}
+ 	else
+ 		res = c_oSerConstants::ReadUnknown;
+@@ -3619,7 +3735,9 @@ int BinaryStyleTableReader::ReadStyleContent(BYTE type, long length, void* poRes
+ 	else if (c_oSer_sts::Style_CellPr == type)
+ 	{
+ 		NSStringUtils::CStringBuilder oTempWriter;
++		oBinary_tblPrReader.m_sKeptOfCell.clear();
+ 		READ2_DEF(length, res, oBinary_tblPrReader.Read_CellPr, &oTempWriter);
++		oTempWriter.WriteString(oBinary_tblPrReader.m_sKeptOfCell);
+         std::wstring sCellPr = oTempWriter.GetData();
+ 		odocStyle->CellPr = sCellPr;
+ 	}
+@@ -3756,7 +3874,9 @@ int BinaryStyleTableReader::ReadTblStyleProperty(BYTE type, long length, void* p
+ 	else if (c_oSerProp_tblStylePrType::TcPr == type)
+ 	{
+ 		NSStringUtils::CStringBuilder oTempWriter;
++		oBinary_tblPrReader.m_sKeptOfCell.clear();
+ 		READ2_DEF(length, res, oBinary_tblPrReader.Read_CellPr, &oTempWriter);
++		oTempWriter.WriteString(oBinary_tblPrReader.m_sKeptOfCell);
+ 		if (oTempWriter.GetCurSize() > 0)
+ 		{
+             ptblStylePr->Writer.WriteString(std::wstring(_T("<w:tcPr>")));
+@@ -5347,6 +5467,7 @@ int Binary_DocumentTableReader::ReadParagraphContent(BYTE type, long length, voi
+ 	if ( c_oSerParType::Run == type )
+ 	{
+ 		m_oCur_rPr.Clear();
++		oBinary_rPrReader.m_sPiece.clear();
+         GetCurrentStringWriter().WriteString(std::wstring(_T("<w:r>")));
+ 		READ1_DEF(length, res, this->ReadRun, nullptr);
+         GetCurrentStringWriter().WriteString(std::wstring(_T("</w:r>")));
+@@ -5658,7 +5779,20 @@ int Binary_DocumentTableReader::ReadFldChar(BYTE type, long length, void* poResu
+ 	}
+ 	else if (c_oSer_FldSimpleType::PrivateData == type)
+ 	{
+-		pFldChar->m_sPrivateData = m_oBufferedStream.GetString3(length);
++		std::wstring sData = m_oBufferedStream.GetString3(length);
++		const size_t nEnd = !sData.empty() && L'\x0001' == sData[0] ? sData.find(L'\x0001', 1) : std::wstring::npos;
++		if (std::wstring::npos != nEnd)
++		{
++			for (size_t i = 1; i < nEnd; ++i)
++			{
++				nullable<SimpleTypes::COnOff>& oFlag = L'D' == (sData[i] & ~0x20) ? pFldChar->m_oDirty : pFldChar->m_oFldLock;
++				oFlag.Init();
++				oFlag->FromBool(0 == (sData[i] & 0x20));
++			}
++			sData.erase(0, nEnd + 1);
++		}
++		if (!sData.empty() || std::wstring::npos == nEnd)
++			pFldChar->m_sPrivateData = sData;
+ 	}
+ 	else
+ 		res = c_oSerConstants::ReadUnknown;
+@@ -7548,6 +7682,7 @@ int Binary_DocumentTableReader::ReadMathOMathPara(BYTE type, long length, void*
+ 	else if ( c_oSer_OMathContentType::Run == type )
+ 	{
+ 		m_oCur_rPr.Clear();
++		oBinary_rPrReader.m_sPiece.clear();
+         GetCurrentStringWriter().WriteString(std::wstring(_T("<w:r>")));
+ 		READ1_DEF(length, res, this->ReadRun, nullptr);
+         GetCurrentStringWriter().WriteString(std::wstring(_T("</w:r>")));
+@@ -8476,8 +8611,33 @@ int Binary_DocumentTableReader::ReadRunContent(BYTE type, long length, void* poR
+ 
+ 	if (c_oSerRunType::run == type)
+ 	{
+-        GetCurrentStringWriter().WriteString(std::wstring(_T("<w:t xml:space=\"preserve\">")));
+         std::wstring sText(m_oBufferedStream.GetString3(length));
++		// What stands in this text for what the editor has no place for: see PieceOf, in the writer
++		const std::wstring& sPiece = oBinary_rPrReader.m_sPiece;
++		const size_t nStood = sPiece.empty() ? std::wstring::npos : sPiece.find(L'\x0001', 1);
++		const size_t nBefore = std::wstring::npos == nStood ? std::wstring::npos : sPiece.find(L'\x0001', nStood + 1);
++		if (std::wstring::npos != nBefore)
++		{
++			const std::wstring sStood = sPiece.substr(1, nStood - 1);
++			const std::wstring sBefore = sPiece.substr(nStood + 1, nBefore - nStood - 1);
++			const std::wstring sAfter = sPiece.substr(nBefore + 1);
++			const size_t nAt = sText.find(sStood);
++			if (std::wstring::npos != nAt)
++			{
++				if (nAt > 0)
++					GetCurrentStringWriter().WriteString(L"<w:t xml:space=\"preserve\">" + XmlUtils::EncodeXmlString(sText.substr(0, nAt)) + L"</w:t>");
++				GetCurrentStringWriter().WriteString(sBefore);
++				if (!sAfter.empty() && L"\x2060" != sStood && L'+' == sAfter[0])
++					GetCurrentStringWriter().WriteString(L"<w:r>" + (m_oCur_rPr.IsNoEmpty() ? m_oCur_rPr.toXML() : L"") + L"<w:t xml:space=\"preserve\">" + XmlUtils::EncodeXmlString(sStood) + L"</w:t></w:r>");
++				if (!sAfter.empty())
++					GetCurrentStringWriter().WriteString(sAfter.substr(1));
++				sText.erase(0, nAt + sStood.length());
++				oBinary_rPrReader.m_sPiece.clear();
++				if (sText.empty())
++					return res;
++			}
++		}
++        GetCurrentStringWriter().WriteString(std::wstring(_T("<w:t xml:space=\"preserve\">")));
+ 		sText = XmlUtils::EncodeXmlString(sText);
+ 		GetCurrentStringWriter().WriteString(sText);
+         GetCurrentStringWriter().WriteString(std::wstring(_T("</w:t>")));
+@@ -9041,7 +9201,9 @@ int Binary_DocumentTableReader::ReadCell(BYTE type, long length, void* poResult)
+ 	if ( c_oSerDocTableType::Cell_Pr == type )
+ 	{
+         pCStringWriter->WriteString(std::wstring(_T("<w:tcPr>")));
++		oBinary_tblPrReader.m_sKeptOfCell.clear();
+ 		READ2_DEF(length, res, oBinary_tblPrReader.Read_CellPr, pCStringWriter);
++		pCStringWriter->WriteString(oBinary_tblPrReader.m_sKeptOfCell);
+         pCStringWriter->WriteString(std::wstring(_T("</w:tcPr>")));
+ 	}
+ 	else if ( c_oSerDocTableType::Cell_Content == type )
+@@ -9816,6 +9978,23 @@ int Binary_DocumentTableReader::ReadSdt(BYTE type, long length, void* poResult)
+ 	{
+ 		pSdt->m_oSdt.m_oSdtPr.Init();
+ 		READ1_DEF(length, res, this->ReadSdtPr, pSdt);
++		// What a control accepts, while it is of that kind
++		OOX::Logic::CSdtPr oKept;
++		if (!pSdt->m_sKept.empty() && ReadKept(pSdt->m_sKept, oKept))
++		{
++			OOX::Logic::CSdtPr& oPr = *pSdt->m_oSdt.m_oSdtPr;
++			oPr.m_oTabIndex = oKept.m_oTabIndex;
++			if (OOX::Logic::sdttypeUnknown == oPr.m_eType)
++				oPr.m_eType = oKept.m_eType;
++			if (oKept.m_oText.IsInit() && OOX::Logic::sdttypeText == oPr.m_eType)
++				oPr.m_oText = oKept.m_oText;
++			if (oKept.m_oDate.IsInit() && oPr.m_oDate.IsInit())
++				oPr.m_oDate->m_oStoreMappedDateAs = oKept.m_oDate->m_oStoreMappedDateAs;
++			if (oKept.m_oComboBox.IsInit() && oPr.m_oComboBox.IsInit())
++				oPr.m_oComboBox->m_sLastValue = oKept.m_oComboBox->m_sLastValue;
++			if (oKept.m_oDropDownList.IsInit() && oPr.m_oDropDownList.IsInit())
++				oPr.m_oDropDownList->m_sLastValue = oKept.m_oDropDownList->m_sLastValue;
++		}
+ 	}
+ 	else if (c_oSerSdt::EndPr == type)
+ 	{
+@@ -9883,6 +10062,10 @@ int Binary_DocumentTableReader::ReadSdtPr(BYTE type, long length, void* poResult
+ 	{
+ 		pSdtPr->m_eType = (OOX::Logic::ESdtType)m_oBufferedStream.GetUChar();
+ 	}
++	else if (c_oSerSdt::Kept == type)
++	{
++		pSdtWraper->m_sKept = m_oBufferedStream.GetString3(length);
++	}
+ 	else if (c_oSerSdt::Alias == type)
+ 	{
+ 		pSdtPr->m_oAlias.Init();
+diff --git a/OOXML/Binary/Document/BinReader/BinaryReaderD.h b/OOXML/Binary/Document/BinReader/BinaryReaderD.h
+index 03d6ad7..80010a5 100644
+--- a/OOXML/Binary/Document/BinReader/BinaryReaderD.h
++++ b/OOXML/Binary/Document/BinReader/BinaryReaderD.h
+@@ -24,6 +24,7 @@
+  */
+ #pragma once
+ 
++#include "../../../DocxFormat/Logic/TableProperty.h"
+ #include "FileWriter.h"
+ #include "ReaderClasses.h"
+ 
+@@ -84,6 +85,7 @@ protected:
+ 	Writers::FileWriter& m_oFileWriter;
+ 	boost::unordered_map<std::wstring, char>& m_mapFonts;
+ public:
++	std::wstring m_sPiece; // what a text of the run stands for: see PieceOf, in the writer
+ 	Binary_rPrReader(NSBinPptxRW::CBinaryFileReader& poBufferedStream, Writers::FileWriter& oFileWriter);
+ 	int Read(long stLen, void* poResult);
+ 	int ReadContent(BYTE type, long length, void* poResult);
+@@ -144,6 +146,8 @@ protected:
+ 	Binary_CommonReader2 oBinary_CommonReader2;
+ public:
+ 	std::vector<double> m_aCurTblGrid;
++	nullable<OOX::Logic::CTcBorders> m_oKeptBorders;
++	std::wstring m_sKeptOfCell; // to be written last in the properties of the cell
+ public:
+ 	Binary_tblPrReader(NSBinPptxRW::CBinaryFileReader& poBufferedStream, Writers::FileWriter& oFileWriter);
+ 	int Read_tblPr(BYTE type, long length, void* poResult);
+diff --git a/OOXML/Binary/Document/BinReader/ReaderClasses.cpp b/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
+index 988bd80..573d96b 100644
+--- a/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
++++ b/OOXML/Binary/Document/BinReader/ReaderClasses.cpp
+@@ -469,7 +469,7 @@ namespace BinDocxRW {
+ 		{
+ 			writer.WriteString(L"<w:grid" + sName + L" w:val=\"" + std::to_wstring(nGridAfter) + L"\"/>");
+ 		}
+-		if (oAfterWidth.bW)
++		if (oAfterWidth.bW || oAfterWidth.bWDocx)
+ 			oAfterWidth.Write(writer, _T("w:w") + sName);
+ 	}
+ 
+diff --git a/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h b/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
+index c5750ac..f23dfb9 100644
+--- a/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
++++ b/OOXML/Binary/Document/BinWriter/BinReaderWriterDefines.h
+@@ -297,7 +297,8 @@ extern int g_nCurFormatVersion;
+ 		TableIndTwips = 19,
+ 		TableCellSpacingTwips = 20,
+ 		tblOverlap = 21,
+-		bidiVisual = 22
++		bidiVisual = 22,
++		Kept = 100 // Ours
+ 	};}
+ 	namespace c_oSer_tblpPrType{enum c_oSer_tblpPrType
+ 	{
+@@ -322,6 +323,10 @@ extern int g_nCurFormatVersion;
+ 	// them back in the save
+ #define KEPT_OF_RUN(F) F(m_oCntxtAlts) F(m_oEastAsianLayout) F(m_oEffect) F(m_oEm) F(m_oEmboss) F(m_oFitText) F(m_oGlow) F(m_oImprint) F(m_oNoProof) F(m_oNumForm) F(m_oNumSpacing) F(m_oOutline) F(m_oProps3d) F(m_oReflection) F(m_oScene3d) F(m_oShadow) F(m_oShadowExt) F(m_oSnapToGrid) F(m_oSpecVanish) F(m_oW) F(m_oWebHidden)
+ #define KEPT_OF_PARAGRAPH(F) F(m_oAdjustRightInd) F(m_oAutoSpaceDE) F(m_oAutoSpaceDN) F(m_oKinsoku) F(m_oMirrorIndents) F(m_oOverflowPunct) F(m_oSnapToGrid) F(m_oSuppressOverlap) F(m_oTextAlignment) F(m_oTextboxTightWrap) F(m_oTextDirection) F(m_oTopLinePunct) F(m_oWordWrap)
++// Of a table, a row and a cell, apart from the diagonals of a cell, which go within its borders
++#define KEPT_OF_TABLE(F) F(m_oBidiVisual)
++#define KEPT_OF_ROW(F) F(m_oHidden)
++#define KEPT_OF_CELL(F) F(m_oHideMark) F(m_oTcFitText)
+ #define KEPT_OF_SECTION(F) F(m_oBidi) F(m_oDocGrid) F(m_oFormProt) F(m_oNoEndnote) F(m_oPaperSrc) F(m_oTextDirection) F(m_oVAlign)
+ 	namespace c_oSerProp_pPrType{enum c_oSerProp_pPrType
+ 	{
+@@ -461,7 +466,8 @@ extern int g_nCurFormatVersion;
+ 		trPrChange = 17,
+ 		TableCellSpacingTwips = 18,
+ 		Height_ValueTwips = 19,
+-		CnfStyle = 20
++		CnfStyle = 20,
++		Kept = 100 // Ours
+ 	};}
+ 	namespace c_oSerProp_cellPrType{enum c_oSerProp_cellPrType
+ 	{
+@@ -481,7 +487,8 @@ extern int g_nCurFormatVersion;
+ 		noWrap = 13,
+ 		tcFitText = 14,
+ 		HMerge = 15,
+-		CnfStyle = 16
++		CnfStyle = 16,
++		Kept = 100 // Ours, and before the borders
+ 	};}
+ 	namespace c_oSerProp_secPrType{enum c_oSerProp_secPrType
+ 	{
+@@ -1264,6 +1271,7 @@ extern int g_nCurFormatVersion;
+ 	};}
+ 	namespace c_oSerSdt{enum c_oSerSdt
+ 	{
++		Kept = 100, // Ours
+ 		Pr = 0,
+ 		EndPr = 1,
+ 		Content = 2,
+diff --git a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+index e9031a1..3bf6a40 100644
+--- a/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
++++ b/OOXML/Binary/Document/BinWriter/BinaryWriterD.cpp
+@@ -180,7 +180,14 @@ void BinaryCommonWriter::WriteBorder(const ComplexTypes::Word::CBorder& border)
+ 		
+ 		m_oStream.WriteBYTE(c_oSerBorderType::ValueType);
+ 		m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+-		m_oStream.WriteLONG(border.m_oVal.get().GetValue());
++		// The shadow and the frame go in the bits above the style, which the editor keeps with it
++		_INT32 nVal = (_INT32)border.m_oVal.get().GetValue();
++		if (border.m_oVal->GetValue() != SimpleTypes::bordervalueNone && border.m_oVal->GetValue() != SimpleTypes::bordervalueNil)
++		{
++			if (border.m_oShadow.IsInit()) nVal |= border.m_oShadow->ToBool() ? 0x30000 : 0x10000;
++			if (border.m_oFrame.IsInit()) nVal |= border.m_oFrame->ToBool() ? 0xC0000 : 0x40000;
++		}
++		m_oStream.WriteLONG(nVal);
+ 	}
+ }
+ void BinaryCommonWriter::WriteTblBorders(const OOX::Logic::CTblBorders& Borders)
+@@ -521,7 +528,7 @@ void BinarySigTableWriter::Write()
+ Binary_rPrWriter::Binary_rPrWriter(ParamsWriter& oParamsWriter) : m_oBcw(oParamsWriter), m_oParamsWriter(oParamsWriter)
+ {
+ }
+-void Binary_rPrWriter::Write_rPr(OOX::Logic::CRunProperty* rPr)
++void Binary_rPrWriter::Write_rPr(OOX::Logic::CRunProperty* rPr, const std::wstring& sPiece)
+ {
+ 	if (!rPr) return;
+ 
+@@ -941,6 +948,13 @@ void Binary_rPrWriter::Write_rPr(OOX::Logic::CRunProperty* rPr)
+ #define LIBERA_KEEP(FIELD) if (rPr->FIELD.IsInit()) { oKept.FIELD = rPr->FIELD; bKept = true; }
+ 	KEPT_OF_RUN(LIBERA_KEEP)
+ #undef LIBERA_KEEP
++	// The kind and the colour of an underline, given back while the text is underlined
++	if (rPr->m_oU.IsInit() && (!rPr->m_oU->m_oVal.IsInit() || (SimpleTypes::underlineSingle != rPr->m_oU->m_oVal->GetValue() && SimpleTypes::underlineNone != rPr->m_oU->m_oVal->GetValue())
++		|| rPr->m_oU->m_oColor.IsInit() || rPr->m_oU->m_oThemeColor.IsInit()))
++	{
++		oKept.m_oU = rPr->m_oU;
++		bKept = true;
++	}
+ 	// Its list holds pointers it deletes, so it is not copied
+ 	if (rPr->m_oStylisticSets.IsInit())
+ 	{
+@@ -949,11 +963,11 @@ void Binary_rPrWriter::Write_rPr(OOX::Logic::CRunProperty* rPr)
+ 			oKept.m_oStylisticSets->m_arrItems.push_back(new ComplexTypes::Word::CStylisticSet(*pSet));
+ 		bKept = true;
+ 	}
+-	if (bKept)
++	if (bKept || !sPiece.empty())
+ 	{
+ 		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_rPrType::Kept);
+ 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Variable);
+-		m_oBcw.m_oStream.WriteStringW(oKept.toXML());
++		m_oBcw.m_oStream.WriteStringW((bKept ? oKept.toXML() : L"") + sPiece);
+ 	}
+ }
+ void Binary_rPrWriter::Write_rPrChange(const OOX::Logic::CRPrChange& rPrChange)
+@@ -1070,6 +1084,33 @@ void Binary_pPrWriter::Write_pPr(const OOX::Logic::CParagraphProperty& pPr)
+ #define LIBERA_KEEP(FIELD) if (pPr.FIELD.IsInit()) { oKept.FIELD = pPr.FIELD; bKept = true; }
+ 	KEPT_OF_PARAGRAPH(LIBERA_KEEP)
+ #undef LIBERA_KEEP
++	// What the editor reads coarsely: it is given back while what the editor has agrees with it
++	if (pPr.m_oPBdr.IsInit() && pPr.m_oPBdr->m_oBar.IsInit())
++	{
++		oKept.m_oPBdr.Init();
++		oKept.m_oPBdr->m_oBar = pPr.m_oPBdr->m_oBar;
++		bKept = true;
++	}
++	if (pPr.m_oFramePr.IsInit() && pPr.m_oFramePr->m_oAnchorLock.IsInit())
++	{
++		oKept.m_oFramePr.Init();
++		oKept.m_oFramePr->m_oAnchorLock = pPr.m_oFramePr->m_oAnchorLock;
++		bKept = true;
++	}
++	if (pPr.m_oJc.IsInit() && pPr.m_oJc->m_oVal.IsInit())
++	{
++		const SimpleTypes::EJc eJc = pPr.m_oJc->m_oVal->GetValue();
++		if (SimpleTypes::jcBoth != eJc && SimpleTypes::jcCenter != eJc && SimpleTypes::jcLeft != eJc && SimpleTypes::jcRight != eJc && SimpleTypes::jcStart != eJc && SimpleTypes::jcEnd != eJc)
++		{
++			oKept.m_oJc = pPr.m_oJc;
++			bKept = true;
++		}
++	}
++	if (pPr.m_oInd.IsInit() && (pPr.m_oInd->m_oStartChars.IsInit() || pPr.m_oInd->m_oEndChars.IsInit() || pPr.m_oInd->m_oFirstLineChars.IsInit() || pPr.m_oInd->m_oHangingChars.IsInit()))
++	{
++		oKept.m_oInd = pPr.m_oInd;
++		bKept = true;
++	}
+ 	if (bKept)
+ 	{
+ 		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_pPrType::Kept);
+@@ -1608,6 +1649,11 @@ void Binary_pPrWriter::WriteSectPr (OOX::Logic::CSectionProperty* pSectPr)
+ #define LIBERA_KEEP(FIELD) if (pSectPr->FIELD.IsInit()) { oKept.FIELD = pSectPr->FIELD; bKept = true; }
+ 	KEPT_OF_SECTION(LIBERA_KEEP)
+ #undef LIBERA_KEEP
++	if (pSectPr->m_oPgSz.IsInit() && pSectPr->m_oPgSz->m_oCode.IsInit())
++	{
++		oKept.m_oPgSz = pSectPr->m_oPgSz;
++		bKept = true;
++	}
+ 	if (bKept)
+ 	{
+ 		nCurPos = m_oBcw.WriteItemStart(c_oSerProp_secPrType::Kept);
+@@ -1973,7 +2019,13 @@ void Binary_pPrWriter::WritePageBorder(const ComplexTypes::Word::CPageBorder& pa
+ 	{
+ 		m_oBcw.m_oStream.WriteBYTE(c_oSerPageBorders::Val);
+ 		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Long);
+-		m_oBcw.m_oStream.WriteLONG(pageBorder.m_oVal.get().GetValue());
++		_INT32 nVal = (_INT32)pageBorder.m_oVal.get().GetValue();
++		if (pageBorder.m_oVal->GetValue() != SimpleTypes::bordervalueNone && pageBorder.m_oVal->GetValue() != SimpleTypes::bordervalueNil)
++		{
++			if (pageBorder.m_oShadow.IsInit()) nVal |= pageBorder.m_oShadow->ToBool() ? 0x30000 : 0x10000;
++			if (pageBorder.m_oFrame.IsInit()) nVal |= pageBorder.m_oFrame->ToBool() ? 0xC0000 : 0x40000;
++		}
++		m_oBcw.m_oStream.WriteLONG(nVal);
+ 	}
+ 	if (pageBorder.m_oFrame.IsInit())
+ 	{
+@@ -2139,6 +2191,12 @@ void Binary_pPrWriter::WriteNumFmt(const ComplexTypes::Word::CNumFmt& oNumFmt)
+ 		m_oBcw.WriteItemEnd(nCurPos);
+ 	}
+ }	
++static std::wstring InnerOf(const std::wstring& sXml)
++{
++	const size_t nStart = sXml.find(L'>');
++	const size_t nEnd = sXml.rfind(L"</");
++	return std::wstring::npos == nStart || std::wstring::npos == nEnd || nEnd < nStart ? L"" : sXml.substr(nStart + 1, nEnd - nStart - 1);
++}
+ Binary_tblPrWriter::Binary_tblPrWriter(ParamsWriter& oParamsWriter) : m_oBcw(oParamsWriter), bpPrs(oParamsWriter, nullptr)
+ {
+ }
+@@ -2270,7 +2328,19 @@ void Binary_tblPrWriter::WriteTblPr(OOX::Logic::CTableProperty* p_tblPr)
+ 		nCurPos = m_oBcw.WriteItemStart(c_oSerProp_tblPrType::bidiVisual);
+ 		m_oBcw.m_oStream.WriteBOOL(p_tblPr->m_oBidiVisual->m_oVal.ToBool());
+ 		m_oBcw.WriteItemEnd(nCurPos);
+-	}}
++	}
++	OOX::Logic::CTableProperty oKept;
++	bool bKept = false;
++#define LIBERA_KEEP(FIELD) if (p_tblPr->FIELD.IsInit()) { oKept.FIELD = p_tblPr->FIELD; bKept = true; }
++	KEPT_OF_TABLE(LIBERA_KEEP)
++#undef LIBERA_KEEP
++	if (bKept)
++	{
++		nCurPos = m_oBcw.WriteItemStart(c_oSerProp_tblPrType::Kept);
++		m_oBcw.m_oStream.WriteStringW3(InnerOf(oKept.toXML()));
++		m_oBcw.WriteItemEnd(nCurPos);
++	}
++}
+ void Binary_tblPrWriter::WriteTblMar(const OOX::Logic::CTblCellMar& cellMar)
+ {
+ 	int nCurPos = 0;
+@@ -2454,6 +2524,17 @@ void Binary_tblPrWriter::WriteRowPr(const OOX::Logic::CTableRowProperties& rowPr
+ 		bpPrs.WriteCnfStyle(rowPr.m_oCnfStyle.GetPointer());
+ 		m_oBcw.WriteItemWithLengthEnd(nCurPos);
+ 	}
++	OOX::Logic::CTableRowProperties oKept;
++	bool bKept = false;
++#define LIBERA_KEEP(FIELD) if (rowPr.FIELD.IsInit()) { oKept.FIELD = rowPr.FIELD; bKept = true; }
++	KEPT_OF_ROW(LIBERA_KEEP)
++#undef LIBERA_KEEP
++	if (bKept)
++	{
++		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_rowPrType::Kept);
++		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Variable);
++		m_oBcw.m_oStream.WriteStringW(InnerOf(oKept.toXML()));
++	}
+ }
+ void Binary_tblPrWriter::WriteAfter(const nullable<ComplexTypes::Word::CDecimalNumber>& GridAfter, const nullable<ComplexTypes::Word::CTblWidth>& WAfter)
+ {
+@@ -2565,6 +2646,33 @@ void Binary_tblPrWriter::WriteCellPr(OOX::Logic::CTableCellProperties* cellPr)
+ 	if (!cellPr) return;
+ 
+ 	int nCurPos = 0;
++	OOX::Logic::CTableCellProperties oKept;
++	bool bKept = false;
++#define LIBERA_KEEP(FIELD) if (cellPr->FIELD.IsInit()) { oKept.FIELD = cellPr->FIELD; bKept = true; }
++	KEPT_OF_CELL(LIBERA_KEEP)
++#undef LIBERA_KEEP
++	// Its list holds pointers it deletes, so it is lent
++	if (cellPr->m_oHeaders.IsInit())
++	{
++		oKept.m_oHeaders.Init();
++		oKept.m_oHeaders->m_arrHeaders = cellPr->m_oHeaders->m_arrHeaders;
++		bKept = true;
++	}
++	if (cellPr->m_oTcBorders.IsInit() && (cellPr->m_oTcBorders->m_oTL2BR.IsInit() || cellPr->m_oTcBorders->m_oTR2BL.IsInit()))
++	{
++		oKept.m_oTcBorders.Init();
++		oKept.m_oTcBorders->m_oTL2BR = cellPr->m_oTcBorders->m_oTL2BR;
++		oKept.m_oTcBorders->m_oTR2BL = cellPr->m_oTcBorders->m_oTR2BL;
++		bKept = true;
++	}
++	if (bKept)
++	{
++		m_oBcw.m_oStream.WriteBYTE(c_oSerProp_cellPrType::Kept);
++		m_oBcw.m_oStream.WriteBYTE(c_oSerPropLenType::Variable);
++		m_oBcw.m_oStream.WriteStringW(oKept.toXML());
++	}
++	if (oKept.m_oHeaders.IsInit())
++		oKept.m_oHeaders->m_arrHeaders.clear();
+ 	//TableCellW
+ 	if (cellPr->m_oTcW.IsInit())
+ 	{
+@@ -4470,10 +4578,15 @@ void BinaryDocumentTableWriter::WriteFldChar(OOX::Logic::CFldChar* pFldChar)
+ 		WriteFFData(pFldChar->m_oFFData.get());
+ 		m_oBcw.WriteItemWithLengthEnd(nCurPos);
+ 	}
+-	if (pFldChar->m_sPrivateData.IsInit())
++	// The editor carries the private data as it is: with them, behind a mark, what it does not read of a field
++	std::wstring sKept;
++	if (pFldChar->m_oDirty.IsInit()) sKept += pFldChar->m_oDirty->ToBool() ? L"D" : L"d";
++	if (pFldChar->m_oFldLock.IsInit()) sKept += pFldChar->m_oFldLock->ToBool() ? L"L" : L"l";
++	if (!sKept.empty()) sKept = L"\x0001" + sKept + L"\x0001";
++	if (pFldChar->m_sPrivateData.IsInit() || !sKept.empty())
+ 	{
+ 		nCurPos = m_oBcw.WriteItemStart(c_oSer_FldSimpleType::PrivateData);
+-		m_oBcw.m_oStream.WriteStringW3(*pFldChar->m_sPrivateData);
++		m_oBcw.m_oStream.WriteStringW3(sKept + (pFldChar->m_sPrivateData.IsInit() ? *pFldChar->m_sPrivateData : L""));
+ 		m_oBcw.WriteItemWithLengthEnd(nCurPos);
+ 	}
+ }
+@@ -4829,6 +4942,50 @@ void BinaryDocumentTableWriter::WriteHyperlinkContent(std::wstring& sLink, OOX::
+ 		WriteParagraphContent(pHyperlink->m_arrItems, true);
+ 	m_oBcw.WriteItemWithLengthEnd(nCurPos);
+ }
++// What of a run the editor has no place for: it is given the text that stands for it, in a run of its own whose kept
++// XML is followed by that text and by what to write for it, parted by a mark no XML holds. Ruby is its base there, and
++// what is around its base; while the text is in the run the save writes it back.
++static std::wstring PieceOf(OOX::WritingElement* item, OOX::Logic::CRun** ppBase)
++{
++	std::wstring sText, sBefore, sAfter;
++	switch (item->getType())
++	{
++	case OOX::et_w_sym:
++	{
++		OOX::Logic::CSym* pSym = static_cast<OOX::Logic::CSym*>(item);
++		if (!pSym->m_oChar.IsInit())
++			return L"";
++		const wchar_t ch = 0x0FFF & pSym->m_oChar->GetValue();
++		sText = std::wstring(1, ch);
++		sBefore = pSym->toXML();
++		break;
++	}
++	case OOX::et_w_softHyphen:	sText = L"\x00AD"; sBefore = L"<w:softHyphen/>";	break;
++	case OOX::et_w_dayLong:		sText = L"\x2060"; sBefore = L"<w:dayLong/>";		break;
++	case OOX::et_w_dayShort:	sText = L"\x2060"; sBefore = L"<w:dayShort/>";		break;
++	case OOX::et_w_monthLong:	sText = L"\x2060"; sBefore = L"<w:monthLong/>";		break;
++	case OOX::et_w_monthShort:	sText = L"\x2060"; sBefore = L"<w:monthShort/>";	break;
++	case OOX::et_w_yearLong:	sText = L"\x2060"; sBefore = L"<w:yearLong/>";		break;
++	case OOX::et_w_yearShort:	sText = L"\x2060"; sBefore = L"<w:yearShort/>";		break;
++	case OOX::et_w_ruby:
++	{
++		OOX::Logic::CRuby* pRuby = static_cast<OOX::Logic::CRuby*>(item);
++		sText = pRuby->m_sBase;
++		sBefore = pRuby->m_sBefore;
++		sAfter = pRuby->m_sAfter;
++		if (ppBase)
++			*ppBase = pRuby->m_pBase;
++		if (sText.empty() && !sBefore.empty())
++			sText = L"\x2060";
++		break;
++	}
++	default:
++		return L"";
++	}
++	if (sText.empty())
++		return L"";
++	return L"\x0001" + sText + L"\x0001" + sBefore + L"\x0001" + sAfter;
++}
+ void BinaryDocumentTableWriter::WriteRun(OOX::Logic::CRun* pRun, bool bHyperlink, bool bMathRun)
+ {
+ 	int nCurPos			= 0;
+@@ -4848,7 +5005,7 @@ void BinaryDocumentTableWriter::WriteRun(OOX::Logic::CRun* pRun, bool bHyperlink
+ 	{
+ 		OOX::WritingElement* item = (*it);
+ 
+-		if (OOX::et_w_sym == item->getType())
++		if (!PieceOf(item, NULL).empty())
+ 		{
+ 			if (bWasText)
+ 			{
+@@ -6693,6 +6850,20 @@ void BinaryDocumentTableWriter::WritePreparedRun(OOX::Logic::CRun *pRun, bool bH
+ 
+ 	int							nCurPos		= 0;
+ 	OOX::Logic::CRunProperty*	oCur_rPr	= pRun->m_oRunProperty;
++	OOX::Logic::CRunProperty	oOwn_rPr;
++	OOX::Logic::CRun*			pBase		= nullptr;
++	const std::wstring			sPiece		= start != pRun->m_arrItems.end() ? PieceOf(*start, &pBase) : L"";
++	nullable<ComplexTypes::Word::CFonts> oFonts;
++
++	if (pBase && pBase->m_oRunProperty)
++		oCur_rPr = pBase->m_oRunProperty;
++	if (!sPiece.empty())
++	{
++		if (oCur_rPr)
++			oFonts = oCur_rPr->m_oRFonts;
++		else
++			oCur_rPr = &oOwn_rPr;
++	}
+ 
+ //If the first element is a symbol, need to set the font in its settings
+ 	if (start != pRun->m_arrItems.end() && OOX::et_w_sym == (*start)->getType())
+@@ -6701,9 +6872,6 @@ void BinaryDocumentTableWriter::WritePreparedRun(OOX::Logic::CRun *pRun, bool bH
+ 		if (oSym->m_oFont.IsInit())
+ 		{
+ 			const std::wstring& sFont = oSym->m_oFont.get();
+-			if (nullptr == oCur_rPr)
+-				oCur_rPr = new OOX::Logic::CRunProperty();
+-
+ 			oCur_rPr->m_oRFonts.Init();
+ 			oCur_rPr->m_oRFonts->m_sAscii.Init();
+ 			oCur_rPr->m_oRFonts->m_sAscii->append(sFont);
+@@ -6719,8 +6887,10 @@ void BinaryDocumentTableWriter::WritePreparedRun(OOX::Logic::CRun *pRun, bool bH
+ 	if (nullptr != oCur_rPr)
+ 	{
+ 		nCurPos = m_oBcw.WriteItemStart(c_oSerRunType::rPr);
+-			brPrs.Write_rPr(oCur_rPr);
++			brPrs.Write_rPr(oCur_rPr, sPiece);
+ 		m_oBcw.WriteItemEnd(nCurPos);
++		if (!sPiece.empty())
++			oCur_rPr->m_oRFonts = oFonts; // What follows a symbol has its own
+ 	}
+ 
+ 	//Content is written starting from the nIndexStart index and ending with the preceding element for nIndexStop
+@@ -6818,21 +6988,19 @@ void BinaryDocumentTableWriter::WriteRunContent(std::vector<OOX::WritingElement*
+ 			break;
+ 		case OOX::et_w_rPr:
+ 			break;
+-		case OOX::et_w_softHyphen:
+-			{
+-				m_oBcw.m_oStream.WriteBYTE(c_oSerRunType::softHyphen);
+-				m_oBcw.m_oStream.WriteLONG(c_oSerPropLenType::Null);
+-				break;
+-			}
+-			break;
+ 		case OOX::et_w_sym:
++		case OOX::et_w_softHyphen:
++		case OOX::et_w_dayLong:
++		case OOX::et_w_dayShort:
++		case OOX::et_w_monthLong:
++		case OOX::et_w_monthShort:
++		case OOX::et_w_yearLong:
++		case OOX::et_w_yearShort:
++		case OOX::et_w_ruby:
+ 			{
+-				OOX::Logic::CSym* oSym = static_cast<OOX::Logic::CSym*>(item);
+-				if (!oSym->m_oChar.IsInit())
+-					break;
+-				wchar_t ch = 0x0FFF & oSym->m_oChar->GetValue();
+-				std::wstring sText(&ch, 1);
+-				WriteText(sText, c_oSerRunType::run);  // TODO determine what to write c_oSerRunType::run or c_oSerRunType::delText - 66333
++				const std::wstring sPiece = PieceOf(item, NULL);
++				if (!sPiece.empty())
++					WriteText(sPiece.substr(1, sPiece.find(L'\x0001', 1) - 1), c_oSerRunType::run);  // TODO determine what to write c_oSerRunType::run or c_oSerRunType::delText - 66333
+ 				break;
+ 			}
+ 		case OOX::et_w_delText:
+@@ -8264,6 +8432,43 @@ void BinaryDocumentTableWriter::WriteSdtPr(const OOX::Logic::CSdtPr& oStdPr)
+ 	m_oBcw.m_oStream.WriteBYTE(oStdPr.m_eType);
+ 	m_oBcw.WriteItemEnd(nCurPos);
+ 
++	OOX::Logic::CSdtPr oKept;
++	bool bKept = OOX::Logic::sdttypeGroup == oStdPr.m_eType || OOX::Logic::sdttypeText == oStdPr.m_eType || OOX::Logic::sdttypeRichText == oStdPr.m_eType;
++	if (bKept)
++		oKept.m_eType = oStdPr.m_eType;
++	oKept.m_oText = oStdPr.m_oText;
++	if (oStdPr.m_oTabIndex.IsInit())
++	{
++		oKept.m_oTabIndex = oStdPr.m_oTabIndex;
++		bKept = true;
++	}
++	if (oStdPr.m_oDate.IsInit() && oStdPr.m_oDate->m_oStoreMappedDateAs.IsInit())
++	{
++		oKept.m_eType = oStdPr.m_eType;
++		oKept.m_oDate = oStdPr.m_oDate;
++		bKept = true;
++	}
++	if (oStdPr.m_oComboBox.IsInit() && oStdPr.m_oComboBox->m_sLastValue.IsInit())
++	{
++		oKept.m_eType = oStdPr.m_eType;
++		oKept.m_oComboBox.Init();
++		oKept.m_oComboBox->m_sLastValue = oStdPr.m_oComboBox->m_sLastValue;
++		bKept = true;
++	}
++	if (oStdPr.m_oDropDownList.IsInit() && oStdPr.m_oDropDownList->m_sLastValue.IsInit())
++	{
++		oKept.m_eType = oStdPr.m_eType;
++		oKept.m_oDropDownList.Init();
++		oKept.m_oDropDownList->m_sLastValue = oStdPr.m_oDropDownList->m_sLastValue;
++		bKept = true;
++	}
++	if (bKept)
++	{
++		nCurPos = m_oBcw.WriteItemStart(c_oSerSdt::Kept);
++		m_oBcw.m_oStream.WriteStringW3(oKept.toXML());
++		m_oBcw.WriteItemEnd(nCurPos);
++	}
++
+ 	if (oStdPr.m_oAlias.IsInit() && oStdPr.m_oAlias->m_sVal.IsInit())
+ 	{
+ 		nCurPos = m_oBcw.WriteItemStart(c_oSerSdt::Alias);
+diff --git a/OOXML/Binary/Document/BinWriter/BinaryWriterD.h b/OOXML/Binary/Document/BinWriter/BinaryWriterD.h
+index b8c7157..1c6e30c 100644
+--- a/OOXML/Binary/Document/BinWriter/BinaryWriterD.h
++++ b/OOXML/Binary/Document/BinWriter/BinaryWriterD.h
+@@ -167,7 +167,7 @@ namespace BinDocxRW
+ 		ParamsWriter& m_oParamsWriter;
+ 
+ 		Binary_rPrWriter(ParamsWriter& oParamsWriter);
+-		void Write_rPr(OOX::Logic::CRunProperty* rPr);
++		void Write_rPr(OOX::Logic::CRunProperty* rPr, const std::wstring& sPiece = L"");
+ 		void Write_rPrChange(const OOX::Logic::CRPrChange& rPrChange);
+ 	};
+ 	class Binary_pPrWriter
+diff --git a/OOXML/Common/ComplexTypes.cpp b/OOXML/Common/ComplexTypes.cpp
+index cc6c456..7ec628c 100644
+--- a/OOXML/Common/ComplexTypes.cpp
++++ b/OOXML/Common/ComplexTypes.cpp
+@@ -2090,7 +2090,7 @@ namespace Word
+ 		if (m_oColor.IsInit())
+ 		{
+ 			sResult += L"w:color=\"";
+-			sResult += m_oColor->ToString();
++			sResult += m_oColor->ToStringNoAlpha();
+ 			sResult += L"\" ";
+ 		}
+ 		if (m_oThemeColor.IsInit())
+diff --git a/OOXML/Common/SimpleTypes_Spreadsheet.cpp b/OOXML/Common/SimpleTypes_Spreadsheet.cpp
+index 08c8a38..0abad2f 100644
+--- a/OOXML/Common/SimpleTypes_Spreadsheet.cpp
++++ b/OOXML/Common/SimpleTypes_Spreadsheet.cpp
+@@ -769,9 +769,9 @@ namespace SimpleTypes
+ 		{
+ 			switch(this->m_eValue)
+ 			{
+-			case gradienttypeLine : return L"line"; break;
++			case gradienttypeLine : return L"linear"; break;
+ 			case gradienttypePath : return L"path"; break;
+-			default:return L"line";
++			default:return L"linear";
+ 			}
+ 		}
+ 
+diff --git a/OOXML/DocxFormat/Logic/Run.cpp b/OOXML/DocxFormat/Logic/Run.cpp
+index ff4da8c..0e332c9 100644
+--- a/OOXML/DocxFormat/Logic/Run.cpp
++++ b/OOXML/DocxFormat/Logic/Run.cpp
+@@ -377,6 +377,8 @@ namespace OOX
+ 				pItem = new CTab( document );
+ 			else if ( L"yearLong" == sName )
+ 				pItem = new CYearLong( document );
++			else if ( L"yearShort" == sName )
++				pItem = new CYearShort( document );
+ 			else if ( L"annotation" == sName) //Bookmark 
+ 			{
+ 				nullable_string sType;
+diff --git a/OOXML/DocxFormat/Logic/RunContent.cpp b/OOXML/DocxFormat/Logic/RunContent.cpp
+index 9bc815a..242aa97 100644
+--- a/OOXML/DocxFormat/Logic/RunContent.cpp
++++ b/OOXML/DocxFormat/Logic/RunContent.cpp
+@@ -24,6 +24,7 @@
+  */
+ 
+ #include "RunContent.h"
++#include "Run.h"
+ 
+ #include "../../PPTXFormat/Logic/Xfrm.h"
+ 
+@@ -476,14 +477,80 @@ namespace OOX
+ 		//--------------------------------------------------------------------------------
+ 
+ 		CRuby::CRuby(OOX::Document *pMain) : WritingElement(pMain) {}
+-		CRuby::~CRuby() {}
++		CRuby::~CRuby()
++		{
++			delete m_pBase;
++		}
+ 		void CRuby::fromXML(XmlUtils::CXmlNode& oNode)
+ 		{
+ 		}
+ 		void CRuby::fromXML(XmlUtils::CXmlLiteReader& oReader)
+ 		{
+-			if ( !oReader.IsEmptyNode() )
+-				oReader.ReadTillEnd( oReader.GetDepth() );
++			if ( oReader.IsEmptyNode() )
++				return;
++
++			const std::wstring sXml = oReader.GetOuterXml();
++			XmlUtils::CXmlLiteReader oRuby;
++			if (!oRuby.FromString(L"<root xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\">" + sXml + L"</root>"))
++				return;
++
++			bool bPlain = true; // one run, of text only
++			oRuby.ReadNextNode();
++			oRuby.ReadNextNode();
++			const int nDepth = oRuby.GetDepth();
++			while (oRuby.ReadNextSiblingNode(nDepth))
++			{
++				if (L"w:rubyBase" != oRuby.GetName())
++					continue;
++				if (oRuby.IsEmptyNode())
++					break;
++				const int nBase = oRuby.GetDepth();
++				while (oRuby.ReadNextSiblingNode(nBase))
++				{
++					if (L"w:r" != oRuby.GetName())
++					{
++						bPlain = false;
++						continue;
++					}
++					CRun* pRun = new CRun(WritingElement::m_pMainDocument);
++					pRun->fromXML(oRuby);
++					for (WritingElement* pItem : pRun->m_arrItems)
++					{
++						if (et_w_t == pItem->getType())
++							m_sBase += static_cast<CText*>(pItem)->m_sText;
++						else if (et_w_rPr != pItem->getType())
++							bPlain = false;
++					}
++					if (m_pBase)
++					{
++						bPlain = false;
++						delete pRun;
++					}
++					else
++						m_pBase = pRun;
++				}
++				break;
++			}
++			// Nothing of it may need another name space, or another part, than the document it is written in has
++			bool bOurs = std::wstring::npos == sXml.find(L" r:") && std::wstring::npos == sXml.find(L'\x0001');
++			for (size_t nAt = sXml.find(L'<'); bOurs && std::wstring::npos != nAt; nAt = sXml.find(L'<', nAt + 1))
++				bOurs = 0 == sXml.compare(nAt, 3, L"<w:") || 0 == sXml.compare(nAt, 4, L"</w:");
++			const std::wstring sOpen = L"<w:rubyBase>", sClose = L"</w:rubyBase>";
++			const size_t nOpen = sXml.find(sOpen), nClose = sXml.rfind(sClose);
++			if (!bOurs)
++			{
++				m_sBefore = m_sBase.empty() ? L"" : L"<w:t xml:space=\"preserve\">" + XmlUtils::EncodeXmlString(m_sBase) + L"</w:t>";
++			}
++			else if (bPlain && m_pBase && !m_sBase.empty() && std::wstring::npos != nOpen && std::wstring::npos != nClose)
++			{
++				m_sBefore = sXml.substr(0, nOpen + sOpen.length());
++				m_sAfter = L"+" + sXml.substr(nClose);
++				return;
++			}
++			else
++				m_sBefore = sXml;
++			delete m_pBase;
++			m_pBase = nullptr;
+ 		}
+ 		std::wstring CRuby::toXML() const
+ 		{
+diff --git a/OOXML/DocxFormat/Logic/RunContent.h b/OOXML/DocxFormat/Logic/RunContent.h
+index 6ea2598..b78df97 100644
+--- a/OOXML/DocxFormat/Logic/RunContent.h
++++ b/OOXML/DocxFormat/Logic/RunContent.h
+@@ -52,6 +52,7 @@ namespace OOX
+ 		//--------------------------------------------------------------------------------
+ 		// CBr 17.3.3.1 (Part 1)
+ 		//--------------------------------------------------------------------------------	
++		class CRun;
+ 		class CBr : public WritingElement
+ 		{
+ 		public:
+@@ -292,6 +293,13 @@ namespace OOX
+ 			WritingElement_AdditionMethods(CRuby)
+ 			CRuby(OOX::Document *pMain = nullptr);
+ 			virtual ~CRuby();
++			CRuby(const CRuby&) = delete;
++			CRuby& operator=(const CRuby&) = delete;
++
++			std::wstring m_sBase;		// the text it is over
++			CRun* m_pBase = nullptr;	// the run of that text, when there is one only
++			std::wstring m_sBefore;		// its XML before the base, or the whole of it
++			std::wstring m_sAfter;		// and after it, behind a '+' when the base goes between, and a '-' when it does not
+ 
+ 			virtual void fromXML(XmlUtils::CXmlNode& oNode);
+ 			virtual void fromXML(XmlUtils::CXmlLiteReader& oReader);
+diff --git a/OOXML/DocxFormat/Logic/Sdt.cpp b/OOXML/DocxFormat/Logic/Sdt.cpp
+index 80bd9a5..d461608 100644
+--- a/OOXML/DocxFormat/Logic/Sdt.cpp
++++ b/OOXML/DocxFormat/Logic/Sdt.cpp
+@@ -949,7 +949,7 @@ namespace OOX
+ 			WritingElement_ReadNode( oNode, oChild, L"w:calendar",          m_oCalendar );
+ 			WritingElement_ReadNode( oNode, oChild, L"w:dateFormat",        m_oDateFormat );
+ 			WritingElement_ReadNode( oNode, oChild, L"w:lid",               m_oLid );
+-			WritingElement_ReadNode( oNode, oChild, L"w:storeMappedDateAs", m_oStoreMappedDateAs );
++			WritingElement_ReadNode( oNode, oChild, L"w:storeMappedDataAs", m_oStoreMappedDateAs );
+ 		}
+ 		void CDate::fromXML(XmlUtils::CXmlLiteReader& oReader)
+ 		{
+@@ -968,7 +968,7 @@ namespace OOX
+ 					m_oDateFormat = oReader;
+ 				else if ( L"w:lid" == sName )
+ 					m_oLid = oReader;
+-				else if ( L"w:storeMappedDateAs" == sName )
++				else if ( L"w:storeMappedDataAs" == sName )
+ 					m_oStoreMappedDateAs = oReader;
+ 			}
+ 		}
+@@ -988,7 +988,7 @@ namespace OOX
+ 			WritingElement_WriteNode_1( L"<w:calendar ",          m_oCalendar );
+ 			WritingElement_WriteNode_1( L"<w:dateFormat ",        m_oDateFormat );
+ 			WritingElement_WriteNode_1( L"<w:lid ",               m_oLid );
+-			WritingElement_WriteNode_1( L"<w:storeMappedDateAs ", m_oStoreMappedDateAs );
++			WritingElement_WriteNode_1( L"<w:storeMappedDataAs ", m_oStoreMappedDateAs );
+ 
+ 			sResult += L"</w:date>";
+ 
+diff --git a/OOXML/PPTXFormat/Limit/TextAutonumberScheme.cpp b/OOXML/PPTXFormat/Limit/TextAutonumberScheme.cpp
+index 7b9fc25..9f36a69 100644
+--- a/OOXML/PPTXFormat/Limit/TextAutonumberScheme.cpp
++++ b/OOXML/PPTXFormat/Limit/TextAutonumberScheme.cpp
+@@ -156,7 +156,7 @@ namespace PPTX
+ 				case 24: m_strValue = L"hebrew2Minus"; break;
+ 				case 25: m_strValue = L"hindiAlpha1Period"; break;
+ 				case 26: m_strValue = L"hindiAlphaPeriod"; break;
+-				case 27: m_strValue = L"hindiNumPeriod"; break;
++				case 27: m_strValue = L"hindiNumParenR"; break;
+ 				case 28: m_strValue = L"hindiNumPeriod"; break;
+ 				case 29: m_strValue = L"romanLcParenBoth"; break;
+ 				case 30: m_strValue = L"romanLcParenR"; break;
+diff --git a/OOXML/PPTXFormat/Logic/Cell3D.cpp b/OOXML/PPTXFormat/Logic/Cell3D.cpp
+index 8a27d59..2536111 100644
+--- a/OOXML/PPTXFormat/Logic/Cell3D.cpp
++++ b/OOXML/PPTXFormat/Logic/Cell3D.cpp
+@@ -83,7 +83,14 @@ namespace PPTX
+ 		}
+ 		void Cell3D::toXmlWriter(NSBinPptxRW::CXmlWriter* pWriter) const
+ 		{
+-			// TODO:
++			pWriter->StartNode(L"a:cell3D");
++			pWriter->StartAttributes();
++			if (prstMaterial.IsInit())
++				pWriter->WriteAttribute(L"prstMaterial", prstMaterial->get());
++			pWriter->EndAttributes();
++			pWriter->Write(bevel);
++			pWriter->Write(lightRig);
++			pWriter->EndNode(L"a:cell3D");
+ 		}
+ 		void Cell3D::FillParentPointersForChilds()
+ 		{
+diff --git a/OOXML/PPTXFormat/Logic/Colors/SrgbClr.cpp b/OOXML/PPTXFormat/Logic/Colors/SrgbClr.cpp
+index aba0fe9..3c70ec5 100644
+--- a/OOXML/PPTXFormat/Logic/Colors/SrgbClr.cpp
++++ b/OOXML/PPTXFormat/Logic/Colors/SrgbClr.cpp
+@@ -23,6 +23,8 @@
+  *
+  */
+ 
++#include <algorithm>
++#include <cmath>
+ #include "SrgbClr.h"
+ 
+ namespace PPTX
+@@ -35,10 +37,16 @@ namespace PPTX
+ 		}
+ 		void SrgbClr::ReadAttributes(XmlUtils::CXmlLiteReader& oReader)
+ 		{
+-			std::wstring val;
++			std::wstring val, r, g, b, hue, sat, lum;
+ 
+ 			WritingElement_ReadAttributes_Start_No_NS( oReader )
+ 				WritingElement_ReadAttributes_Read_if ( oReader, _T("val"), val)
++				WritingElement_ReadAttributes_Read_else_if ( oReader, _T("r"), r)
++				WritingElement_ReadAttributes_Read_else_if ( oReader, _T("g"), g)
++				WritingElement_ReadAttributes_Read_else_if ( oReader, _T("b"), b)
++				WritingElement_ReadAttributes_Read_else_if ( oReader, _T("hue"), hue)
++				WritingElement_ReadAttributes_Read_else_if ( oReader, _T("sat"), sat)
++				WritingElement_ReadAttributes_Read_else_if ( oReader, _T("lum"), lum)
+ 			WritingElement_ReadAttributes_End_No_NS( oReader )
+ 
+ 			if (6 == val.length())
+@@ -47,7 +55,10 @@ namespace PPTX
+ 				green	= HexString2Int(val.substr(2, 2));
+ 				blue	= HexString2Int(val.substr(4, 2));
+ 			}
+-
++			else if (!r.empty() || !g.empty() || !b.empty())
++				SetScRgb(r, g, b);
++			else if (!lum.empty())
++				SetHsl(hue, sat, lum);
+ 		}
+ 		void SrgbClr::fromXML(XmlUtils::CXmlLiteReader& oReader)
+ 		{
+@@ -82,13 +93,10 @@ namespace PPTX
+ 		}
+ 		void SrgbClr::fromXMLScRgb(XmlUtils::CXmlNode& node)
+ 		{
+-			int cred	= node.GetAttributeInt(std::wstring(L"r"), 0);
+-			int cgreen	= node.GetAttributeInt(std::wstring(L"g"), 0);
+-			int cblue	= node.GetAttributeInt(std::wstring(L"b"), 0);
+-
+-			red		= (unsigned char)(255 * scRGB_to_sRGB(cred / 100000.0));
+-			green	= (unsigned char)(255 * scRGB_to_sRGB(cgreen / 100000.0));
+-			blue	= (unsigned char)(255 * scRGB_to_sRGB(cblue / 100000.0));
++			if (L"hslClr" == XmlUtils::GetNameNoNS(node.GetName()))
++				SetHsl(node.GetAttribute(L"hue"), node.GetAttribute(L"sat"), node.GetAttribute(L"lum"));
++			else
++				SetScRgb(node.GetAttribute(L"r"), node.GetAttribute(L"g"), node.GetAttribute(L"b"));
+ 
+ 			Modifiers.clear();
+ 			XmlMacroLoadArray(node, _T("*"), Modifiers, ColorModifier);
+@@ -159,6 +167,33 @@ namespace PPTX
+ 
+ 			pWriter->EndRecord();
+ 		}
++		// Of one, and not of a hundred thousand: a percentage is written with its sign or in thousandths
++		static double OfOne(const std::wstring& value)
++		{
++			const double number = wcstod(value.c_str(), NULL);
++			return std::wstring::npos != value.find(L'%') ? number / 100.0 : number / 100000.0;
++		}
++		void SrgbClr::SetScRgb(const std::wstring& r, const std::wstring& g, const std::wstring& b)
++		{
++			red		= (unsigned char)(255 * scRGB_to_sRGB(OfOne(r)) + 0.5);
++			green	= (unsigned char)(255 * scRGB_to_sRGB(OfOne(g)) + 0.5);
++			blue	= (unsigned char)(255 * scRGB_to_sRGB(OfOne(b)) + 0.5);
++		}
++		void SrgbClr::SetHsl(const std::wstring& hue, const std::wstring& sat, const std::wstring& lum)
++		{
++			const double s = (std::min)(1.0, (std::max)(0.0, OfOne(sat)));
++			const double l = (std::min)(1.0, (std::max)(0.0, OfOne(lum)));
++			const double a = s * (std::min)(l, 1 - l);
++			const double h = wcstod(hue.c_str(), NULL) / 60000.0 / 30.0;
++			auto channel = [&](double n)
++			{
++				const double k = fmod(n + h, 12.0);
++				return (unsigned char)(255 * (l - a * (std::max)(-1.0, (std::min)((std::min)(k - 3, 9 - k), 1.0))) + 0.5);
++			};
++			red		= channel(0);
++			green	= channel(8);
++			blue	= channel(4);
++		}
+ 		double SrgbClr::scRGB_to_sRGB(double value)
+ 		{
+ 			if( value < 0)
+diff --git a/OOXML/PPTXFormat/Logic/Colors/SrgbClr.h b/OOXML/PPTXFormat/Logic/Colors/SrgbClr.h
+index bb5d176..cbd022c 100644
+--- a/OOXML/PPTXFormat/Logic/Colors/SrgbClr.h
++++ b/OOXML/PPTXFormat/Logic/Colors/SrgbClr.h
+@@ -51,6 +51,8 @@ namespace PPTX
+ 			virtual void toPPTY(NSBinPptxRW::CBinaryFileWriter* pWriter) const;
+ 
+ 			double scRGB_to_sRGB(double value);
++			void SetHsl(const std::wstring& hue, const std::wstring& sat, const std::wstring& lum);
++			void SetScRgb(const std::wstring& r, const std::wstring& g, const std::wstring& b);
+ 
+ 		protected:
+ 			virtual void FillParentPointersForChilds();
+diff --git a/OOXML/PPTXFormat/Logic/Ln.cpp b/OOXML/PPTXFormat/Logic/Ln.cpp
+index 02e01b9..3fd3f42 100644
+--- a/OOXML/PPTXFormat/Logic/Ln.cpp
++++ b/OOXML/PPTXFormat/Logic/Ln.cpp
+@@ -68,7 +68,7 @@ namespace PPTX
+ 				}
+ 				else if ( L"custDash" == sName )
+ 				{
+-					//custDash = oReader;
++					custDash = oReader.GetOuterXml();
+ 					//m_eDashType = OOX::Drawing::linedashtypeCustom;
+ 				}
+ 				else if ( L"prstDash" == sName )
+@@ -131,6 +131,10 @@ namespace PPTX
+ 					{
+ 						prstDash = oNode;
+ 					}
++					else if (L"custDash" == strName)
++					{
++						custDash = oNode.GetXml();
++					}
+ 					else if (L"blipFill" == strName ||
+ 						L"gradFill" == strName ||
+ 						L"grpFill" == strName ||
+@@ -180,7 +184,10 @@ namespace PPTX
+ 
+ 			XmlUtils::CNodeValue oValue;
+ 			oValue.Write(Fill);
+-			oValue.WriteNullable(prstDash);
++			if (prstDash.IsInit() || custDash.empty())
++				oValue.WriteNullable(prstDash);
++			else
++				oValue.m_strValue += custDash;
+ 			oValue.WriteNullable(join);
+ 			oValue.WriteNullable(headEnd);
+ 			oValue.WriteNullable(tailEnd);
+@@ -210,7 +217,10 @@ namespace PPTX
+ 			pWriter->EndAttributes();
+ 
+ 			Fill.toXmlWriter(pWriter);
+-			pWriter->Write(prstDash);
++			if (prstDash.IsInit() || custDash.empty() || XMLWRITER_DOC_TYPE_WORDART == pWriter->m_lDocType)
++				pWriter->Write(prstDash);
++			else
++				pWriter->WriteString(custDash);
+ 			pWriter->Write(join);
+ 			pWriter->Write(headEnd);
+ 			pWriter->Write(tailEnd);
+@@ -231,6 +241,15 @@ namespace PPTX
+ 			pWriter->WriteRecord2(2, join);
+ 			pWriter->WriteRecord2(3, headEnd);
+ 			pWriter->WriteRecord2(4, tailEnd);
++			// Nothing of it may need a name space the part it is written in has not
++			if (0 == custDash.compare(0, 11, L"<a:custDash") && std::wstring::npos == custDash.find(L"xmlns"))
++			{
++				pWriter->StartRecord(100);
++				pWriter->WriteBYTE(NSBinPptxRW::g_nodeAttributeStart);
++				pWriter->WriteString1(0, custDash);
++				pWriter->WriteBYTE(NSBinPptxRW::g_nodeAttributeEnd);
++				pWriter->EndRecord();
++			}
+ 		}
+ 		void Ln::fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader)
+ 		{
+@@ -303,6 +322,13 @@ namespace PPTX
+ 						tailEnd->m_name = L"a:tailEnd";
+ 						tailEnd->fromPPTY(pReader);						
+ 					}break;
++					case 100:
++					{
++						const LONG end = pReader->GetPos() + pReader->GetRecordSize() + 4;
++						pReader->Skip(2); // start attributes, type
++						custDash = pReader->GetString2();
++						pReader->Seek(end);
++					}break;
+ 					default:
+ 						break;
+ 				}
+diff --git a/OOXML/PPTXFormat/Logic/Ln.h b/OOXML/PPTXFormat/Logic/Ln.h
+index dfa295d..0799087 100644
+--- a/OOXML/PPTXFormat/Logic/Ln.h
++++ b/OOXML/PPTXFormat/Logic/Ln.h
+@@ -70,6 +70,7 @@ namespace PPTX
+ 
+ 			nullable<PrstDash>			prstDash;
+ 			//custDash (Custom Dash)  ยง20.1.8.21 
++			std::wstring				custDash; // its XML, which the editor does not draw, and keeps
+ 			nullable<LineJoin>			join;
+ 			nullable<LineEnd>			headEnd;
+ 			nullable<LineEnd>			tailEnd;
+diff --git a/OOXML/PPTXFormat/Logic/RunProperties.cpp b/OOXML/PPTXFormat/Logic/RunProperties.cpp
+index 7931797..0194edb 100644
+--- a/OOXML/PPTXFormat/Logic/RunProperties.cpp
++++ b/OOXML/PPTXFormat/Logic/RunProperties.cpp
+@@ -271,6 +271,10 @@ namespace PPTX
+ 					latin = oReader;
+ 				else if ( L"sym" == sName )
+ 					sym = oReader;
++				else if ( L"uLn" == sName )
++					uLn = oReader;
++				else if ( L"uLnTx" == sName )
++					uLnTx = true;
+ 				else if ( L"uFill" == sName )
+ 					uFill = oReader;
+ 				else if ( L"uFillTx" == sName )
+@@ -354,6 +358,10 @@ namespace PPTX
+ 						hlinkMouseOver = oNode;
+ 					else if (L"rtl" == strName)
+ 						rtl = oNode;
++					else if (L"uLn" == strName)
++						uLn = oNode;
++					else if (L"uLnTx" == strName)
++						uLnTx = true;
+ 					else if (L"uFill" == strName)
+ 						uFill = oNode;
+ 					else if (L"uFillTx" == strName)
+@@ -439,6 +447,9 @@ namespace PPTX
+ 			Fill.toXmlWriter(pWriter);
+ 			EffectList.toXmlWriter(pWriter);
+ 			pWriter->Write(highlight);
++			pWriter->Write(uLn);
++			if (uLnTx)
++				pWriter->WriteString(L"<a:uLnTx/>");
+ 			pWriter->Write(uFill);
+ 			pWriter->Write(uFillTx);
+ 			pWriter->Write(latin);
+@@ -773,6 +784,8 @@ namespace PPTX
+ 			if (ea.is_init() && ea->HasDetails()) kept.ea = ea;
+ 			if (cs.is_init() && cs->HasDetails()) kept.cs = cs;
+ 			kept.sym = sym;
++			kept.uLn = uLn;
++			kept.uLnTx = uLnTx;
+ 			kept.uFill = uFill;
+ 			kept.uFillTx = uFillTx;
+ 			kept.rtl = rtl;
+@@ -804,6 +817,8 @@ namespace PPTX
+ 			normalizeH = kept.normalizeH;
+ 			EffectList = kept.EffectList;
+ 			sym = kept.sym;
++			uLn = kept.uLn;
++			uLnTx = kept.uLnTx;
+ 			uFill = kept.uFill;
+ 			uFillTx = kept.uFillTx;
+ 			rtl = kept.rtl;
+diff --git a/OOXML/PPTXFormat/Logic/RunProperties.h b/OOXML/PPTXFormat/Logic/RunProperties.h
+index f10fc07..0eda756 100644
+--- a/OOXML/PPTXFormat/Logic/RunProperties.h
++++ b/OOXML/PPTXFormat/Logic/RunProperties.h
+@@ -142,6 +142,8 @@ namespace PPTX
+ 			std::vector<Ext>					extLst;
+ 
+ 			nullable<Highlight>					highlight;
++			nullable<Ln>						uLn;
++			bool								uLnTx = false;
+ 			nullable<UFillTx>					uFill;
+ 			nullable<UFillTx>					uFillTx;
+ 			nullable<TextFont>					latin;
+diff --git a/OOXML/PPTXFormat/Logic/Table/TableCellProperties.cpp b/OOXML/PPTXFormat/Logic/Table/TableCellProperties.cpp
+index 3ab52d7..bda93a5 100644
+--- a/OOXML/PPTXFormat/Logic/Table/TableCellProperties.cpp
++++ b/OOXML/PPTXFormat/Logic/Table/TableCellProperties.cpp
+@@ -82,7 +82,7 @@ namespace PPTX
+ 					LnB = oReader;
+ 				else if (_T("a:cell3D") == strName)
+ 					cell3D = oReader;
+-				else if (_T("a:lnBlToBr") == strName)
++				else if (_T("a:lnTlToBr") == strName)
+ 					LnTlToBr = oReader;
+ 				else if (_T("a:lnBlToTr") == strName)
+ 					LnBlToTr = oReader;
+@@ -171,6 +171,7 @@ namespace PPTX
+ 			pWriter->WriteLimit2(5, Vert);
+ 			pWriter->WriteLimit2(6, Anchor);
+ 			pWriter->WriteLimit2(7, HorzOverflow);
++			pWriter->WriteString2(100, GetKept());
+ 			pWriter->WriteBYTE(NSBinPptxRW::g_nodeAttributeEnd);
+ 
+ 			pWriter->WriteRecord2(0, LnL);
+@@ -185,6 +186,7 @@ namespace PPTX
+ 		void TableCellProperties::fromPPTY(NSBinPptxRW::CBinaryFileReader* pReader)
+ 		{
+ 			LONG _end_rec = pReader->GetPos() + pReader->GetRecordSize() + 4;
++			std::wstring sKept;
+ 			pReader->Skip(1); // start attributes
+ 
+ 			while (true)
+@@ -195,6 +197,11 @@ namespace PPTX
+ 
+ 				switch (_at)
+ 				{
++					case 100:
++					{
++						sKept = pReader->GetString2();
++						break;
++					}
+ 					case 0:
+ 					{
+ 						MarL = pReader->GetLong();
+@@ -303,8 +310,74 @@ namespace PPTX
+ 				}
+ 			}
+ 
++			if (!sKept.empty())
++				SetKept(sKept);
++
+ 			pReader->Seek(_end_rec);
+ 		}
++		static bool HasDetails(const nullable<Ln>& ln)
++		{
++			return ln.IsInit() && (ln->cap.IsInit() || ln->cmpd.IsInit() || ln->algn.IsInit());
++		}
++		static void KeepDetails(nullable<Ln>& ln, const nullable<Ln>& kept)
++		{
++			if (!kept.IsInit() || !ln.IsInit())
++				return;
++			ln->cap = kept->cap;
++			ln->cmpd = kept->cmpd;
++			ln->algn = kept->algn;
++		}
++		nullable_string TableCellProperties::GetKept() const
++		{
++			TableCellProperties kept;
++			kept.AnchorCtr = AnchorCtr;
++			kept.HorzOverflow = HorzOverflow;
++			// The editor has three directions for seven, and three heights for five
++			if (Vert.IsInit() && Vert->get() != L"horz" && Vert->get() != L"eaVert" && Vert->get() != L"vert270")
++				kept.Vert = Vert;
++			if (Anchor.IsInit() && (Anchor->get() == L"dist" || Anchor->get() == L"just"))
++				kept.Anchor = Anchor;
++			if (HasDetails(LnL)) kept.LnL = LnL;
++			if (HasDetails(LnR)) kept.LnR = LnR;
++			if (HasDetails(LnT)) kept.LnT = LnT;
++			if (HasDetails(LnB)) kept.LnB = LnB;
++			kept.LnTlToBr = LnTlToBr;
++			kept.LnBlToTr = LnBlToTr;
++			kept.cell3D = cell3D;
++
++			NSBinPptxRW::CXmlWriter oWriter;
++			kept.toXmlWriter(&oWriter);
++			const std::wstring sXml = oWriter.GetXmlString();
++
++			nullable_string result;
++			if (sXml != L"<a:tcPr></a:tcPr>" && sXml != L"<a:tcPr/>")
++				result = sXml;
++			return result;
++		}
++		void TableCellProperties::SetKept(const std::wstring& sXml)
++		{
++			XmlUtils::CXmlLiteReader oReader;
++			if (!oReader.FromString(L"<kept xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" + sXml + L"</kept>"))
++				return;
++			if (!oReader.ReadNextNode() || !oReader.ReadNextSiblingNode(oReader.GetDepth()) || oReader.GetName() != L"a:tcPr")
++				return;
++			TableCellProperties kept;
++			kept.fromXML(oReader);
++
++			AnchorCtr = kept.AnchorCtr;
++			HorzOverflow = kept.HorzOverflow;
++			if (kept.Vert.IsInit() && Vert.IsInit() && Vert->get() == (kept.Vert->get() == L"wordArtVert" ? L"vert270" : L"eaVert"))
++				Vert = kept.Vert;
++			if (kept.Anchor.IsInit() && Anchor.IsInit() && Anchor->get() == L"ctr")
++				Anchor = kept.Anchor;
++			KeepDetails(LnL, kept.LnL);
++			KeepDetails(LnR, kept.LnR);
++			KeepDetails(LnT, kept.LnT);
++			KeepDetails(LnB, kept.LnB);
++			LnTlToBr = kept.LnTlToBr;
++			LnBlToTr = kept.LnBlToTr;
++			cell3D = kept.cell3D;
++		}
+ 		void TableCellProperties::FillParentPointersForChilds()
+ 		{
+ 			is_empty = is_empty & !(LnL.IsInit() || LnR.IsInit() || LnT.IsInit() || LnB.IsInit() || LnTlToBr.IsInit() || LnBlToTr.IsInit() ||
+diff --git a/OOXML/PPTXFormat/Logic/Table/TableCellProperties.h b/OOXML/PPTXFormat/Logic/Table/TableCellProperties.h
+index 6279d69..b784614 100644
+--- a/OOXML/PPTXFormat/Logic/Table/TableCellProperties.h
++++ b/OOXML/PPTXFormat/Logic/Table/TableCellProperties.h
+@@ -76,6 +76,10 @@ namespace PPTX
+ 
+ 			bool is_empty;
+ 
++			// What the editor does not read of a cell: it is given it as XML, and gives it back in the save
++			nullable_string GetKept() const;
++			void SetKept(const std::wstring& sXml);
++
+ 		protected:
+ 			virtual void FillParentPointersForChilds();
+ 		};
+diff --git a/OOXML/PPTXFormat/Logic/Table/TableProperties.cpp b/OOXML/PPTXFormat/Logic/Table/TableProperties.cpp
+index d1ed36b..410e106 100644
+--- a/OOXML/PPTXFormat/Logic/Table/TableProperties.cpp
++++ b/OOXML/PPTXFormat/Logic/Table/TableProperties.cpp
+@@ -167,12 +167,12 @@ namespace PPTX
+ 
+ 			pWriter->EndAttributes();
+ 
+-			if (TableStyleId.is_init())
+-				pWriter->WriteString(_T("<a:tableStyleId>") + *TableStyleId + _T("</a:tableStyleId>"));
+-
+ 			Fill.toXmlWriter(pWriter);
+ 			Effects.toXmlWriter(pWriter);
+ 
++			if (TableStyleId.is_init())
++				pWriter->WriteString(_T("<a:tableStyleId>") + *TableStyleId + _T("</a:tableStyleId>"));
++
+ 			pWriter->EndNode(_T("a:tblPr"));
+ 		}
+ 		void TableProperties::toPPTY(NSBinPptxRW::CBinaryFileWriter* pWriter) const
+diff --git a/OOXML/PPTXFormat/Logic/UniColor.cpp b/OOXML/PPTXFormat/Logic/UniColor.cpp
+index 27eed9e..ccbd57c 100644
+--- a/OOXML/PPTXFormat/Logic/UniColor.cpp
++++ b/OOXML/PPTXFormat/Logic/UniColor.cpp
+@@ -69,7 +69,7 @@ namespace PPTX
+ 			
+ 			if (name == _T("srgbClr"))
+ 				Color.reset(CreatePtrXmlContent<Logic::SrgbClr>(oReader));
+-			else if (name == _T("scrgbClr"))
++			else if (name == _T("scrgbClr") || name == _T("hslClr"))
+ 			{
+ 				Logic::SrgbClr* pSrgbClr = new Logic::SrgbClr();
+ 				*pSrgbClr = oReader;
+@@ -99,7 +99,7 @@ namespace PPTX
+ 
+ 			if (name == _T("srgbClr"))
+ 				Color.reset(CreatePtrXmlContent<Logic::SrgbClr>(node));
+-			else if (name == _T("scrgbClr"))
++			else if (name == _T("scrgbClr") || name == _T("hslClr"))
+ 			{
+ 				Logic::SrgbClr* pSrgbClr = new Logic::SrgbClr();
+ 				*pSrgbClr = node;
+@@ -305,6 +305,8 @@ namespace PPTX
+ 						else
+ 						{
+ 							oNode = element.ReadNodeNoNS(_T("scrgbClr"));
++							if (!oNode.IsValid())
++								oNode = element.ReadNodeNoNS(_T("hslClr"));
+ 							if (oNode.IsValid())
+ 							{
+ 								Logic::SrgbClr* pSrgbClr = new Logic::SrgbClr();
+-- 
+2.55.0
+

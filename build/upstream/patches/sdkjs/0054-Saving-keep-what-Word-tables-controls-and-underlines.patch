@@ -1,0 +1,890 @@
+From 61ae06f363dff594800abc1f1e3eb8face7bba5e Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 07:59:16 +0100
+Subject: [PATCH] Saving: keep what Word tables, controls and underlines say,
+ and transitions
+
+What the editor does not read of a table, a row, a cell and a content control
+goes with it as XML (core 0219). What a text stands for, ruby above all, stays
+with the text when its format is cleared or painted. A slide's transition is
+written back as the file says it while it is the one it was read as. Kept too:
+custom dashes, stacked text, decimal tabs in decks, the colour of a preset
+shadow; an automatic border colour stays automatic when copied.
+---
+ cell/model/Serialize.js                       |  7 ++-
+ cell/model/WorkbookElems.js                   | 10 +++-
+ common/Drawings/Format/Format.js              | 15 ++++-
+ common/Shapes/Serialize.js                    | 20 ++++++-
+ common/Shapes/SerializeWriter.js              | 19 ++++++-
+ slide/apiCommon.js                            | 26 +++++++++
+ word/Editor/Run.js                            | 11 +++-
+ word/Editor/Serialize2.js                     | 46 ++++++++++++++--
+ .../StructuredDocumentTags/BlockLevel.js      |  2 +
+ .../StructuredDocumentTags/InlineLevel.js     |  3 +
+ word/Editor/StructuredDocumentTags/SdtPr.js   | 13 +++++
+ word/Editor/Styles.js                         | 55 +++++++++++++++++--
+ 12 files changed, 203 insertions(+), 24 deletions(-)
+
+diff --git a/cell/model/Serialize.js b/cell/model/Serialize.js
+index 0019b2f..d2ccb99 100644
+--- a/cell/model/Serialize.js
++++ b/cell/model/Serialize.js
+@@ -3488,7 +3488,7 @@
+                 }
+                 this.memory.WriteByte(Asc.c_oSerAligmentTypes.Horizontal);
+                 this.memory.WriteByte(c_oSerPropLenType.Byte);
+-                this.memory.WriteByte(ha);
++                this.memory.WriteByte(align.horOfFile && AscCommon.align_Justify === align.hor ? align.horOfFile : ha);
+             }
+             if(null != align.indent)
+             {
+@@ -9154,12 +9154,13 @@
+             var res = c_oSerConstants.ReadOk;
+             if ( Asc.c_oSerAligmentTypes.Horizontal == type )
+             {
+-                switch(this.stream.GetUChar())
++                var horizontal = this.stream.GetUChar();
++                switch(horizontal)
+                 {
+                     case 0 :
+                     case 1 : oAligment.hor = AscCommon.align_Center;break;
+                     case 2 :
+-                    case 3 :
++                    case 3 : oAligment.hor = AscCommon.align_Justify;oAligment.horOfFile = horizontal;break;
+                     case 5 : oAligment.hor = AscCommon.align_Justify;break;
+                     case 4 : oAligment.hor = null;break;
+                     case 6 : oAligment.hor = AscCommon.align_Left;break;
+diff --git a/cell/model/WorkbookElems.js b/cell/model/WorkbookElems.js
+index 3422f7c..f9c214d 100644
+--- a/cell/model/WorkbookElems.js
++++ b/cell/model/WorkbookElems.js
+@@ -5126,6 +5126,7 @@ var g_oFontProperties = {
+ 			val = g_oDefaultFormat.AlignAbs;
+ 		}
+ 		this.hor = val.hor;
++		this.horOfFile = val.horOfFile; // What the file says where it is read as justified: distributed, or fill
+ 		this.indent = val.indent;
+ 		this.RelativeIndent = val.RelativeIndent;
+ 		this.readingOrder = val.readingOrder;
+@@ -5143,6 +5144,9 @@ var g_oFontProperties = {
+ 		if (!this._hash) {
+ 			this._hash = this.hor + '|' + this.indent + '|' + this.readingOrder + '|' + this.RelativeIndent + '|' + this.shrink + '|' +
+ 				this.angle + '|' + this.ver + '|' + this.wrap;
++			if (this.horOfFile) {
++				this._hash += '|' + this.horOfFile;
++			}
+ 		}
+ 		return this._hash;
+ 	};
+@@ -5163,6 +5167,7 @@ var g_oFontProperties = {
+ 		var defaultAlign = g_oDefaultFormat.Align;
+ 		var oRes = new Align();
+ 		oRes.hor = this._mergeProperty(this.hor, align.hor, defaultAlign.hor);
++		oRes.horOfFile = defaultAlign.hor != this.hor ? this.horOfFile : align.horOfFile;
+ 		oRes.indent = this._mergeProperty(this.indent, align.indent, defaultAlign.indent);
+ 		oRes.readingOrder = this._mergeProperty(this.readingOrder, align.readingOrder, defaultAlign.readingOrder);
+ 		oRes.RelativeIndent = this._mergeProperty(this.RelativeIndent, align.RelativeIndent, defaultAlign.RelativeIndent);
+@@ -5221,7 +5226,7 @@ var g_oFontProperties = {
+ 		return oRes;
+ 	};
+ 	Align.prototype.isEqual = function (val) {
+-		return this.hor == val.hor && this.indent == val.indent && this.readingOrder == val.readingOrder && this.RelativeIndent == val.RelativeIndent && this.shrink == val.shrink &&
++		return this.hor == val.hor && this.horOfFile == val.horOfFile && this.indent == val.indent && this.readingOrder == val.readingOrder && this.RelativeIndent == val.RelativeIndent && this.shrink == val.shrink &&
+ 			this.angle == val.angle && this.ver == val.ver && this.wrap == val.wrap;
+ 	};
+ 	Align.prototype.clone = function () {
+@@ -5261,7 +5266,7 @@ var g_oFontProperties = {
+ 	Align.prototype.setProperty = function (nType, value) {
+ 		switch (nType) {
+ 			case this.Properties.Horizontal:
+-				this.hor = value;
++				this.setAlignHorizontal(value);
+ 				break;
+ 			case this.Properties.Indent:
+ 				this.indent = value;
+@@ -5319,6 +5324,7 @@ var g_oFontProperties = {
+ 	};
+ 	Align.prototype.setAlignHorizontal = function (val) {
+ 		this.hor = val;
++		this.horOfFile = undefined;
+ 	};
+ 	Align.prototype.getAlignVertical = function () {
+ 		return this.ver;
+diff --git a/common/Drawings/Format/Format.js b/common/Drawings/Format/Format.js
+index f308024..ac11c1a 100644
+--- a/common/Drawings/Format/Format.js
++++ b/common/Drawings/Format/Format.js
+@@ -5892,6 +5892,7 @@
+ 			this.lin = null;
+ 			this.path = null;
+ 			this.tileRect = null; // Kept, and not drawn
++			this.flip = null; // The same
+ 
+ 			this.rotateWithShape = null;
+ 		}
+@@ -6032,6 +6033,7 @@
+ 
+ 			if (this.tileRect)
+ 				duplicate.tileRect = this.tileRect.createDuplicate();
++			duplicate.flip = this.flip;
+ 
+ 			if (this.rotateWithShape != null)
+ 				duplicate.rotateWithShape = this.rotateWithShape;
+@@ -7628,6 +7630,7 @@
+ 			CBaseNoIdObject.call(this);
+ 			this.Fill = null;//new CUniFill();
+ 			this.prstDash = null;
++			this.custDash = null; // As XML: kept while there is no prstDash, and not drawn
+ 
+ 			this.Join = null;
+ 			this.headEnd = null;
+@@ -7688,6 +7691,9 @@
+ 			if (ln.prstDash != null) {
+ 				this.setPrstDash(ln.prstDash);
+ 			}
++			if (ln.custDash != null) {
++				this.custDash = ln.custDash;
++			}
+ 
+ 			if (ln.Join != null) {
+ 				this.setJoin(ln.Join.createDuplicate());
+@@ -7738,6 +7744,7 @@
+ 			}
+ 
+ 			duplicate.prstDash = this.prstDash;
++			duplicate.custDash = this.custDash;
+ 			duplicate.Join = this.Join;
+ 			if (this.headEnd != null) {
+ 				duplicate.headEnd = this.headEnd.createDuplicate();
+@@ -7757,7 +7764,7 @@
+ 			return ln && (this.Fill == null ? ln.Fill == null : this.Fill.IsIdentical(ln.Fill)) && (this.Join == null ? ln.Join == null : this.Join.IsIdentical(ln.Join))
+ 				&& (this.headEnd == null ? ln.headEnd == null : this.headEnd.IsIdentical(ln.headEnd))
+ 				&& (this.tailEnd == null ? ln.tailEnd == null : this.tailEnd.IsIdentical(ln.tailEnd)) &&
+-				this.algn == ln.algn && this.cap == ln.cap && this.cmpd == ln.cmpd && this.w == ln.w && this.prstDash === ln.prstDash;
++				this.algn == ln.algn && this.cap == ln.cap && this.cmpd == ln.cmpd && this.w == ln.w && this.prstDash === ln.prstDash && this.custDash == ln.custDash;
+ 		};
+ 		CLn.prototype.isEqual = function (ln) {
+ 			return this.IsIdentical(ln);
+@@ -7816,6 +7823,7 @@
+ 			writeLong(w, this.cap);
+ 			writeLong(w, this.cmpd);
+ 			writeLong(w, this.w);
++			writeString(w, this.custDash);
+ 		};
+ 		CLn.prototype.Read_FromBinary = function (r) {
+ 			if (r.GetBool()) {
+@@ -7843,6 +7851,7 @@
+ 			this.cap = readLong(r);
+ 			this.cmpd = readLong(r);
+ 			this.w = readLong(r);
++			this.custDash = readString(r);
+ 		};
+ 		CLn.prototype.isNoFillLine = function () {
+ 			if (this.Fill) {
+@@ -11600,6 +11609,7 @@
+ 		};
+ 		CBodyPr.prototype.setVertOpen = function (nVert) {
+ 			let nVert_ = nVert;
++			this.wordArtVert = nVert === AscFormat.nVertTTwordArtVert; // Drawn as vert, and written back while it is that
+ 			if(nVert === AscFormat.nVertTTwordArtVert) {
+ 				nVert_ = AscFormat.nVertTTvert;
+ 			}
+@@ -12023,6 +12033,7 @@
+ 			duplicate.tIns = this.tIns;
+ 			duplicate.upright = this.upright;
+ 			duplicate.vert = this.vert;
++			duplicate.wordArtVert = this.wordArtVert;
+ 			duplicate.vertOverflow = this.vertOverflow;
+ 			duplicate.wrap = this.wrap;
+ 			if (this.prstTxWarp) {
+@@ -12045,6 +12056,7 @@
+ 			var duplicate = new CBodyPr();
+ 			duplicate.anchor = this.anchor;
+ 			duplicate.vert = this.vert;
++			duplicate.wordArtVert = this.wordArtVert;
+ 			duplicate.rot = this.rot;
+ 			duplicate.vertOverflow = this.vertOverflow;
+ 			duplicate.horzOverflow = this.horzOverflow;
+@@ -12131,6 +12143,7 @@
+ 
+ 			if (bodyPr.vert != null) {
+ 				this.vert = bodyPr.vert;
++				this.wordArtVert = bodyPr.wordArtVert;
+ 			}
+ 			if (bodyPr.vertOverflow != null) {
+ 				this.vertOverflow = bodyPr.vertOverflow;
+diff --git a/common/Shapes/Serialize.js b/common/Shapes/Serialize.js
+index 511e67f..ace5291 100644
+--- a/common/Shapes/Serialize.js
++++ b/common/Shapes/Serialize.js
+@@ -3362,7 +3362,7 @@ function BinaryPPTYLoader()
+                         switch (_at)
+                         {
+                             case 0:
+-                                s.Skip2(1);
++                                uni_fill.fill.flip = s.GetUChar();
+                                 break;
+                             case 1:
+                                 uni_fill.fill.rotateWithShape = s.GetBool();
+@@ -3859,6 +3859,14 @@ function BinaryPPTYLoader()
+                     ln.setTailEnd(this.ReadLineEnd());
+                     break;
+                 }
++                case 100:
++                {
++                    var _end_dash = s.cur + s.GetULong() + 4;
++                    s.Skip2(2); // start attributes, type
++                    ln.custDash = s.GetString2();
++                    s.Seek2(_end_dash);
++                    break;
++                }
+                 default:
+                 {
+                     s.SkipRecord();
+@@ -4527,6 +4535,7 @@ function BinaryPPTYLoader()
+                         }
+                     }
+                     _transition.parseXmlParameters(_type, _paramNames, _paramValues);
++                    _transition.keep(_type, _paramNames, _paramValues);
+                     s.Seek2(_end_rec2);
+                     break;
+                 }
+@@ -8592,6 +8601,11 @@ function BinaryPPTYLoader()
+                     s.Skip2(1);
+                     break;
+                 }
++                case 100:
++                {
++                    props.Kept = s.GetString2();
++                    break;
++                }
+                 default:
+                     break;
+             }
+@@ -8718,7 +8732,7 @@ function BinaryPPTYLoader()
+                 }
+                 case 1:
+                 {
+-                    s.Skip2(1);// rtl
++                    obj.props.Kept = s.GetBool() ? "rtl=1" : "rtl=0";
+                     break;
+                 }
+                 case 2:
+@@ -10121,6 +10135,8 @@ function BinaryPPTYLoader()
+                                             _value = tab_Center;
+                                         else if (_value == 3)
+                                             _value = tab_Right;
++                                        else if (_value == 1)
++                                            _value = tab_Decimal;
+                                         else
+                                             _value = tab_Left;
+ 
+diff --git a/common/Shapes/SerializeWriter.js b/common/Shapes/SerializeWriter.js
+index c719281..92e83ec 100644
+--- a/common/Shapes/SerializeWriter.js
++++ b/common/Shapes/SerializeWriter.js
+@@ -1482,7 +1482,7 @@ function CBinaryFileWriter()
+ 			oThis.WriteUChar(g_nodeAttributeStart);
+ 
+ 			let sNodeName = null, aAttrNames = [], aAttrValues = [];
+-			sNodeName = _transition.fillXmlParams(aAttrNames, aAttrValues);
++			sNodeName = _transition.getKept(aAttrNames, aAttrValues) || _transition.fillXmlParams(aAttrNames, aAttrValues);
+ 			if (sNodeName) {
+ 				oThis._WriteString2(0, sNodeName);
+ 				for (let nAttr = 0; nAttr < aAttrNames.length; ++nAttr) {
+@@ -2363,6 +2363,8 @@ function CBinaryFileWriter()
+             _algn = 0;
+         else if (tab.Value == tab_Right)
+             _algn = 3;
++        else if (tab.Value == tab_Decimal)
++            _algn = 1;
+ 
+         oThis._WriteLimit2(0, _algn);
+ 
+@@ -2406,7 +2408,7 @@ function CBinaryFileWriter()
+         oThis._WriteBool2(14, bodyPr.spcFirstLastPara);
+         oThis._WriteInt4(15, bodyPr.tIns, 36000);
+         oThis._WriteBool2(16, bodyPr.upright);
+-        oThis._WriteLimit2(17, bodyPr.vert);
++        oThis._WriteLimit2(17, bodyPr.wordArtVert && bodyPr.vert === AscFormat.nVertTTvert ? AscFormat.nVertTTwordArtVert : bodyPr.vert);
+         oThis._WriteLimit2(18, bodyPr.vertOverflow);
+         oThis._WriteLimit2(19, bodyPr.wrap);
+ 
+@@ -2674,6 +2676,7 @@ function CBinaryFileWriter()
+                     oThis._WriteInt2(1, oEffect.dist);
+                     oThis._WriteLimit1(2, oEffect.prst);
+                     oThis.WriteUChar(g_nodeAttributeEnd);
++                    oThis.WriteRecord1(0, oEffect.color, oThis.WriteUniColor);
+                     oThis.EndRecord();
+                     break;
+                 }
+@@ -3037,6 +3040,7 @@ function CBinaryFileWriter()
+ 
+                 oThis.WriteUChar(g_nodeAttributeStart);
+ 
++                oThis._WriteLimit2(0, fill.flip);
+                 if (fill.rotateWithShape === false)
+                 {
+                     oThis._WriteBool1(1, false);
+@@ -3237,6 +3241,14 @@ function CBinaryFileWriter()
+         oThis.WriteRecord1(2, ln.Join, oThis.WriteLineJoin);
+         oThis.WriteRecord2(3, ln.headEnd, oThis.WriteLineEnd);
+         oThis.WriteRecord2(4, ln.tailEnd, oThis.WriteLineEnd);
++        if (ln.custDash && (null === ln.prstDash || undefined === ln.prstDash))
++        {
++            oThis.StartRecord(100);
++            oThis.WriteUChar(g_nodeAttributeStart);
++            oThis._WriteString1(0, ln.custDash);
++            oThis.WriteUChar(g_nodeAttributeEnd);
++            oThis.EndRecord();
++        }
+     };
+ 
+     this.WriteLineJoin = function(join)
+@@ -4222,6 +4234,7 @@ function CBinaryFileWriter()
+         }
+ 
+ 
++        oThis._WriteString2(100, cell.Pr.Kept);
+         oThis.WriteUChar(g_nodeAttributeEnd);
+ 
+         oThis.WriteRecord3(0, cell.Pr.TableCellBorders.Left, oThis.WriteTableCellBorder);
+@@ -4250,6 +4263,8 @@ function CBinaryFileWriter()
+         {
+             oThis._WriteString1(0, oThis.tableStylesGuides[obj.style]);
+         }
++        if ("rtl=1" === obj.props.Kept || "rtl=0" === obj.props.Kept)
++            oThis._WriteBool1(1, "rtl=1" === obj.props.Kept);
+         oThis._WriteBool1(2, obj.look.IsFirstRow());
+         oThis._WriteBool1(3, obj.look.IsFirstCol());
+         oThis._WriteBool1(4, obj.look.IsLastRow());
+diff --git a/slide/apiCommon.js b/slide/apiCommon.js
+index 1d174a8..e70fef3 100644
+--- a/slide/apiCommon.js
++++ b/slide/apiCommon.js
+@@ -37,6 +37,8 @@ function CAscSlideTransition()
+     this.SlideAdvanceAfter          = undefined;
+     this.SlideAdvanceDuration       = undefined;
+     this.ShowLoop                   = undefined;
++
++    this.Kept = undefined; // What the file says, and what it was read as
+ }
+ AscFormat.InitClass(CAscSlideTransition, AscFormat.CBaseNoIdObject, 0);
+ 
+@@ -72,6 +74,8 @@ CAscSlideTransition.prototype.applyProps = function(v)
+         this.SlideAdvanceDuration = v.SlideAdvanceDuration;
+     if (undefined !== v.ShowLoop && null !== v.ShowLoop)
+         this.ShowLoop = v.ShowLoop;
++    if (undefined !== v.Kept)
++        this.Kept = v.Kept;
+ };
+ CAscSlideTransition.prototype.createDuplicate = function(v)
+ {
+@@ -105,6 +109,25 @@ CAscSlideTransition.prototype.fillObject = function(_slideT)
+     _slideT.SlideAdvanceAfter          = this.SlideAdvanceAfter;
+     _slideT.SlideAdvanceDuration       = this.SlideAdvanceDuration;
+     _slideT.ShowLoop                   = this.ShowLoop;
++    _slideT.Kept                       = this.Kept;
++};
++// A transition is written back as the file says it while it is the one it was read as: many are read as another
++CAscSlideTransition.prototype.keep = function(type, names, values)
++{
++    this.Kept = JSON.stringify([this.TransitionType, this.TransitionOption, type, names, values]);
++};
++CAscSlideTransition.prototype.getKept = function(names, values)
++{
++    if (!this.Kept)
++        return null;
++
++    let kept = JSON.parse(this.Kept);
++    if (kept[0] !== this.TransitionType || kept[1] !== this.TransitionOption)
++        return null;
++
++    kept[3].forEach(function(name){names.push(name);});
++    kept[4].forEach(function(value){values.push(value);});
++    return kept[2];
+ };
+ 
+ CAscSlideTransition.prototype.createDuplicate = function()
+@@ -249,6 +272,7 @@ CAscSlideTransition.prototype.Write_ToBinary = function(w)
+     if(AscFormat.isRealNumber(this.SlideAdvanceDuration))
+         w.WriteLong(this.SlideAdvanceDuration);
+     AscFormat.writeBool(w, this.ShowLoop);
++    AscFormat.writeString(w, this.Kept);
+ };
+ 
+ CAscSlideTransition.prototype.Read_FromBinary = function(r)
+@@ -275,6 +299,8 @@ CAscSlideTransition.prototype.Read_FromBinary = function(r)
+     if(r.GetBool())
+         this.SlideAdvanceDuration = r.GetLong();
+     this.ShowLoop = AscFormat.readBool(r);
++    let kept = AscFormat.readString(r);
++    this.Kept = null === kept ? undefined : kept;
+ };
+ 
+ CAscSlideTransition.prototype.ToArray = function()
+diff --git a/word/Editor/Run.js b/word/Editor/Run.js
+index 1d61bca..428e53f 100644
+--- a/word/Editor/Run.js
++++ b/word/Editor/Run.js
+@@ -7686,7 +7686,7 @@ ParaRun.prototype.Clear_TextFormatting = function(DefHyper, bHighlight)
+ {
+ 	// Highlight и Lang не сбрасываются при очистке текстовых настроек
+ 
+-	this.SetKept(undefined);
++	this.SetKept(null);
+ 	this.SetKern(undefined);
+ 	this.SetBold(undefined);
+ 	this.SetBoldCS(undefined);
+@@ -8654,7 +8654,7 @@ ParaRun.prototype.Apply_Pr = function(TextPr)
+ 		this.SetKern(null === TextPr.Kern ? undefined : TextPr.Kern);
+ 
+ 	if (undefined !== TextPr.Kept)
+-		this.SetKept(null === TextPr.Kept ? undefined : TextPr.Kept);
++		this.SetKept(TextPr.Kept);
+ 
+ 	for (var nPos = 0, nCount = this.Content.length; nPos < nCount; ++nPos)
+ 	{
+@@ -9451,6 +9451,13 @@ ParaRun.prototype.SetKern = function(kern)
+ };
+ ParaRun.prototype.SetKept = function(kept)
+ {
++	// After a mark, what a text of the run stands for: it is this text's, and stays when the format is cleared or painted
++	let mine  = this.Pr.Kept ? this.Pr.Kept.indexOf("\u0001") : -1;
++	let other = kept ? kept.indexOf("\u0001") : -1;
++	kept = (kept ? (-1 === other ? kept : kept.substring(0, other)) : "") + (-1 === mine ? "" : this.Pr.Kept.substring(mine));
++	if (!kept)
++		kept = undefined;
++
+ 	if (this.Pr.Kept === kept)
+ 		return;
+ 
+diff --git a/word/Editor/Serialize2.js b/word/Editor/Serialize2.js
+index 54ae123..80c8ee4 100644
+--- a/word/Editor/Serialize2.js
++++ b/word/Editor/Serialize2.js
+@@ -286,7 +286,8 @@ var c_oSerProp_tblPrType = {
+ 	tblDescription: 18,
+ 	TableIndTwips: 19,
+ 	TableCellSpacingTwips: 20,
+-	tblOverlap: 21
++	tblOverlap: 21,
++	Kept: 100 // Ours
+ };
+ var c_oSer_tblpPrType = {
+     Page:0,
+@@ -439,7 +440,8 @@ var c_oSerProp_rowPrType = {
+     Ins: 16,
+     trPrChange: 17,
+ 	TableCellSpacingTwips: 18,
+-	Height_ValueTwips: 19
++	Height_ValueTwips: 19,
++	Kept: 100 // Ours
+ };
+ var c_oSerProp_cellPrType = {
+     GridSpan:0,
+@@ -457,7 +459,8 @@ var c_oSerProp_cellPrType = {
+     hideMark: 12,
+     noWrap:13,
+     tcFitText: 14,
+-	HMerge:15
++	HMerge:15,
++	Kept: 100 // Ours, and before the borders
+ };
+ var c_oSerProp_secPrType = {
+     pgSz: 0,
+@@ -1171,6 +1174,7 @@ var c_oSerBackgroundType = {
+ 	pptxDrawing: 2
+ };
+ var c_oSerSdt = {
++	Kept: 100, // Ours
+ 	Pr: 0,
+ 	EndPr: 1,
+ 	Content: 2,
+@@ -4744,6 +4748,9 @@ Binary_tblPrWriter.prototype =
+     WriteTblPr: function(tblPr, table)
+     {
+         var oThis = this;
++		if (null != tblPr.Kept) {
++			this.bs.WriteItem(c_oSerProp_tblPrType.Kept, function(){oThis.memory.WriteString3(tblPr.Kept);});
++		}
+ 		if (null != tblPr.TableStyleRowBandSize) {
+ 			this.bs.WriteItem(c_oSerProp_tblPrType.RowBandSize, function(){oThis.memory.WriteLong(tblPr.TableStyleRowBandSize);});
+ 		}
+@@ -4899,6 +4906,12 @@ Binary_tblPrWriter.prototype =
+     WriteRowPr: function(rowPr, row)
+     {
+         var oThis = this;
++		if (null != rowPr.Kept)
++		{
++			this.memory.WriteByte(c_oSerProp_rowPrType.Kept);
++			this.memory.WriteByte(c_oSerPropLenType.Variable);
++			this.memory.WriteString2(rowPr.Kept);
++		}
+         //CantSplit
+         if(null != rowPr.CantSplit)
+         {
+@@ -4942,7 +4955,7 @@ Binary_tblPrWriter.prototype =
+             this.bs.WriteItemWithLength(function(){oThis.WriteRowHeight(rowPr.Height);});
+         }
+         //Header
+-        if(true == rowPr.TableHeader)
++        if(null != rowPr.TableHeader)
+         {
+             this.memory.WriteByte(c_oSerProp_rowPrType.TableHeader);
+             this.memory.WriteByte(c_oSerPropLenType.Byte);
+@@ -5036,6 +5049,12 @@ Binary_tblPrWriter.prototype =
+     WriteCellPr: function(cellPr, vMerge, cell)
+     {
+         var oThis = this;
++		if (null != cellPr.Kept)
++		{
++			this.memory.WriteByte(c_oSerProp_cellPrType.Kept);
++			this.memory.WriteByte(c_oSerPropLenType.Variable);
++			this.memory.WriteString2(cellPr.Kept);
++		}
+         //GridSpan
+         if(null != cellPr.GridSpan)
+         {
+@@ -7025,6 +7044,9 @@ function BinaryDocumentTableWriter(memory, doc, oMapCommentId, oNumIdMap, copyPa
+ 	{
+ 		var oThis = this;
+ 		var type;
++		if (null != val.Kept) {
++			oThis.bs.WriteItem(c_oSerSdt.Kept, function (){oThis.memory.WriteString3(val.Kept);});
++		}
+ 		if (null != val.Alias) {
+ 			this.memory.WriteByte(c_oSerSdt.Alias);
+ 			this.memory.WriteString2(val.Alias);
+@@ -10740,6 +10762,8 @@ Binary_tblPrReader.prototype =
+         var oThis = this;
+ 		if ( c_oSerProp_tblPrType.RowBandSize === type ) {
+ 			Pr.TableStyleRowBandSize = this.stream.GetLongLE();
++		} else if ( c_oSerProp_tblPrType.Kept === type ) {
++			Pr.Kept = this.stream.GetString2LE(length);
+ 		} else if ( c_oSerProp_tblPrType.ColBandSize === type ) {
+ 			Pr.TableStyleColBandSize = this.stream.GetLongLE();
+ 		} else if ( c_oSerProp_tblPrType.Jc === type )
+@@ -11038,7 +11062,11 @@ Binary_tblPrReader.prototype =
+     {
+         var res = c_oSerConstants.ReadOk;
+         var oThis = this;
+-        if( c_oSerProp_rowPrType.CantSplit === type )
++		if( c_oSerProp_rowPrType.Kept === type )
++		{
++			Pr.Kept = this.stream.GetString2LE(length);
++		}
++        else if( c_oSerProp_rowPrType.CantSplit === type )
+         {
+             Pr.CantSplit = (this.stream.GetUChar() != 0);
+         }
+@@ -11169,7 +11197,11 @@ Binary_tblPrReader.prototype =
+     {
+         var res = c_oSerConstants.ReadOk;
+         var oThis = this;
+-        if( c_oSerProp_cellPrType.GridSpan === type )
++		if( c_oSerProp_cellPrType.Kept === type )
++		{
++			Pr.Kept = this.stream.GetString2LE(length);
++		}
++        else if( c_oSerProp_cellPrType.GridSpan === type )
+         {
+             Pr.GridSpan = this.stream.GetULongLE();
+         }
+@@ -13587,6 +13619,8 @@ function Binary_DocumentTableReader(doc, oReadResult, openParams, stream, curNot
+ 			} else if (ESdtType.sdttypeEquation === type) {
+ 				oSdt.SetContentControlEquation(true);
+ 			}
++		} else if (c_oSerSdt.Kept === type) {
++			oSdtPr.Kept = this.stream.GetString2LE(length);
+ 		} else if (c_oSerSdt.Alias === type) {
+ 			oSdtPr.Alias = this.stream.GetString2LE(length);
+ 		} else if (c_oSerSdt.Appearance === type) {
+diff --git a/word/Editor/StructuredDocumentTags/BlockLevel.js b/word/Editor/StructuredDocumentTags/BlockLevel.js
+index e409572..f0377d5 100644
+--- a/word/Editor/StructuredDocumentTags/BlockLevel.js
++++ b/word/Editor/StructuredDocumentTags/BlockLevel.js
+@@ -1514,6 +1514,8 @@ CBlockLevelSdt.prototype.GetContentControlType = function()
+ };
+ CBlockLevelSdt.prototype.SetPr = function(oPr)
+ {
++	// Not undone on its own: it comes with the control, and nothing changes it
++	this.Pr.Kept = oPr.Kept;
+ 	if (!oPr || this.IsBuiltInTableOfContents())
+ 		return;
+ 
+diff --git a/word/Editor/StructuredDocumentTags/InlineLevel.js b/word/Editor/StructuredDocumentTags/InlineLevel.js
+index bd853aa..9e780a9 100644
+--- a/word/Editor/StructuredDocumentTags/InlineLevel.js
++++ b/word/Editor/StructuredDocumentTags/InlineLevel.js
+@@ -210,6 +210,7 @@ CInlineLevelSdt.prototype.Copy = function(isUseSelection, oPr)
+ };
+ CInlineLevelSdt.prototype.private_CopyPrTo = function(oContentControl, oPr)
+ {
++	oContentControl.Pr.Kept = this.Pr.Kept;
+ 	oContentControl.SetDefaultTextPr(this.GetDefaultTextPr());
+ 	oContentControl.SetLabel(this.GetLabel());
+ 	oContentControl.SetTag(this.GetTag());
+@@ -1982,6 +1983,8 @@ CInlineLevelSdt.prototype.GetContentControlType = function()
+ };
+ CInlineLevelSdt.prototype.SetPr = function(oPr)
+ {
++	// Not undone on its own: it comes with the control, and nothing changes it
++	this.Pr.Kept = oPr.Kept;
+ 	this.SetAlias(oPr.Alias);
+ 	this.SetTag(oPr.Tag);
+ 	this.SetLabel(oPr.Label);
+diff --git a/word/Editor/StructuredDocumentTags/SdtPr.js b/word/Editor/StructuredDocumentTags/SdtPr.js
+index 25992bd..380a2ce 100644
+--- a/word/Editor/StructuredDocumentTags/SdtPr.js
++++ b/word/Editor/StructuredDocumentTags/SdtPr.js
+@@ -71,6 +71,8 @@ function CSdtPr()
+ 
+ 	this.RepeatingSection = false;
+ 	this.RepeatingSectionItem = false;
++
++	this.Kept = undefined; // What the file says and nothing here reads, as XML, for the save to write back
+ }
+ 
+ CSdtPr.prototype.Copy = function()
+@@ -126,6 +128,8 @@ CSdtPr.prototype.Copy = function()
+ 	oPr.RepeatingSection = this.RepeatingSection;
+ 	oPr.RepeatingSectionItem = this.RepeatingSectionItem;
+ 
++	oPr.Kept = this.Kept;
++
+ 	return oPr;
+ };
+ CSdtPr.prototype.Write_ToBinary = function(Writer)
+@@ -303,6 +307,12 @@ CSdtPr.prototype.Write_ToBinary = function(Writer)
+ 		Writer.WriteBool(this.RepeatingSectionItem);
+ 		Flags |= (1 << 27);
+ 	}
++
++	if (undefined !== this.Kept)
++	{
++		Writer.WriteString2(this.Kept);
++		Flags |= (1 << 28);
++	}
+ 	
+ 	var EndPos = Writer.GetCurPosition();
+ 	Writer.Seek(StartPos);
+@@ -423,6 +433,9 @@ CSdtPr.prototype.Read_FromBinary = function(Reader)
+ 
+ 	if (Flags & (1 << 27))
+ 		this.RepeatingSectionItem = Reader.GetBool();
++
++	if (Flags & (1 << 28))
++		this.Kept = Reader.GetString2();
+ };
+ CSdtPr.prototype.IsBuiltInDocPart = function()
+ {
+diff --git a/word/Editor/Styles.js b/word/Editor/Styles.js
+index 83a7b15..a016d17 100644
+--- a/word/Editor/Styles.js
++++ b/word/Editor/Styles.js
+@@ -10450,7 +10450,7 @@ CDocumentBorder.prototype =
+         if ( undefined === this.Color )
+             Border.Color = undefined;
+         else
+-            Border.Color.Set(this.Color.r, this.Color.g, this.Color.b);
++            Border.Color.Set(this.Color.r, this.Color.g, this.Color.b, this.Color.Auto);
+ 
+         if(undefined === this.Unifill)
+             Border.Unifill = undefined;
+@@ -10567,7 +10567,7 @@ CDocumentBorder.prototype =
+         this.Style = Border.Style;
+ 
+         if ( undefined != Border.Color )
+-            this.Color = new CDocumentColor( Border.Color.r, Border.Color.g, Border.Color.b );
++            this.Color = new CDocumentColor( Border.Color.r, Border.Color.g, Border.Color.b, Border.Color.Auto );
+         else
+             this.Color = undefined;
+ 
+@@ -10902,6 +10902,7 @@ function CTablePr()
+     this.TableCaption          = undefined;
+     this.PrChange              = undefined;
+     this.ReviewInfo            = undefined;
++    this.Kept                  = undefined; // What the file says and nothing here reads, as XML
+ }
+ 
+ CTablePr.prototype.Copy = function(bCopyPrChange)
+@@ -10964,6 +10965,8 @@ CTablePr.prototype.Copy = function(bCopyPrChange)
+ 		TablePr.ReviewInfo = this.ReviewInfo.Copy();
+ 	}
+ 
++	TablePr.Kept = this.Kept;
++
+ 	return TablePr;
+ };
+ CTablePr.prototype.Merge = function(TablePr)
+@@ -11048,7 +11051,8 @@ CTablePr.prototype.Is_Equal = function(TablePr)
+ 		|| this.TableCellSpacing !== TablePr.TableCellSpacing
+ 		|| this.TableInd !== TablePr.TableInd
+ 		|| true !== IsEqualStyleObjects(this.TableW, TablePr.TableW)
+-		|| this.TableLayout !== TablePr.TableLayout)
++		|| this.TableLayout !== TablePr.TableLayout
++		|| this.Kept !== TablePr.Kept)
+ 		return false;
+ 
+ 	return true;
+@@ -11083,6 +11087,7 @@ CTablePr.prototype.InitDefault = function(nCompatibilityMode)
+ };
+ CTablePr.prototype.Set_FromObject = function(TablePr)
+ {
++	this.Kept = TablePr.Kept;
+ 	this.TableStyleColBandSize = TablePr.TableStyleColBandSize;
+ 	this.TableStyleRowBandSize = TablePr.TableStyleRowBandSize;
+ 	this.Jc                    = TablePr.Jc;
+@@ -11370,6 +11375,12 @@ CTablePr.prototype.Write_ToBinary = function(Writer)
+ 		Flags |= 1048576;
+ 	}
+ 
++	if (undefined !== this.Kept)
++	{
++		Writer.WriteString2(this.Kept);
++		Flags |= 2097152;
++	}
++
+ 	var EndPos = Writer.GetCurPosition();
+ 	Writer.Seek(StartPos);
+ 	Writer.WriteLong(Flags);
+@@ -11488,6 +11499,9 @@ CTablePr.prototype.Read_FromBinary = function(Reader)
+ 		this.PrChange.ReadFromBinary(Reader);
+ 		this.ReviewInfo.ReadFromBinary(Reader);
+ 	}
++
++	if (2097152 & Flags)
++		this.Kept = Reader.GetString2();
+ };
+ CTablePr.prototype.WriteToBinary = function(oWriter)
+ {
+@@ -11586,6 +11600,7 @@ function CTableRowPr()
+     this.TableHeader      = undefined;
+     this.PrChange         = undefined;
+     this.ReviewInfo       = undefined;
++    this.Kept             = undefined; // What the file says and nothing here reads, as XML
+ }
+ 
+ CTableRowPr.prototype.Copy = function(bCopyPrChange)
+@@ -11615,6 +11630,8 @@ CTableRowPr.prototype.Copy = function(bCopyPrChange)
+ 		RowPr.ReviewInfo = this.ReviewInfo.Copy();
+ 	}
+ 
++	RowPr.Kept = this.Kept;
++
+ 	return RowPr;
+ };
+ CTableRowPr.prototype.Merge = function(RowPr)
+@@ -11656,7 +11673,8 @@ CTableRowPr.prototype.Is_Equal = function(RowPr)
+ 		|| true !== IsEqualStyleObjects(this.Height, RowPr.Height)
+ 		|| true !== IsEqualStyleObjects(this.WAfter, RowPr.WAfter)
+ 		|| true !== IsEqualStyleObjects(this.WBefore, RowPr.WBefore)
+-		|| this.TableHeader !== RowPr.TableHeader)
++		|| this.TableHeader !== RowPr.TableHeader
++		|| this.Kept !== RowPr.Kept)
+ 		return false;
+ 
+ 	return true;
+@@ -11677,6 +11695,7 @@ CTableRowPr.prototype.InitDefault = function(nCompatibilityMode)
+ };
+ CTableRowPr.prototype.Set_FromObject = function(RowPr)
+ {
++	this.Kept = RowPr.Kept;
+ 	this.CantSplit        = RowPr.CantSplit;
+ 	this.GridAfter        = RowPr.GridAfter;
+ 	this.GridBefore       = RowPr.GridBefore;
+@@ -11774,6 +11793,12 @@ CTableRowPr.prototype.Write_ToBinary = function(Writer)
+ 		Flags |= 512;
+ 	}
+ 
++	if (undefined !== this.Kept)
++	{
++		Writer.WriteString2(this.Kept);
++		Flags |= 1024;
++	}
++
+ 	var EndPos = Writer.GetCurPosition();
+ 	Writer.Seek(StartPos);
+ 	Writer.WriteLong(Flags);
+@@ -11832,6 +11857,9 @@ CTableRowPr.prototype.Read_FromBinary = function(Reader)
+ 		this.PrChange.ReadFromBinary(Reader);
+ 		this.ReviewInfo.ReadFromBinary(Reader);
+ 	}
++
++	if (1024 & Flags)
++		this.Kept = Reader.GetString2();
+ };
+ CTableRowPr.prototype.WriteToBinary = function(oWriter)
+ {
+@@ -11885,6 +11913,7 @@ function CTableCellPr()
+     this.HMerge           = undefined;
+     this.PrChange         = undefined;
+     this.ReviewInfo       = undefined;
++    this.Kept             = undefined; // What the file says and nothing here reads, as XML
+ }
+ 
+ CTableCellPr.prototype.Copy = function(bCopyPrChange)
+@@ -11936,6 +11965,8 @@ CTableCellPr.prototype.Copy = function(bCopyPrChange)
+ 		CellPr.ReviewInfo = this.ReviewInfo.Copy();
+ 	}
+ 
++	CellPr.Kept = this.Kept;
++
+ 	return CellPr;
+ };
+ CTableCellPr.prototype.Merge = function(CellPr)
+@@ -12017,7 +12048,8 @@ CTableCellPr.prototype.Is_Equal = function(CellPr)
+ 		|| this.VMerge !== CellPr.VMerge
+ 		|| this.TextDirection !== CellPr.TextDirection
+ 		|| this.NoWrap !== CellPr.NoWrap
+-		|| this.HMerge !== CellPr.HMerge)
++		|| this.HMerge !== CellPr.HMerge
++		|| this.Kept !== CellPr.Kept)
+ 		return false;
+ 
+ 	return true;
+@@ -12042,6 +12074,7 @@ CTableCellPr.prototype.InitDefault = function(nCompatibilityMode)
+ };
+ CTableCellPr.prototype.Set_FromObject = function(CellPr)
+ {
++	this.Kept = CellPr.Kept;
+ 	this.GridSpan = CellPr.GridSpan;
+ 
+ 	if (undefined != CellPr.Shd)
+@@ -12280,6 +12313,12 @@ CTableCellPr.prototype.Write_ToBinary = function(Writer)
+ 		Flags |= 262144;
+ 	}
+ 
++	if (undefined !== this.Kept)
++	{
++		Writer.WriteString2(this.Kept);
++		Flags |= 524288;
++	}
++
+ 	var EndPos = Writer.GetCurPosition();
+ 	Writer.Seek(StartPos);
+ 	Writer.WriteLong(Flags);
+@@ -12381,6 +12420,9 @@ CTableCellPr.prototype.Read_FromBinary = function(Reader)
+ 		this.PrChange.ReadFromBinary(Reader);
+ 		this.ReviewInfo.ReadFromBinary(Reader);
+ 	}
++
++	if (524288 & Flags)
++		this.Kept = Reader.GetString2();
+ };
+ CTableCellPr.prototype.WriteToBinary = function(oWriter)
+ {
+@@ -12404,7 +12446,8 @@ CTableCellPr.prototype.Is_Empty = function()
+ 		|| undefined !== this.VMerge
+ 		|| undefined !== this.TextDirection
+ 		|| undefined !== this.NoWrap
+-		|| undefined !== this.HMerge)
++		|| undefined !== this.HMerge
++		|| undefined !== this.Kept)
+ 		return false;
+ 
+ 	return true;
+-- 
+2.55.0
+

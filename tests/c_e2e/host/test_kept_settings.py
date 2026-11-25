@@ -228,6 +228,72 @@ def test_a_save_keeps_the_effects_of_a_run_until_its_format_is_cleared(
     assert found == ([] if cleared else list(names)), text
 
 
+RUBY = (
+    '<w:ruby><w:rubyPr><w:rubyAlign w:val="center"/><w:hps w:val="10"/>'
+    '<w:hpsRaise w:val="18"/><w:hpsBaseText w:val="21"/><w:lid w:val="ja-JP"/>'
+    "</w:rubyPr><w:rt><w:r><w:t>kan</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>BASE</w:t>"
+    "</w:r></w:rubyBase></w:ruby>"
+)
+PIECES = (
+    "<w:rt><w:r><w:t>kan</w:t></w:r></w:rt>",
+    "<w:softHyphen/>",
+    '<w:sym w:char="F0FC" w:font="Wingdings" />',
+)
+EDIT_PIECES = {
+    "typed beside": None,
+    "bold": "put_TextPrBold(true)",
+    "cleared": "ClearFormating()",
+}
+
+
+@pytest.mark.parametrize("edit", EDIT_PIECES)
+def test_a_save_keeps_what_stands_over_text_and_between_letters(
+    editor_with, tmp_path, edit
+):
+    """Ruby, a soft hyphen and a symbol: the editor has the text they stand
+    for, and what it does to that text leaves them."""
+    body = (
+        f"<w:p><w:r>{RUBY}<w:t>co</w:t><w:softHyphen/><w:t>op</w:t>"
+        '<w:sym w:font="Wingdings" w:char="F0FC"/></w:r></w:p>'
+    )
+    editor = editor_with([], with_body(tmp_path, body))
+    editor.press("ControlOrMeta+Home")
+    if EDIT_PIECES[edit]:
+        editor.frame.evaluate(
+            "() => { const d = Asc.editor.WordControl.m_oLogicDocument;"
+            f" d.SelectAll(); Asc.editor.{EDIT_PIECES[edit]}; }}"
+        )
+    else:
+        editor.page.keyboard.press("End")
+        editor.page.keyboard.type("y")
+    text = saved(DOCUMENT)
+
+    assert [piece for piece in PIECES if text.count(piece) != 1] == [], text
+    plain = "".join(re.findall(r"<w:t[ >][^<]*", text))
+    assert "BASE" in plain, text
+    if edit == "bold":
+        base = text[text.index("<w:rubyBase>") : text.index("</w:rubyBase>")]
+        assert re.search(r"<w:b[ /]", base), text
+
+
+def test_an_underline_is_of_its_kind_while_there_is_one(editor_with, tmp_path):
+    def run(text: str, kind: str) -> str:
+        properties = f'<w:rPr><w:u w:val="{kind}" w:color="FF0000"/></w:rPr>'
+        return f"<w:p><w:r>{properties}<w:t>{text}</w:t></w:r></w:p>"
+
+    body = run("one", "double") + run("two", "wave")
+    editor = editor_with([], with_body(tmp_path, body))
+    editor.press("ControlOrMeta+Home")
+    editor.page.keyboard.press("Shift+End")
+    editor.frame.evaluate("() => Asc.editor.put_TextPrUnderline(false)")
+    text = saved(DOCUMENT)
+
+    kinds = re.findall(r'<w:u [^>]*w:val="(\w+)"', text)
+    assert "double" not in kinds, text
+    assert kinds.count("wave") == 1, text
+    assert re.search(r'<w:u w:color="FF0000" w:val="wave"', text, re.IGNORECASE), text
+
+
 DETAILS = 'panose="020F0302020204030204" pitchFamily="34" charset="0"'
 DRAWN = (
     '<p:sp><p:nvSpPr><p:cNvPr id="77" name="Ours"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
