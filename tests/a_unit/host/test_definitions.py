@@ -258,3 +258,37 @@ def test_a_sheet_has_the_view_it_had_and_the_errors_to_ignore():
     assert 'zoomScaleNormal="85"' in definitions.sheet(old, same)
     there = worksheet("", "", "<ignoredErrors/>")
     assert definitions.sheet(old, there).count("<ignoredErrors") == 1
+
+
+def test_a_workbook_says_what_it_did_of_itself_and_of_its_names():
+    old = (
+        '<workbook><workbookPr filterPrivacy="1" date1904="1"/><definedNames>'
+        '<definedName name="a" comment="why &amp; how">1</definedName>'
+        '<definedName name="b" hidden="1">2</definedName></definedNames></workbook>'
+    )
+    new = (
+        '<workbook><workbookPr/><definedNames><definedName name="a">3</definedName>'
+        '<definedName name="c">4</definedName></definedNames></workbook>'
+    )
+    assert definitions.workbook(old, new) == (
+        '<workbook><workbookPr filterPrivacy="1"/><definedNames><definedName name="a"'
+        ' comment="why &amp; how">3</definedName><definedName name="c">4</definedName>'
+        "</definedNames></workbook>"
+    )
+
+
+def test_a_table_says_what_it_did_of_itself_and_of_its_columns():
+    column = '<tableColumn id="1" name="n"{}/>'
+    old = (
+        '<table id="1" comment="why">'
+        + column.format(' dataCellStyle="s"')
+        + "</table>"
+    )
+    new = (
+        '<table id="9">' + column.format("") + '<tableColumn id="2" name="m"/></table>'
+    )
+    assert definitions.table(old, new) == (
+        '<table id="9" comment="why">'
+        + column.format(' dataCellStyle="s"')
+        + '<tableColumn id="2" name="m"/></table>'
+    )

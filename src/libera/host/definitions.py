@@ -56,6 +56,10 @@ def _one(tag: str) -> str:
     return rf"<{tag}\b(?:[^>]*/>|[^>]*>.*?</{tag}\s*>)"
 
 
+def _find(tag: str, text: str) -> re.Match[str] | None:
+    return re.search(_one(tag), text, re.DOTALL)
+
+
 def _put(text: str, name: str, xml: str, order: Iterable[str]) -> str:
     """`xml` among the children of the element `text` starts with, after those
     that come before `name` in its schema."""
@@ -237,7 +241,14 @@ CARRIED_SETTINGS = (
     "doNotDemarcateInvalidXml", "updateFields", "docVars",
     "doNotIncludeSubdocsInStats", "doNotAutoCompressPictures", "forceUpgrade",
     "captions", "readModeInkLockDown", "doNotEmbedSmartTags",
+    "writeProtection", "view", "displayBackgroundShape", "activeWritingStyle",
+    "revisionView", "showEnvelope", "defaultTableStyle",
+    "bookFoldRevPrinting", "bookFoldPrinting", "bookFoldPrintingSheets",
+    "printTwoOnOne", "saveXmlDataOnly", "useXSLTWhenSaving", "saveThroughXslt",
+    "showXMLTags", "alwaysMergeEmptyNamespace", "attachedSchema", "smartTagType",
 )  # fmt: skip
+# And those the editor writes as they never were.
+REPLACED_SETTINGS = ("themeFontLang", "zoom", "characterSpacingControl")
 
 
 def settings(old: ET.Element, new: str) -> str:
@@ -251,10 +262,10 @@ def settings(old: ET.Element, new: str) -> str:
         if kept and f"<w:{name}" not in body:
             xml = "".join(_text(e) for e in kept)
             body = _put(body, name, xml, SETTINGS_ORDER)
-    language = old.find(f"{{{W}}}themeFontLang")
-    if language is not None:
-        text = _text(language)
-        body = re.sub(_one("w:themeFontLang"), lambda _: text, body, flags=re.DOTALL)
+    for name in REPLACED_SETTINGS:
+        was = old.find(f"{{{W}}}{name}")
+        if was is not None and (found := _find(f"w:{name}", body)):
+            body = body[: found.start()] + _text(was) + body[found.end() :]
     for setting in old.findall(f"{{{W}}}compat/{{{W}}}compatSetting"):
         name = quoteattr(setting.get(f"{{{W}}}name", ""))
         if f"w:name={name}" not in body and (at := body.find("</w:compat>")) >= 0:
@@ -458,3 +469,82 @@ def sheet(old: str, new: str) -> str:
             start, end = tags[1].span()
             head = f"{head[:start]}<{element}{tag}{close}{head[end:]}"
     return head + _errors(old, rest)
+
+
+# Of a name and of a table, what nothing in the editor shows or changes.
+OF_A_NAME = (
+    "comment", "customMenu", "description", "help", "statusBar", "function",
+    "vbProcedure", "xlm", "functionGroupId", "shortcutKey", "publishToServer",
+    "workbookParameter",
+)  # fmt: skip
+OF_A_TABLE = ("comment", "headerRowCellStyle", "dataCellStyle", "totalsRowCellStyle")
+
+
+def _said(tag: str, names: tuple[str, ...], said: dict[str, str]) -> str:
+    """The opening tag, with what was said of it and is not."""
+    has = _attributes(tag)
+    put = "".join(f' {n}="{said[n]}"' for n in names if n in said and n not in has)
+    return re.sub(r"(/?>)$", rf"{put.replace(chr(92), chr(92) * 2)}\1", tag)
+
+
+# Of the workbook's own elements, the same.
+OF_A_BOOK = {
+    "workbookPr": (
+        "showObjects", "showBorderUnselectedTables", "filterPrivacy",
+        "promptedSolutions", "showInkAnnotation", "backupFile",
+        "saveExternalLinkValues", "allowRefreshQuery", "publishItems",
+        "checkCompatibility", "autoCompressPictures", "refreshAllConnections",
+        "defaultThemeVersion",
+    ),
+    "workbookProtection": (
+        "workbookPasswordCharacterSet", "revisionsPassword",
+        "revisionsPasswordCharacterSet", "lockRevision", "revisionsAlgorithmName",
+        "revisionsHashValue", "revisionsSaltValue", "revisionsSpinCount",
+    ),
+    "fileSharing": ("reservationPassword",),
+    "workbookView": (
+        "minimized", "showSheetTabs", "tabRatio", "autoFilterDateGrouping",
+    ),
+}  # fmt: skip
+
+
+def workbook(old: str, new: str) -> str:
+    """What is said of the workbook, and of the names it defines."""
+    for element, names in OF_A_BOOK.items():
+        was, now = (re.search(rf"<{element}\b[^>]*>", text) for text in (old, new))
+        if was is not None and now is not None:
+            tag = _said(now[0], names, _attributes(was[0]))
+            new = new[: now.start()] + tag + new[now.end() :]
+    return _defined_names(old, new)
+
+
+def _defined_names(old: str, new: str) -> str:
+    tags = [m[0] for m in re.finditer(r"<definedName\b[^>]*>", old)]
+    known = {(a.get("name"), a.get("localSheetId")): a for a in map(_attributes, tags)}
+
+    def put_back(match: re.Match[str]) -> str:
+        has = _attributes(match[0])
+        said = known.get((has.get("name"), has.get("localSheetId")), {})
+        return _said(match[0], OF_A_NAME, said)
+
+    return re.sub(r"<definedName\b[^>]*>", put_back, new)
+
+
+def table(old: str, new: str) -> str:
+    """A table, and its columns by their names."""
+
+    def opening(match: re.Match[str]) -> str:
+        was = re.search(r"<table\b[^>]*>", old)
+        return _said(match[0], OF_A_TABLE, _attributes(was[0])) if was else match[0]
+
+    columns = {
+        a.get("name"): a
+        for a in map(_attributes, re.findall(r"<tableColumn\b[^>]*>", old))
+    }
+
+    def column(match: re.Match[str]) -> str:
+        said = columns.get(_attributes(match[0]).get("name"), {})
+        return _said(match[0], OF_A_TABLE, said)
+
+    new = re.sub(r"<table\b[^>]*>", opening, new, count=1)
+    return re.sub(r"<tableColumn\b[^>]*>", column, new)
