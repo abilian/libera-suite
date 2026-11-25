@@ -338,6 +338,20 @@ lint.extend-ignore = [
     "N802",
     "PLC0415",
 ]
+# The documents of the corpus are made by scripts uv runs by path, with libraries
+# of their own; their text is theirs, in nine languages and not cut.
+"build/corpus/*.py" = [
+    "INP001", # not a package
+    "E501",   # sentences, and XML
+    "RUF001", # Greek and Cyrillic letters are meant
+    "S311",   # the seed makes the corpus: not a secret
+    "PLR2004", "PLR0913", "PLR0917", "PLR6301", "C901", "PLR0912", "PLR0914",
+    "ANN001", "ANN202", "ANN003", "ANN401",
+    "N806", "D",
+    "SLF001", # python-docx and python-pptx give their XML that way only
+    "DTZ001", # a workbook's dates have no zone
+    "PLR1702", "PLR0904",
+]
 # The Windows installer's file associations. "{app}" in these strings is Inno
 # Setup's constant for the install directory, written into an .iss file, not a
 # Python placeholder that lost its f.
