@@ -45,6 +45,11 @@ def test_references_has_a_parser_of_its_own():
     assert call == cli.Call(word.main, (["t01"],))
 
 
+def test_arabic_in_a_pdf_is_the_shapes_of_its_letters():
+    shapes = "\u202b\u0627\ufedf\ufea3\u062f\ufbfe\ufed8\ufe94\u202c"
+    assert word.words(shapes) == {"\u0627\u0644\u062d\u062f\u064a\u0642\u0629"}
+
+
 def test_words_are_looked_for_in_the_pdf_deletions_aside(document):
     assert word.lost_words(document, "Fractions simples\nExercice 1") == 0
     assert word.lost_words(document, "") == 1

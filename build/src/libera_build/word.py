@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -112,6 +113,15 @@ def version() -> str:
         return str(plistlib.load(plist)["CFBundleShortVersionString"])
 
 
+# A PDF has Arabic as the shapes of its letters, and Persian's for three of them.
+SHAPES = str.maketrans({"\u06cc": "\u064a", "\u06a9": "\u0643", "\u06be": "\u0647"})
+
+
+def words(text: str) -> set[str]:
+    plain = unicodedata.normalize("NFKC", text).translate(SHAPES)
+    return set(re.findall(r"\w+", plain))
+
+
 def lost_words(document: Path, text: str) -> float:
     """The share of a .docx's long words that are not in its PDF's text."""
     with zipfile.ZipFile(document) as docx:
@@ -120,8 +130,8 @@ def lost_words(document: Path, text: str) -> float:
     written = " ".join(
         "".join(re.findall(r"<w:t(?: [^>]*)?>([^<]*)</w:t>", p)) for p in paragraphs
     )
-    long = {w for w in re.findall(r"\w+", written) if len(w) >= LONG}
-    shown = set(re.findall(r"\w+", text))
+    long = {w for w in words(written) if len(w) >= LONG}
+    shown = words(text)
     return len(long - shown) / len(long) if long else 0.0
 
 

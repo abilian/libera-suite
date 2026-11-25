@@ -36,3 +36,5 @@ After a change to the generator: `uv run build/corpus/make.py --manifest`, and e
 ## Seen while making it
 
 - A heading turned by 45° in a filled cell is in the PDF and not seen: the fill covers it (`xo03`).
+- Columns go from left to right in an Arabic section, and Word's from right to left (`do06`).
+- Arabic in our PDFs cannot be searched or copied: the letters come out reversed, and some are others (`do06`, `do16`). Word's come out as they should.
