@@ -1,42 +1,50 @@
 ---
 date: 2026-11-25
-description: "Kompatibilität mit Microsoft Office lässt sich messen: wie wir unsere Seiten mit denen von Word vergleichen, Word nach seinen Regeln fragen und prüfen, dass beim Speichern nichts verloren geht."
+description: "Ihre Microsoft-Office-Dokumente in Libera Suite: wie wir dafür sorgen, dass die Seiten gleich aussehen und beim Speichern alles erhalten bleibt."
 ---
 
 # Wie wir die Kompatibilität mit Microsoft Office sicherstellen
 
-Ein Verein schreibt an die Stadtverwaltung. Der Brief entstand in Word: Die Adresse steht dort, wo das Fenster des Umschlags sein wird, das Datum rechts, und alles passt auf eine Seite. Eine Kollegin öffnet ihn in Libera Suite, ändert ein Datum, speichert und schickt ihn zurück.
+Wenn Sie überlegen, Microsoft Office zu verlassen, haben Sie wahrscheinlich eine Frage: Was wird aus meinen Dokumenten? Sie haben sie über Jahre angesammelt, und andere werden Ihnen weiterhin ihre schicken.
 
-Zweierlei darf nicht passieren. Der Brief darf nicht auf eine zweite Seite rutschen, und nichts darin darf still verschwinden. Das sind Kleinigkeiten, bis es Ihr Brief ist. Wir nehmen sie ernst, deshalb messen wir sie.
+Die Datei zu öffnen ist der leichte Teil. Wichtiger ist alles andere. Sieht die Seite, die Folie oder das Blatt so aus, wie sie angelegt wurden? Und wenn Sie das Dokument speichern und zurückschicken: Ist noch alles da?
 
-## Das Layout messen
+So sorgen wir dafür. Wir beginnen mit einem einzigen Leerraum.
 
-Word macht aus jedem unserer Testdokumente ein PDF: Briefe, Angebote, Vereinszeitungen, Lebensläufe, Berichte. Libera Suite macht ein eigenes. Ein Programm legt beide Seite für Seite übereinander und vergibt einen Wert. Bei dreißig Dokumenten ist er von **69,8 auf 84,6 von 100** gestiegen, und alle dreißig haben die richtige Seitenzahl.
+## Der Abstand über dem Datum
+
+Ein Nachbarschaftsverein schreibt an die Stadtverwaltung. In Word passt der Brief auf eine Seite. In Libera Suite 0.7 braucht er zwei.
+
+Schuld ist ein Abstand über dem Datum. Der Brief verlangt ihn, aber Word lässt ihn weg: Vor dem Datum steht nur die Adresse, und die steht in einem Rahmen. In diesem Fall beginnt Word den Text ganz oben auf der Seite. In der Datei steht davon nichts. Man muss es wissen.
 
 | Word | Vorher | Jetzt |
 |---|---|---|
 | [![Ein Brief, von Word](/en/develop/fidelity/s06-word.webp)](/en/develop/fidelity/s06-word.webp) | [![Der Brief vorher](/en/develop/fidelity/s06-before.webp)](/en/develop/fidelity/s06-before.webp) | [![Der Brief jetzt](/en/develop/fidelity/s06-after.webp)](/en/develop/fidelity/s06-after.webp) |
 
-Die Zahl sagt uns, wo wir hinsehen müssen. Dann sehen wir hin, denn ein Wert weiß nicht, worauf es ankommt. Als die ausgeblendeten Lösungen eines Arbeitsblatts nicht mehr gedruckt wurden, bewegte er sich um ein Hundertstel. Eine Lehrkraft würde sagen: die wichtigste Korrektur des Tages.
+Jetzt wissen wir es, und in Version 0.8 passt der Brief wieder auf eine Seite. Kompatibilität besteht vor allem daraus: aus einer langen Liste von Gewohnheiten, die Word, Excel und PowerPoint im Laufe der Jahre angenommen haben und auf die sich längst alle Dokumente verlassen.
+
+## Eine Frage nach der anderen
+
+Eine Regel, die man aus einem Brief errät, kann für den nächsten falsch sein. Deshalb schreiben wir winzige Dokumente, die Word je eine einzige Frage stellen. Spielt es eine Rolle, wo auf der Seite der Rahmen steht? Gilt für ein älteres Dokument dieselbe Regel? Word öffnet jedes davon und druckt es, und damit haben wir die Antwort.
+
+Angefangen haben wir mit Word. Einundsechzig Fragen haben wir bisher gestellt, und vier unserer Vermutungen erwiesen sich als falsch. Bei vierundzwanzig Fragen ging es darum, wann Word eine leere Seite einfügt. Bei allen vierundzwanzig sind unsere Seiten jetzt dieselben wie die von Word.
+
+## Punkte für jede Seite
+
+Dreißig längere Dokumente (Briefe, Angebote, Lebensläufe, Stadtteilzeitungen, Berichte) durchlaufen sowohl Word als auch Libera Suite, und ein Programm vergleicht die Ergebnisse Seite für Seite. Anfang der Woche standen wir bei **69,8 von 100**. Heute sind es **84,6**. Alle Dokumente haben die richtige Seitenzahl. Präsentationen und Arbeitsmappen werden genauso mit PowerPoint und Excel verglichen und erhalten jeweils eine eigene Wertung. Von vierundzwanzig Präsentationen sind zwölf schon näher an PowerPoint als zuvor.
+
+Wir sehen uns die Seiten auch selbst an. Eine Korrektur dieser Woche sorgt dafür, dass ein Arbeitsblatt die ausgeblendeten Lösungen nicht mehr mitdruckt. Sie brachte einen Hundertstelpunkt. Fragen Sie eine Lehrerin, was sie wert war.
 
 [Weitere Seiten, vorher und nachher, auf Englisch](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
 
-## Die Regeln von Word herausfinden
+## Speichern ohne Verlust
 
-Vieles von dem, was Word tut, steht nirgends geschrieben. Wie viel Abstand lässt es über einem Absatz, der auf einen Rahmen folgt? Wann schiebt es eine leere Seite ein, damit ein Kapitel rechts beginnt? Ein einzelnes Dokument legt eine Antwort nahe, und man rät leicht falsch.
+Eine falsche Seite fällt sofort auf. Fehlt etwas in einer Datei, merkt man es nicht, ob es nun ein Rahmen in Word ist, eine Zeilenhöhe in Excel oder ein Übergang in PowerPoint. Präsentationen lassen sich zum Beispiel in Abschnitte gliedern. Keine unserer Testpräsentationen hatte welche, also konnte uns auch keine zeigen, dass sie beim Speichern verloren gingen.
 
-Also fragen wir. Wir haben einundsechzig winzige Dokumente geschrieben, die Word je eine Frage stellen, und die Antworten im Ausdruck gelesen. Mehrere unserer Vermutungen mussten wir ändern. Beträge stehen jetzt am Komma untereinander, Wörter werden in sechs Sprachen getrennt, Buchstaben unterschnitten, und die Spalten einer Zeitung enden dort, wo Word sie enden lässt.
+Daraus haben wir gelernt, uns nicht auf die Dokumente zu verlassen, die wir gerade haben. Wir sind vom Standard ausgegangen, der die Dateien von Word, PowerPoint und Excel festlegt, und haben aufgelistet, was ein Dokument enthalten kann: bisher 6.624 Eigenschaften und Werte. Wir probieren jetzt jede einzelne aus und sehen nach, ob sie nach dem Speichern noch da ist. Bei **98 %** ist das so. Das Ziel sind alle. Auch die Abschnitte bleiben natürlich erhalten.
 
-## Speichern ohne Verluste
+## Die nächsten Schritte
 
-Eine falsch aussehende Seite fällt auf. Was aus einer Datei verschwindet, nicht: ein Übergang, eine Rahmenart, die Arbeitsmappe hinter einem Diagramm. Unsere Regel ist daher einfach: **Beim Speichern geht nichts verloren.**
+Es bleibt viel zu tun, aber die Arbeit geht schnell voran. Diese Verbesserungen kommen mit Libera Suite 0.8. Außerdem haben wir gerade 180 neue Testdokumente in neun Sprachen geschrieben, darunter Präsentationen und Arbeitsmappen, um herauszufinden, was wir danach verbessern sollten.
 
-Um sie zu prüfen, haben wir aus dem Standard, der die Dateien von Word, PowerPoint und Excel beschreibt, 6.624 kleine Versuche gemacht. Jeder legt eine einzige Sache in ein Dokument, speichert es und prüft, ob sie noch da ist. **98 % gelingen**, und bei jeder Änderung an der Engine laufen sie erneut. Was der Editor nicht braucht, hebt er jetzt auf und setzt es wieder ein.
-
-## Wie es weitergeht
-
-Diese Arbeit läuft noch, und wir kommen stetig voran. Gerade haben wir 180 neue Testdokumente in neun Sprachen geschrieben: Texte, Präsentationen und Tabellen. Sie werden uns zeigen, was wir als Nächstes verbessern.
-
-Was Sie hier gelesen haben, kommt mit Libera Suite 0.8. Wenn eines Ihrer Dokumente nicht so aussieht, wie es soll, [schicken Sie es uns](../feedback.md): Das ist der beste Test.
-
-[Fidelity to Word](/en/develop/fidelity/), auf Englisch, beschreibt die Messung im Einzelnen.
+Sie können helfen: Wenn eines Ihrer Dokumente hier anders aussieht als in Office, [schicken Sie es uns](../feedback.md). Wie wir genau messen, steht unter [Fidelity to Word](/en/develop/fidelity/), auf Englisch.

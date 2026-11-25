@@ -1,42 +1,50 @@
 ---
 date: 2026-11-25
-description: "Compatibility with Microsoft Office is measured, not promised: how we compare our pages with Word's, ask Word about its own rules, and check that a saved file loses nothing."
+description: "What happens to your Microsoft Office documents in Libera Suite: how we make sure that their pages look the same and that a save keeps everything."
 ---
 
 # How we ensure compatibility with Microsoft Office
 
-An association writes to its town hall. The letter was made in Word: the address sits where the envelope's window will be, the date is on the right, and everything fits on one page. A colleague opens it in Libera Suite, changes a date, saves it, and sends it back.
+If you are thinking of leaving Microsoft Office, you probably have one question: what will happen to my documents? You have years of them, plus all those that other people will go on sending you.
 
-Two things must not happen. The letter must not spill onto a second page. Nothing in it may disappear unnoticed. Those are small things, until the letter is yours. We take them seriously, so we measure them.
+Opening the file is the easy part. The rest matters more. Does the page, the slide or the sheet look the way its author left it? And when you save it and send it back, is everything still there?
 
-## Measuring page layout
+Here is how we make sure, starting with one blank space.
 
-Word makes a PDF of each of our test documents: letters, quotes, newsletters, CVs, reports. Libera Suite makes its own. A program lays one over the other, page by page, and gives a score. On thirty documents that score has gone from **69.8 to 84.6 out of 100**. All thirty have the right number of pages.
+## The space above the date
+
+A neighbourhood association writes to its town hall. In Word, the letter fits on one page. In Libera Suite 0.7, it takes two.
+
+The culprit is a blank space above the date. The letter asks for that space, but Word leaves it out: the only thing before the date is the address, which sits in a frame, and in that case Word starts the text at the top of the page. Nothing in the file says so. You have to know.
 
 | Word | Before | Now |
 |---|---|---|
 | [![A letter, by Word](../develop/fidelity/s06-word.webp)](../develop/fidelity/s06-word.webp) | [![The letter before](../develop/fidelity/s06-before.webp)](../develop/fidelity/s06-before.webp) | [![The letter now](../develop/fidelity/s06-after.webp)](../develop/fidelity/s06-after.webp) |
 
-The number tells us where to look. Then we look, because a score does not know what matters. When a worksheet's hidden answers stopped being printed, the score moved by a hundredth of a point. A teacher would call that the most important fix of the day.
+Now we know, so in version 0.8 the letter is back on one page. Compatibility is mostly this: a long list of habits that Word, Excel and PowerPoint have picked up over the years, which everybody's documents have come to depend on.
+
+## One question at a time
+
+A rule guessed from one letter may be wrong for the next. So we write tiny documents that put a single question to Word. Does it matter where the frame is on the page? Does an older document follow the same rule? Word opens each one and prints it, which gives us the answer.
+
+We began with Word. We have asked it sixty-one questions so far, and four of our guesses turned out to be wrong. Twenty-four of the questions were about when Word adds a blank page. On all twenty-four, our pages are now the same as Word's.
+
+## Keeping score
+
+Thirty longer documents (letters, quotes, CVs, newsletters, reports) go through both Word and Libera Suite, and a program compares the results page by page. At the start of the week we had **69.8 out of 100**. Today we have **84.6**. Every document has the right number of pages. Presentations and workbooks go through the same comparison with PowerPoint and Excel, each with a score of its own. Of twenty-four presentations, twelve are already closer to PowerPoint than they were.
+
+We also look at the pages ourselves. One fix this week, which stopped a worksheet from printing the answers its author had hidden, was worth a hundredth of a point. Ask a teacher what it was worth.
 
 [See more pages, before and after](../develop/fidelity/gallery.md){ .md-button .md-button--primary }
 
-## Working out Word's rules
+## Saving without loss
 
-Much of what Word does is written nowhere. How much space does it leave above a paragraph that follows a frame? When does it slip in a blank page, so that a chapter opens on the right? One document suggests an answer, often the wrong one.
+A wrong page is easy to spot. Something missing from a file isn't, whether it is a border in Word, a row height in Excel or a transition in PowerPoint. Presentations can be divided into sections, for example, but none of our test presentations had any, so none could tell us that saving dropped them.
 
-So we ask. We wrote sixty-one tiny documents, each putting one question to Word, and read the answers in what it printed. Several of our guesses had to change. Amounts now line up on their decimal points, words are hyphenated in six languages, letters are kerned, and newsletter columns end where Word ends them.
+That taught us not to rely on the documents we happen to have. We went to the standard that defines Word, PowerPoint and Excel files and drew up a list of what a document can contain: 6,624 properties and values so far. We now try every one of them, to see whether it is still there after a save. **98 %** of them are. The goal is all of them. Sections, of course, are kept too.
 
-## Saving without losing anything
+## The next steps
 
-A page that looks wrong gets noticed. What disappears from a file does not: a transition, a border style, the workbook behind a chart. Our rule is therefore simple: **a save loses nothing**.
+There is plenty left to do, but the work is moving fast. These improvements will be in Libera Suite 0.8. We have also just written 180 new test documents in nine languages, presentations and spreadsheets included, to find out what to improve after that.
 
-To test it, we took the standard that describes Word, PowerPoint and Excel files and turned it into 6,624 little experiments. Each puts one thing in a file, saves it, and checks that it is still there. **98 % of them pass**. They run again whenever we change the engine. What the editor has no use for, it now keeps safe and puts back.
-
-## What comes next
-
-This is work in progress. We are progressing steadily. We have just written 180 new test documents, in nine languages, for texts, slides and spreadsheets alike. They will show us the next things to improve.
-
-All of this will be in Libera Suite 0.8. If one of your documents does not look as it should, [send it to us](../feedback.md): that is the best test of all.
-
-[Fidelity to Word](../develop/fidelity/index.md) has the details of the measure.
+You can help: if a document of yours looks different here than it does in Office, [send it to us](../feedback.md). For the details of how we measure, see [Fidelity to Word](../develop/fidelity/index.md).

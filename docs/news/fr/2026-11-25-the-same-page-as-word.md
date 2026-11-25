@@ -1,42 +1,50 @@
 ---
 date: 2026-11-25
-description: "La compatibilité avec Microsoft Office se mesure : comment nous comparons nos pages à celles de Word, l'interrogeons sur ses propres règles et vérifions qu'un fichier enregistré ne perd rien."
+description: "Vos documents Microsoft Office dans Libera Suite : comment nous faisons en sorte que leurs pages restent les mêmes et qu'un enregistrement conserve tout."
 ---
 
 # Comment nous assurons la compatibilité avec Microsoft Office
 
-Une association écrit à sa mairie. La lettre a été faite dans Word : l'adresse est là où sera la fenêtre de l'enveloppe, la date est à droite. Le tout tient sur une page. Une collègue l'ouvre dans Libera Suite, change une date, l'enregistre et la renvoie.
+Si vous envisagez de quitter Microsoft Office, vous vous posez sans doute une question : que vont devenir mes documents ? Vous en avez des années, sans compter tous ceux que l'on continuera de vous envoyer.
 
-Deux choses ne doivent pas arriver. La lettre ne doit pas déborder sur une deuxième page. Rien ne doit en disparaître. Ce sont de petites choses, jusqu'au jour où la lettre est la vôtre. Nous les prenons au sérieux, alors nous les mesurons.
+Ouvrir un fichier est le plus facile. Le reste compte davantage. La page, la diapositive ou la feuille sont-elles telles que leur auteur les a laissées ? Et quand vous l'avez enregistré pour le renvoyer, n'y manque-t-il rien ?
 
-## Mesurer la mise en page
+Voici comment nous y veillons, en commençant par un simple espace blanc.
 
-Word fait un PDF de chacun de nos documents de test : lettres, devis, journaux de quartier, CV, rapports. Libera Suite fait le sien. Un programme les superpose, page par page, puis donne un score. Sur trente documents, ce score est passé de **69,8 à 84,6 sur 100**. Les trente ont le bon nombre de pages.
+## L'espace au-dessus de la date
+
+Une association de quartier écrit à sa mairie. Dans Word, la lettre tient sur une page. Dans Libera Suite 0.7, elle en prend deux.
+
+Le coupable est un espace blanc au-dessus de la date. La lettre demande cet espace, mais Word ne le met pas : seule l'adresse précède la date et elle se trouve dans un cadre. Dans ce cas, Word fait commencer le texte tout en haut de la page. Rien dans le fichier ne le dit. Il faut le savoir.
 
 | Word | Avant | Maintenant |
 |---|---|---|
 | [![Une lettre, par Word](/en/develop/fidelity/s06-word.webp)](/en/develop/fidelity/s06-word.webp) | [![La lettre avant](/en/develop/fidelity/s06-before.webp)](/en/develop/fidelity/s06-before.webp) | [![La lettre maintenant](/en/develop/fidelity/s06-after.webp)](/en/develop/fidelity/s06-after.webp) |
 
-Le chiffre nous dit où regarder. Ensuite nous regardons, car un score ne sait pas ce qui compte. Quand les réponses masquées d'un exercice ont cessé d'être imprimées, le score a bougé d'un centième de point. Un enseignant dirait que c'était la correction la plus importante de la journée.
+Maintenant que nous le savons, la lettre tient de nouveau sur une page dans la version 0.8. La compatibilité, c'est surtout cela : une longue liste d'habitudes que Word, Excel et PowerPoint ont prises au fil des ans et dont les documents de tout le monde ont fini par dépendre.
+
+## Une question à la fois
+
+Une règle devinée d'après une lettre peut être fausse pour la suivante. Nous écrivons donc de minuscules documents qui posent chacun une seule question à Word. L'emplacement du cadre sur la page change-t-il quelque chose ? Un document plus ancien suit-il la même règle ? Word ouvre chaque document et l'imprime, ce qui nous donne la réponse.
+
+Nous avons commencé par Word. Nous lui avons posé soixante et une questions jusqu'ici. Quatre de nos suppositions se sont révélées fausses. Vingt-quatre de ces questions concernaient les pages blanches que Word ajoute. Pour les vingt-quatre, nos pages sont désormais les mêmes que les siennes.
+
+## La note de chaque page
+
+Trente documents plus longs (lettres, devis, CV, journaux de quartier, rapports) passent à la fois par Word et par Libera Suite, puis un programme compare les résultats page par page. En début de semaine, nous avions **69,8 sur 100**. Aujourd'hui, nous avons **84,6**. Tous les documents ont le bon nombre de pages. Les présentations et les classeurs passent la même comparaison avec PowerPoint et Excel, chacun avec sa propre note. Sur vingt-quatre présentations, douze sont déjà plus proches de PowerPoint qu'elles ne l'étaient.
+
+Nous regardons aussi les pages nous-mêmes. Une correction de cette semaine, qui empêche une fiche d'exercices d'imprimer les réponses que son auteur avait masquées, valait un centième de point. Demandez à un enseignant ce qu'elle valait.
 
 [Voir d'autres pages, avant et après, en anglais](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
 
-## Retrouver les règles de Word
+## Enregistrer sans perte
 
-Une bonne part de ce que fait Word n'est écrite nulle part. Quel espace laisse-t-il au-dessus d'un paragraphe qui suit un cadre ? Quand glisse-t-il une page blanche, pour qu'un chapitre s'ouvre à droite ? Un document suggère une réponse, souvent la mauvaise.
+Une page mal présentée se voit tout de suite. Un élément qui manque dans un fichier ne se voit pas, qu'il s'agisse d'une bordure dans Word, d'une hauteur de ligne dans Excel ou d'une transition dans PowerPoint. Une présentation, par exemple, peut être divisée en sections. Aucune de nos présentations de test n'en avait : aucune ne pouvait donc nous dire qu'elles se perdaient quand on enregistrait.
 
-Alors nous le lui demandons. Nous avons écrit soixante et un documents minuscules, chacun posant une question à Word, puis lu les réponses dans ce qu'il imprime. Plusieurs de nos suppositions ont dû changer. Les montants s'alignent désormais sur leur virgule, les mots sont coupés en fin de ligne dans six langues, les lettres sont crénées. Les colonnes d'un journal finissent là où Word les finit.
+Nous en avons retenu qu'il ne fallait pas s'en remettre aux documents que l'on a sous la main. Nous sommes partis de la norme qui définit les fichiers Word, PowerPoint et Excel pour dresser la liste de ce qu'un fichier peut contenir : 6 624 propriétés et valeurs à ce jour. Nous les essayons désormais toutes, pour voir si elles sont encore là une fois le fichier enregistré. C'est le cas de **98 %** d'entre elles. L'objectif est de toutes les garder. Les sections, bien sûr, sont conservées elles aussi.
 
-## Enregistrer sans rien perdre
+## Les prochaines étapes
 
-Une page mal présentée se remarque. Une transition, un style de bordure ou le classeur d'un graphique peuvent disparaître d'un fichier sans que personne le voie. Notre règle est donc simple : **quand on enregistre, on ne perd rien**.
+Il reste beaucoup à faire, mais le travail avance vite. Ces améliorations seront dans Libera Suite 0.8. Nous venons aussi d'écrire 180 nouveaux documents de test en neuf langues, présentations et classeurs compris, pour trouver ce qu'il faudra améliorer ensuite.
 
-Pour la vérifier, nous avons pris la norme qui décrit les fichiers Word, PowerPoint et Excel. Nous en avons tiré 6 624 petites expériences. Chacune met une seule chose dans un fichier, l'enregistre et vérifie qu'elle y est encore. **98 % réussissent**. Elles sont refaites à chaque modification du moteur. Ce dont l'éditeur n'a pas l'usage, il le met désormais de côté et le remet en place.
-
-## La suite
-
-Ce travail est en cours et avance régulièrement. Nous venons d'écrire 180 nouveaux documents de test, en neuf langues : des textes, des présentations et des classeurs. Ils nous montreront ce qu'il faut améliorer ensuite.
-
-Toutes ces améliorations seront dans Libera Suite 0.8. Si l'un de vos documents ne s'affiche pas comme il le devrait, [envoyez-le-nous](../feedback.md) : c'est le meilleur des tests.
-
-[Fidelity to Word](/en/develop/fidelity/), en anglais, donne le détail de la mesure.
+Vous pouvez nous aider : si l'un de vos documents ne s'affiche pas ici comme dans Office, [envoyez-le-nous](../feedback.md). Pour le détail de nos mesures, voir [Fidelity to Word](/en/develop/fidelity/), en anglais.
