@@ -6,13 +6,15 @@ of its own, so that what a save loses names itself.
 
 from __future__ import annotations
 
+import base64
 import colorsys
 import functools
+import posixpath
 import re
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 from xml.etree import ElementTree as ET
 
 from libera import payload
@@ -29,6 +31,8 @@ SPACES = {
     "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
     "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
     "m": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+    "c": "http://schemas.openxmlformats.org/drawingml/2006/chart",
+    "wp": "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
 }
 DECLARED = " ".join(f'xmlns:{k}="{v}"' for k, v in SPACES.items())
 
@@ -131,6 +135,10 @@ def missing(wanted: ET.Element, found: ET.Element, path: str = "") -> str | None
     has_of = {_local(name): value for name, value in found.attrib.items()}
     for name, value in wanted.attrib.items():
         local = _local(name)
+        if name.startswith(f"{{{SPACES['r']}}}"):  # it refers, to what is another's id
+            if not found.get(name):
+                return f"{path}@{local}"
+            continue
         has = has_of.get(local)
         if has is None:  # an attribute may have become an element
             has = next((c.text for c in found if _local(c.tag) == local), None)
@@ -174,6 +182,41 @@ def _run(i: int) -> str:
     return f"<w:r><w:t>{mark(i)}</w:t></w:r>"
 
 
+INSTRUCTION, TITLE = 'w:instr="text"', 'w:instr=" TITLE "'
+PICTURE = (
+    '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+    '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr>'
+    '<pic:cNvPr id="0" name="p"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip'
+    ' r:embed="rIdImage"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm>'
+    '<a:off x="0" y="0"/><a:ext cx="254000" cy="254000"/></a:xfrm><a:prstGeom prst="rect">'
+    "<a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>"
+)
+
+
+def _with(xml: str, attribute: str, value: str) -> str:
+    """The element with an attribute, if it has it not."""
+    if attribute in xml:
+        return xml
+    return re.sub(r"^(<[\w:]+)", rf'\1{attribute}"{value}"', xml)
+
+
+def _around(xml: str, inside: str) -> str:
+    name = re.match(r"<([\w:]+)", xml)
+    assert name is not None
+    xml = re.sub(r"/>$", f"></{name[1]}>", xml)
+    return xml.replace(f"</{name[1]}>", f"{inside}</{name[1]}>")
+
+
+def _numbered(xml: str, i: int) -> str:
+    xml = re.sub(r'(<w:\w+\b[^>]*?)\bw:id="7"', rf'\1w:id="{i}"', xml, count=1)
+    return re.sub(r'w:name="[^"]*"', f'w:name="{mark(i)}"', xml, count=1)
+
+
+def _pictured(xml: str, i: int) -> str:
+    xml = re.sub(r"<a:graphic>.*</a:graphic>", PICTURE, xml)
+    return re.sub(r'(<wp:docPr id=)"7"', rf'\1"{i + 1}"', xml)
+
+
 TABLE = (
     "<w:tbl>{}<w:tblGrid><w:gridCol w:w='2000'/></w:tblGrid><w:tr>{}<w:tc>{}"
     "<w:p>{}</w:p></w:tc></w:tr></w:tbl><w:p/>"
@@ -194,7 +237,28 @@ WORD: dict[str, Callable[[int, str], str]] = {
         f"</w:pPr>{_run(i)}</w:p>"
     ),
     "style": lambda i, _xml: f"<w:p>{_run(i)}</w:p>",
+    "hyperlink": lambda i, x: (
+        f"<w:p>{_around(_with(x, ' w:anchor=', 'here'), _run(i))}</w:p>"
+    ),
+    "field": lambda i, x: (
+        f"<w:p>{_around(x.replace(INSTRUCTION, TITLE), _run(i))}</w:p>"
+    ),
+    "mark": lambda i, x: (
+        f"<w:p>{_numbered(x, i)}{_run(i)}<w:bookmarkEnd w:id='{i}'/></w:p>"
+    ),
+    "inline": lambda i, x: (
+        f"<w:p>{_run(i)}<w:r><w:drawing>{_pictured(x, i)}</w:drawing></w:r></w:p>"
+    ),
+    "anchor": lambda i, x: (
+        f"<w:p>{_run(i)}<w:r><w:drawing>{_pictured(x, i)}</w:drawing></w:r></w:p>"
+    ),
+    "comment": lambda i, _xml: (
+        f"<w:p><w:commentRangeStart w:id='{i}'/>{_run(i)}<w:commentRangeEnd w:id='{i}'/>"
+        f"<w:r><w:commentReference w:id='{i}'/></w:r></w:p>"
+    ),
 }
+# Of those, where it is in the paragraph, under its own name.
+WITHIN = {"hyperlink", "mark", "inline", "anchor"}
 # From the text of a probe, up to the element its host is.
 UP = {
     "paragraph": "w:p", "run": "w:r", "section": "w:p", "table": "w:tbl",
@@ -223,6 +287,59 @@ def _blank(app: apps.App) -> dict[str, bytes]:
         return {n: z.read(n) for n in z.namelist() if not n.endswith("/")}
 
 
+OFFICE = "application/vnd.openxmlformats-officedocument"
+WORDPROCESSING = f"{OFFICE}.wordprocessingml"
+IMAGE = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+)
+
+
+class Hung(NamedTuple):
+    """What hangs off a part: a picture has no content type of its own."""
+
+    link: str
+    kind: str
+    target: str
+    data: bytes = b""
+    content_type: str = ""
+
+
+def _related(parts: dict[str, bytes], of: str, hung: Hung) -> None:
+    """A part, and the link to it from another."""
+    link, kind, target, data, content_type = hung
+    folder, _, name = of.rpartition("/")
+    parts[posixpath.normpath(f"{folder}/{target}")] = data
+    rels = f"{folder}/_rels/{name}.rels"
+    space = "http://schemas.openxmlformats.org/package/2006/relationships"
+    old = parts.get(rels, f'<Relationships xmlns="{space}"></Relationships>'.encode())
+    text = old.decode().replace(
+        '<Relationships xmlns="' + space + '"/>',
+        f'<Relationships xmlns="{space}"></Relationships>',
+    )
+    mode = ' TargetMode="External"' if "://" in target else ""
+    parts[rels] = text.replace(
+        "</Relationships>",
+        f'<Relationship Id="{link}" Type="{SPACES["r"]}/{kind}" Target="{target}"{mode}/>'
+        "</Relationships>",
+    ).encode()
+    if mode:
+        del parts[posixpath.normpath(f"{folder}/{target}")]
+    types = parts["[Content_Types].xml"].decode()
+    if content_type:
+        part = posixpath.normpath(f"/{folder}/{target}")
+        types = types.replace(
+            "</Types>",
+            f'<Override PartName="{part}" ContentType="{content_type}"/></Types>',
+        )
+    elif not mode and 'Extension="png"' not in types:
+        types = re.sub(
+            r"(<Types[^>]*>)",
+            r'\1<Default Extension="png" ContentType="image/png"/>',
+            types,
+        )
+    parts["[Content_Types].xml"] = types.encode()
+
+
 def _write(path: Path, parts: dict[str, bytes]) -> Path:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
@@ -247,6 +364,20 @@ def word(path: Path, probes: Iterable[Hosted]) -> Path:
     parts["word/styles.xml"] = (
         parts["word/styles.xml"].decode().replace("</w:styles>", styles + "</w:styles>")
     ).encode()
+    _related(
+        parts, "word/document.xml", Hung("rIdImage", "image", "media/probe.png", IMAGE)
+    )
+    comments = "".join(
+        _around(_numbered(p.xml, i), f"<w:p>{_run(i)}</w:p>")
+        for i, p in probes
+        if p.host == "comment"
+    )
+    if comments:
+        _related(
+            parts, "word/document.xml", Hung("rIdComments", "comments", "comments.xml",
+            f"<w:comments {DECLARED}>{comments}</w:comments>".encode(),
+            f"{WORDPROCESSING}.comments+xml",
+        ))  # fmt: skip
     levels = [(i, p) for i, p in probes if p.host == "level"]
     if levels:
         numbering = "".join(
@@ -259,40 +390,63 @@ def word(path: Path, probes: Iterable[Hosted]) -> Path:
         parts["word/numbering.xml"] = (
             f"<w:numbering {DECLARED}>{numbering}</w:numbering>".encode()
         )
-        kind = "wordprocessingml.numbering"
-        for name, end, text in (
-            (
-                "[Content_Types].xml",
-                "</Types>",
-                (
-                    '<Override PartName="/word/numbering.xml" ContentType="application/vnd.'
-                    f'openxmlformats-officedocument.{kind}+xml"/>'
-                ),
-            ),
-            (
-                "word/_rels/document.xml.rels",
-                "</Relationships>",
-                (
-                    f'<Relationship Id="rIdNumbering" Type="{SPACES["r"]}/numbering"'
-                    ' Target="numbering.xml"/>'
-                ),
-            ),
-        ):
-            old = parts[name].decode()
-            if "numbering.xml" not in old:
-                parts[name] = old.replace(end, text + end).encode()
+        if "word/numbering.xml" not in _blank(apps.WORDS):
+            _related(
+                parts, "word/document.xml", Hung("rIdNumbering", "numbering", "numbering.xml",
+                parts["word/numbering.xml"], f"{WORDPROCESSING}.numbering+xml",
+            ))  # fmt: skip
     return _write(path, parts)
+
+
+# What the document gives of itself.
+OWN_NAMES = {
+    "bookmarkStart": ("w:id", "w:name"), "comment": ("w:id",), "docPr": ("id",),
+    "cNvPr": ("id", "name"), "table": ("id", "name", "displayName", "ref"),
+    "tableColumn": ("id",), "definedName": ("name",),
+}  # fmt: skip
+
+
+def _field(paragraph: ET.Element, wanted: ET.Element) -> ET.Element | None:
+    """A simple field may have become one in pieces."""
+    wanted.attrib.pop(q("w:instr"), None)
+    simple = paragraph.find(q("w:fldSimple"))
+    return next(paragraph.iter(q("w:fldChar")), None) if simple is None else simple
+
+
+def _in_place(host: str, at: ET.Element, wanted: ET.Element) -> ET.Element | None:
+    if host in WITHIN:
+        for graphic in wanted.findall(q("a:graphic")):
+            wanted.remove(graphic)
+        return next(at.iter(wanted.tag), None)
+    if host == "inside":
+        return at
+    if host == "section":
+        return at.find(f"{q('w:pPr')}/{wanted.tag}")
+    return at.find(wanted.tag)
+
+
+def _part(z: zipfile.ZipFile, name: str) -> ET.Element:
+    return _parse(z.read(name)) if name in z.namelist() else ET.Element("none")
+
+
+def _lists(numbering: ET.Element) -> dict[str | None, ET.Element | None]:
+    """Of each list, what it is one of."""
+    abstract = {
+        a.get(q("w:abstractNumId")): a for a in numbering.iter(q("w:abstractNum"))
+    }
+    return {
+        num.get(q("w:numId")): abstract.get(link.get(q("w:val")))
+        for num in numbering.iter(q("w:num"))
+        for link in num.findall(q("w:abstractNumId"))
+    }
 
 
 def read_word(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
     with zipfile.ZipFile(path) as z:
         root = _parse(z.read("word/document.xml"))
-        styles = _parse(z.read("word/styles.xml"))
-        numbering = (
-            _parse(z.read("word/numbering.xml"))
-            if "word/numbering.xml" in z.namelist()
-            else ET.Element("none")
-        )
+        comments = list(_part(z, "word/comments.xml"))
+        styles = _part(z, "word/styles.xml")
+        numbers = _lists(_part(z, "word/numbering.xml"))
     up = _parents(root)
     texts = {t.text: t for t in root.iter(q("w:t")) if t.text}
     by_name = {
@@ -300,14 +454,6 @@ def read_word(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
         for s in styles.iter(q("w:style"))
         for name in s.findall(q("w:name"))
     }
-    abstract = {
-        a.get(q("w:abstractNumId")): a for a in numbering.iter(q("w:abstractNum"))
-    }
-    numbers = {}
-    for num in numbering.iter(q("w:num")):
-        link = num.find(q("w:abstractNumId"))
-        if link is not None:
-            numbers[num.get(q("w:numId"))] = abstract.get(link.get(q("w:val")))
     found: dict[int, str | None] = {}
     for i, p in probes:
         wanted = p.element
@@ -326,16 +472,19 @@ def read_word(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
         target = UP.get(p.host, "w:p")
         while at.tag != q(target) and at in up:
             at = up[at]
-        if p.host == "level":
+        for e in wanted.iter():
+            for name in OWN_NAMES.get(_local(e.tag), ()):
+                e.attrib.pop(q(name), None)
+        if p.host == "comment":
+            host = next((c for c in comments if mark(i) in "".join(c.itertext())), None)
+        elif p.host == "field":
+            host = _field(at, wanted)
+        elif p.host == "level":
             number = at.find(f"{q('w:pPr')}/{q('w:numPr')}/{q('w:numId')}")
             level = None if number is None else numbers.get(number.get(q("w:val")))
             host = None if level is None else level.find(q("w:lvl"))
-        elif p.host == "inside":
-            host = at
-        elif p.host == "section":
-            host = at.find(f"{q('w:pPr')}/{wanted.tag}")
         else:
-            host = at.find(wanted.tag)
+            host = _in_place(p.host, at, wanted)
         found[i] = "(gone)" if host is None else missing(wanted, host)
     return found
 
@@ -366,6 +515,25 @@ def _grid(i: int, table: str = "<a:tblPr/>", cell: str = "<a:tcPr/>") -> str:
     )
 
 
+NEXT = "ppaction://hlinkshowjump?jump=nextslide"
+
+
+def _linked(xml: str) -> str:
+    """Links that lead somewhere."""
+    xml = re.sub(r"(<a:hlink\w+)(?![^>]*r:id)", r'\1 r:id="rIdLink"', xml)
+    return xml.replace('r:id="text"', 'r:id="rIdLink"').replace(
+        'action="text"', f'action="{NEXT}"'
+    )
+
+
+def _embedded(xml: str) -> str:
+    xml = xml.replace('r:embed="text"', 'r:embed="rIdImage"')
+    if "<a:blip" not in xml:
+        xml = re.sub(r"^(<p:blipFill[^>]*?)/>$", r"\1></p:blipFill>", xml)
+        return re.sub(r"^(<p:blipFill[^>]*>)", r'\1<a:blip r:embed="rIdImage"/>', xml)
+    return re.sub(r"<a:blip(?![^>]*r:embed)", '<a:blip r:embed="rIdImage"', xml)
+
+
 SLIDE_SHAPES: dict[str, Callable[[int, str], str]] = {
     "shape": lambda i, x: _shape(i, sp=x),
     "body": lambda i, x: _shape(i, body=x),
@@ -373,6 +541,22 @@ SLIDE_SHAPES: dict[str, Callable[[int, str], str]] = {
     "letters": lambda i, x: _shape(i, r=x),
     "grid": lambda i, x: _grid(i, table=x),
     "box": lambda i, x: _grid(i, cell=x),
+    "link": lambda i, x: _shape(i, r=f"<a:rPr>{_linked(x)}</a:rPr>"),
+    "named": lambda i, x: _shape(i).replace(
+        f'<p:cNvPr id="{i + 10}" name="{mark(i)}"/>',
+        _linked(x).replace('id="7" name="text"', f'id="{i + 10}" name="{mark(i)}"'),
+    ),
+    "image": lambda i, x: (
+        f'<p:pic><p:nvPicPr><p:cNvPr id="{i + 10}" name="{mark(i)}"/><p:cNvPicPr/><p:nvPr/>'
+        f"</p:nvPicPr>{_embedded(x)}<p:spPr>{GEOMETRY}</p:spPr></p:pic>"
+    ),
+    "chart": lambda i, _xml: (
+        f'<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="{i + 10}" name="{mark(i)}"/>'
+        "<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x='0' y='0'/>"
+        "<a:ext cx='900000' cy='900000'/></p:xfrm><a:graphic><a:graphicData"
+        f' uri="{SPACES["c"]}"><c:chart r:id="rIdChart{i}"/></a:graphicData></a:graphic>'
+        "</p:graphicFrame>"
+    ),
 }
 TREE = (
     '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
@@ -395,6 +579,16 @@ def slides(path: Path, probes: Iterable[Hosted]) -> Path:
         back = f"<p:bg>{p.xml}</p:bg>" if p.host == "background" else ""
         made.append((back, tree, p.xml if p.host == "transition" else ""))
     rels = parts["ppt/slides/_rels/slide1.xml.rels"]
+    first = "ppt/slides/slide1.xml"
+    _related(parts, first, Hung("rIdImage", "image", "../media/probe.png", IMAGE))
+    _related(parts, first, Hung("rIdLink", "hyperlink", "https://example.org/"))
+    for i, p in probes:
+        if p.host == "chart":
+            xml = p.xml.replace("<c:chartSpace", f"<c:chartSpace {DECLARED}", 1)
+            _related(
+                parts, first, Hung(f"rIdChart{i}", "chart", f"../charts/probe{i}.xml",
+                xml.encode(), f"{OFFICE}.drawingml.chart+xml",
+            ))  # fmt: skip
     ids = re.findall(
         r'<p:sldId [^>]*id="(\d+)"', parts["ppt/presentation.xml"].decode()
     )
@@ -430,7 +624,12 @@ def slides(path: Path, probes: Iterable[Hosted]) -> Path:
 
 def read_slides(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
     by_name: dict[str, tuple[ET.Element, ET.Element]] = {}
+    charts: dict[str, ET.Element] = {}
     with zipfile.ZipFile(path) as z:
+        for e in _parse(z.read("ppt/slides/_rels/slide1.xml.rels")):
+            if e.get("Type", "").endswith("/chart"):
+                part = posixpath.normpath(f"ppt/slides/{e.get('Target')}")
+                charts[e.get("Id", "")] = _parse(z.read(part))
         for part in z.namelist():
             if re.fullmatch(r"ppt/slides/slide\d+\.xml", part):
                 root = _parse(z.read(part))
@@ -444,6 +643,16 @@ def read_slides(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
             continue
         shape, root = by_name[mark(i)]
         wanted = p.element
+        for e in wanted.iter():
+            for name in OWN_NAMES.get(_local(e.tag), ()):
+                e.attrib.pop(name, None)
+            if e.get("action") == "text":
+                e.set("action", NEXT)
+        if p.host == "chart":
+            link = next(shape.iter(q("c:chart")), None)
+            chart = None if link is None else charts.get(link.get(q("r:id"), ""))
+            found[i] = "(gone)" if chart is None else missing(wanted, chart)
+            continue
         where = root if p.host in {"background", "transition"} else shape
         host = next(where.iter(wanted.tag), None)
         found[i] = "(gone)" if host is None else missing(wanted, host)
@@ -457,6 +666,23 @@ CELL_PARTS = {"font": "fonts", "fill": "fills", "border": "borders"}
 
 def _bare(xml: str) -> str:
     return re.sub(r"(</?)x:", r"\1", xml)
+
+
+WITH_A_TABLE = (
+    '<sheetData><row r="2"><c r="B2" t="inlineStr"><is><t>text</t></is></c>'
+    '<c r="C2" t="inlineStr"><is><t>other</t></is></c></row><row r="3"><c r="B3"><v>1</v>'
+    '</c></row></sheetData><tableParts count="1"><tablePart r:id="rIdT"/></tableParts>'
+    "</worksheet>"
+)
+
+
+def _table(xml: str, i: int) -> str:
+    xml = xml.replace("<table ", f'<table xmlns="{SPACES["x"]}" ', 1)
+    xml = xml.replace(
+        'id="7" displayName="text"', f'id="{i + 1}" displayName="{mark(i)}"'
+    )
+    other = '<tableColumn id="8" name="other"/></tableColumns>'
+    return xml.replace("</tableColumns>", other)
 
 
 def cells(path: Path, probes: Iterable[Hosted]) -> Path:
@@ -510,17 +736,38 @@ def cells(path: Path, probes: Iterable[Hosted]) -> Path:
     for i, p in probes:
         if p.host == "sheet":
             sheets.append((mark(i), _bare(p.xml).replace("<worksheet>", head)))
+        elif p.host == "list":
+            sheets.append((mark(i), head + WITH_A_TABLE))
     for name in [n for n in parts if n.startswith("xl/worksheets/")]:
         del parts[name]
     for n, (_, xml) in enumerate(sheets, 1):
         parts[f"xl/worksheets/sheet{n}.xml"] = xml.encode()
+    place = {name: n for n, (name, _) in enumerate(sheets, 1)}
+    for i, p in probes:
+        if p.host == "list":
+            xml = _table(_bare(p.xml), i)
+            _related(
+                parts, f"xl/worksheets/sheet{place[mark(i)]}.xml", Hung("rIdT", "table",
+                f"../tables/probe{i}.xml", xml.encode(), f"{OFFICE}.spreadsheetml.table+xml",
+            ))  # fmt: skip
+    names = "".join(
+        _around(
+            _bare(p.xml).replace('name="text"', f'name="{mark(i)}"', 1), "cells!$A$1"
+        )
+        for i, p in probes
+        if p.host == "name"
+    )
     listing = "".join(
         f'<sheet name="{name}" sheetId="{n}" r:id="rIdW{n}"/>'
         for n, (name, _) in enumerate(sheets, 1)
     )
     book = parts["xl/workbook.xml"].decode()
+    listing = f"<sheets>{listing}</sheets>"
+    if names:
+        book = re.sub(r"<definedNames>.*</definedNames>", "", book, flags=re.DOTALL)
+        listing += f"<definedNames>{names}</definedNames>"
     parts["xl/workbook.xml"] = re.sub(
-        r"<sheets>.*</sheets>", f"<sheets>{listing}</sheets>", book, flags=re.DOTALL
+        r"<sheets>.*</sheets>", lambda _: listing, book, flags=re.DOTALL
     ).encode()
     links = "".join(
         f'<Relationship Id="rIdW{n}" Type="{SPACES["r"]}/worksheet"'
@@ -566,6 +813,10 @@ def read_cells(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
         s.get("name"): parts[f"xl/{targets[s.get(q('r:id'))]}"]
         for s in parts["xl/workbook.xml"].iter(q("x:sheet"))
     }
+    tables = {e.get("displayName"): e for n, e in parts.items() if "/tables/" in n}
+    defined = {
+        e.get("name"): e for e in parts["xl/workbook.xml"].iter(q("x:definedName"))
+    }
     styles = parts["xl/styles.xml"]
     formats = list(_child(styles, "x:cellXfs"))
     of_cell = {c.get("r"): c for c in sheets["cells"].iter(q("x:c"))}
@@ -573,8 +824,15 @@ def read_cells(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
     for i, p in probes:
         wanted = p.element
         host: ET.Element | None
+        for e in wanted.iter():
+            for name in OWN_NAMES.get(_local(e.tag), ()):
+                e.attrib.pop(name, None)
         if p.host == "sheet":
             host = sheets.get(mark(i))
+        elif p.host == "list":
+            host = tables.get(mark(i))
+        elif p.host == "name":
+            host = defined.get(mark(i))
         else:
             cell = of_cell.get(f"A{i + 1}")
             xf = None if cell is None else formats[int(cell.get("s", "0"))]
@@ -609,6 +867,94 @@ def _same_listed() -> list[tuple[str, str, str]]:
     return [(host.lstrip("^"), xml, lost) for host, xml, lost, _why in fields]
 
 
+# One document each -----------------------------------------------------------
+
+
+def apart(probes: Iterable[Hosted]) -> list[list[Hosted]]:
+    """In as few documents as hold no two of one element."""
+    piles: list[dict[tuple[str, ...], Hosted]] = []
+    for i, p in probes:
+        element = p.element
+        if p.host == "setting":
+            element = element[0]
+        key = (element.tag,)
+        if _local(element.tag) == "compat" and len(element):
+            key += (element[0].tag,)  # it takes one of each
+        pile = next((held for held in piles if key not in held), None)
+        if pile is None:
+            piles.append(pile := {})
+        pile[key] = (i, p)
+    return [list(pile.values()) for pile in piles]
+
+
+def settings(path: Path, probes: Iterable[Hosted]) -> Path:
+    parts = _blank(apps.WORDS)
+    root = _parse(parts["word/settings.xml"])
+    for _, p in probes:
+        for child in p.element:
+            there = root.find(child.tag)
+            if (
+                there is not None
+                and len(child)
+                and len(there)
+                and _local(child.tag) == "compat"
+            ):
+                there.extend(child)
+                continue
+            if there is not None:
+                root.remove(there)
+            root.append(child)
+    for prefix in "wm":  # core knows them by their prefixes
+        ET.register_namespace(prefix, SPACES[prefix])
+    parts["word/settings.xml"] = ET.tostring(root)
+    return _write(path, parts)
+
+
+def read_settings(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
+    with zipfile.ZipFile(path) as z:
+        root = _parse(z.read("word/settings.xml"))
+    return {i: missing(p.element, root) for i, p in probes}
+
+
+def book(path: Path, probes: Iterable[Hosted]) -> Path:
+    parts = _blank(apps.TABLES)
+    root = _parse(parts["xl/workbook.xml"])
+    for _, p in probes:
+        element = p.element
+        for there in root.findall(element.tag):
+            root.remove(there)
+        for views in root.findall(q("x:bookViews")):
+            if _local(element.tag) == "workbookView":
+                views.clear()
+                views.append(element)
+                break
+        else:
+            root.append(element)
+    order = (
+        "fileVersion", "fileSharing", "workbookPr", "workbookProtection", "bookViews",
+        "sheets", "definedNames", "calcPr",
+    )  # fmt: skip
+    root[:] = sorted(root, key=lambda e: (*order, _local(e.tag)).index(_local(e.tag)))
+    text = ET.tostring(root, encoding="unicode", default_namespace=None)
+    prefix = re.search(rf'xmlns:(\w+)="{SPACES["x"]}"', text)
+    if prefix is not None:
+        text = text.replace(f"xmlns:{prefix[1]}=", "xmlns=").replace(
+            f"{prefix[1]}:", ""
+        )
+    parts["xl/workbook.xml"] = text.encode()
+    return _write(path, parts)
+
+
+def read_book(path: Path, probes: Iterable[Hosted]) -> dict[int, str | None]:
+    with zipfile.ZipFile(path) as z:
+        root = _parse(z.read("xl/workbook.xml"))
+    found: dict[int, str | None] = {}
+    for i, p in probes:
+        host = next(root.iter(p.element.tag), None)
+        found[i] = "(gone)" if host is None else missing(p.element, host)
+    return found
+
+
 # A save ----------------------------------------------------------------------
 
 
@@ -620,9 +966,22 @@ class Kind:
     build: Callable[[Path, Iterable[Hosted]], Path]
     read: Callable[[Path, Iterable[Hosted]], dict[int, str | None]]
     at_once: int = field(default=400)
+    # How many documents' worth of them there may be, each apart from the others.
+    piles: Callable[[Iterable[Hosted]], list[list[Hosted]]] | None = None
+
+    def together(self, probes: list[Hosted]) -> list[list[Hosted]]:
+        if self.piles:
+            return self.piles(probes)
+        return [
+            probes[n : n + self.at_once] for n in range(0, len(probes), self.at_once)
+        ]
 
 
 KINDS = {
+    "settings": Kind(
+        apps.WORDS, "docx", frozenset({"setting"}), settings, read_settings, piles=apart
+    ),
+    "book": Kind(apps.TABLES, "xlsx", frozenset({"book"}), book, read_book, piles=apart),
     "word": Kind(apps.WORDS, "docx", frozenset(WORD), word, read_word),
     "slides": Kind(
         apps.SLIDES, "pptx",
@@ -630,7 +989,7 @@ KINDS = {
     ),
     "cells": Kind(
         apps.TABLES, "xlsx",
-        frozenset({*CELL_PARTS, "alignment", "protection", "sheet"}), cells, read_cells,
+        frozenset({*CELL_PARTS, "alignment", "protection", "sheet", "list", "name"}), cells, read_cells,
     ),
 }  # fmt: skip
 

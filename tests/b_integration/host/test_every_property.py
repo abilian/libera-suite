@@ -13,6 +13,7 @@ To write the list again:
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 import pytest
@@ -51,14 +52,19 @@ def test_a_save_keeps_every_property_but_the_known_losses(
     kind = probes.KINDS[name]
     here = [(i, p) for i, p in enumerate(probes.listed()) if p.host in kind.hosts]
     lost: dict[tuple[str, str], str] = {}
-    for start in range(0, len(here), kind.at_once):
-        some = here[start : start + kind.at_once]
-        of_these = probes.lost(kind, some, tmp_path / str(start))
-        lost |= {
-            (p.host, p.xml): of_these[i]
-            for i, p in some
-            if i in of_these and not probes.only_in_name(p, of_these[i])
-        }
+
+    def of_these(numbered: tuple[int, list[probes.Hosted]]) -> dict[int, str]:
+        n, some = numbered
+        return probes.lost(kind, some, tmp_path / str(n))
+
+    by_number = dict(here)
+    with ThreadPoolExecutor(4) as pool:
+        for found in pool.map(of_these, enumerate(kind.together(here))):
+            lost |= {
+                (by_number[i].host, by_number[i].xml): what
+                for i, what in found.items()
+                if not probes.only_in_name(by_number[i], what)
+            }
 
     if os.environ.get("LIBERA_PROBES") == "write":
         write_down(kind, lost)

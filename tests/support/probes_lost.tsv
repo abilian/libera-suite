@@ -1,23 +1,78 @@
 alignment	<x:alignment justifyLastLine="1"/>	(gone)
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1" hidden="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapNone/><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	@hidden=1
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapSquare wrapText="bothSides" distB="127000"/><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapSquare@distB=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapSquare wrapText="bothSides" distL="127000"/><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapSquare@distL=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapSquare wrapText="bothSides" distR="127000"/><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapSquare@distR=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapSquare wrapText="bothSides" distT="127000"/><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapSquare@distT=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapSquare wrapText="bothSides"><wp:effectExtent l="127000" t="127000" r="127000" b="127000"/></wp:wrapSquare><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapSquare/effectExtent
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapThrough wrapText="bothSides" distL="127000"><wp:wrapPolygon><wp:start x="127000" y="127000"/><wp:lineTo x="127000" y="127000"/></wp:wrapPolygon></wp:wrapThrough><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapThrough@distL=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapThrough wrapText="bothSides" distR="127000"><wp:wrapPolygon><wp:start x="127000" y="127000"/><wp:lineTo x="127000" y="127000"/></wp:wrapPolygon></wp:wrapThrough><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapThrough@distR=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapThrough wrapText="bothSides"><wp:wrapPolygon edited="0"><wp:start x="127000" y="127000"/><wp:lineTo x="127000" y="127000"/></wp:wrapPolygon></wp:wrapThrough><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapThrough/wrapPolygon@edited=0 is 1
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapTight wrapText="bothSides" distL="127000"><wp:wrapPolygon><wp:start x="127000" y="127000"/><wp:lineTo x="127000" y="127000"/></wp:wrapPolygon></wp:wrapTight><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapTight@distL=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapTight wrapText="bothSides" distR="127000"><wp:wrapPolygon><wp:start x="127000" y="127000"/><wp:lineTo x="127000" y="127000"/></wp:wrapPolygon></wp:wrapTight><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapTight@distR=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapTight wrapText="bothSides"><wp:wrapPolygon edited="0"><wp:start x="127000" y="127000"/><wp:lineTo x="127000" y="127000"/></wp:wrapPolygon></wp:wrapTight><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapTight/wrapPolygon@edited=0 is 1
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapTopAndBottom distB="127000"/><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapTopAndBottom@distB=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapTopAndBottom distT="127000"/><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapTopAndBottom@distT=127000
+anchor	<wp:anchor relativeHeight="7" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="127000" y="127000"/><wp:positionH relativeFrom="margin"><wp:align>left</wp:align></wp:positionH><wp:positionV relativeFrom="margin"><wp:align>top</wp:align></wp:positionV><wp:extent cx="254000" cy="254000"/><wp:wrapTopAndBottom><wp:effectExtent l="127000" t="127000" r="127000" b="127000"/></wp:wrapTopAndBottom><wp:docPr id="7" name="text"/><a:graphic><a:graphicData uri="text"/></a:graphic></wp:anchor>	/wrapTopAndBottom/effectExtent
 background	<p:bgPr><a:noFill/><a:effectDag name="text"/></p:bgPr>	/effectDag
 background	<p:bgPr><a:noFill/><a:effectDag type="sib"/></p:bgPr>	/effectDag
 background	<p:bgPr><a:noFill/><a:effectDag type="tree"/></p:bgPr>	/effectDag
 background	<p:bgPr><a:noFill/><a:effectDag/></p:bgPr>	/effectDag
 body	<a:bodyPr><a:flatTx/></a:bodyPr>	/flatTx
+book	<x:workbookView visibility="hidden"/>	@visibility=hidden
+book	<x:workbookView visibility="veryHidden"/>	@visibility=veryHidden
 border	<x:border outline="1"/>	@outline=1
 box	<a:tcPr><a:headers/></a:tcPr>	/headers
 box	<a:tcPr><a:headers><a:header>text</a:header></a:headers></a:tcPr>	/headers
+field	<w:fldSimple w:instr="text" w:dirty="0"/>	@dirty=0
+field	<w:fldSimple w:instr="text" w:dirty="1"/>	@dirty=1
+field	<w:fldSimple w:instr="text" w:fldLock="0"/>	@fldLock=0
+field	<w:fldSimple w:instr="text" w:fldLock="1"/>	@fldLock=1
 grid	<a:tblPr><a:effectDag name="text"/></a:tblPr>	/effectDag
 grid	<a:tblPr><a:effectDag type="sib"/></a:tblPr>	/effectDag
 grid	<a:tblPr><a:effectDag type="tree"/></a:tblPr>	/effectDag
 grid	<a:tblPr><a:effectDag/></a:tblPr>	/effectDag
+image	<p:blipFill dpi="7"/>	@dpi=7
+image	<p:blipFill><a:blip cstate="email"/></p:blipFill>	/blip@cstate=email
+image	<p:blipFill><a:blip cstate="hqprint"/></p:blipFill>	/blip@cstate=hqprint
+image	<p:blipFill><a:blip cstate="none"/></p:blipFill>	/blip@cstate=none
+image	<p:blipFill><a:blip cstate="print"/></p:blipFill>	/blip@cstate=print
+image	<p:blipFill><a:blip cstate="screen"/></p:blipFill>	/blip@cstate=screen
+image	<p:blipFill><a:blip><a:alphaMod><a:cont/></a:alphaMod></a:blip></p:blipFill>	/blip/alphaMod/cont
+image	<p:blipFill><a:blip><a:clrRepl><a:scrgbClr r="45000" g="45000" b="45000"/></a:clrRepl></a:blip></p:blipFill>	/blip/clrRepl/scrgbClr
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover action="text"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover endSnd="0"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover endSnd="1"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover highlightClick="0"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover highlightClick="1"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover history="0"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover history="1"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover invalidUrl="text"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover tgtFrame="text"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover tooltip="text"/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
+inline	<wp:inline><wp:extent cx="254000" cy="254000"/><wp:docPr id="7" name="text"><a:hlinkHover/></wp:docPr><a:graphic><a:graphicData uri="text"/></a:graphic></wp:inline>	/docPr/hlinkHover
 inside	<w:r><w:annotationRef/></w:r>	/annotationRef
 level	<w:lvl w:ilvl="0" w:tentative="1"/>	@tentative=1
 level	<w:lvl w:ilvl="0" w:tplc="00A1B2C3"/>	@tplc=00A1B2C3
 level	<w:lvl w:ilvl="0"><w:lvlText w:null="1"/></w:lvl>	/lvlText@null=1
 level	<w:lvl w:ilvl="0"><w:numFmt w:val="decimal" w:format="text"/></w:lvl>	/numFmt@format=text
+mark	<w:bookmarkStart w:id="7" w:name="text" w:colFirst="7"/>	@colFirst=7
+mark	<w:bookmarkStart w:id="7" w:name="text" w:colLast="7"/>	@colLast=7
+mark	<w:bookmarkStart w:id="7" w:name="text" w:displacedByCustomXml="next"/>	@displacedByCustomXml=next
+mark	<w:bookmarkStart w:id="7" w:name="text" w:displacedByCustomXml="prev"/>	@displacedByCustomXml=prev
 section	<w:sectPr><w:endnotePr><w:numFmt w:val="decimal" w:format="text"/></w:endnotePr></w:sectPr>	/endnotePr/numFmt@format=text
 section	<w:sectPr><w:footnotePr><w:numFmt w:val="decimal" w:format="text"/></w:footnotePr></w:sectPr>	/footnotePr/numFmt@format=text
+setting	<w:settings><m:mathPr><m:interSp m:val="283"/></m:mathPr></w:settings>	/mathPr/interSp
+setting	<w:settings><m:mathPr><m:intraSp m:val="283"/></m:mathPr></w:settings>	/mathPr/intraSp
+setting	<w:settings><m:mathPr><m:postSp m:val="283"/></m:mathPr></w:settings>	/mathPr/postSp
+setting	<w:settings><m:mathPr><m:preSp m:val="283"/></m:mathPr></w:settings>	/mathPr/preSp
+setting	<w:settings><w:endnotePr><w:numFmt w:val="decimal" w:format="text"/></w:endnotePr></w:settings>	/endnotePr/numFmt@format=text
+setting	<w:settings><w:footnotePr><w:numFmt w:val="decimal" w:format="text"/></w:footnotePr></w:settings>	/footnotePr/numFmt@format=text
+setting	<w:settings><w:proofState w:grammar="clean"/></w:settings>	/proofState
+setting	<w:settings><w:proofState w:grammar="dirty"/></w:settings>	/proofState
+setting	<w:settings><w:proofState w:spelling="clean"/></w:settings>	/proofState
+setting	<w:settings><w:proofState w:spelling="dirty"/></w:settings>	/proofState
+setting	<w:settings><w:proofState/></w:settings>	/proofState
 shape	<p:spPr><a:effectDag><a:alphaMod><a:cont name="text"/></a:alphaMod></a:effectDag></p:spPr>	/effectDag/alphaMod/cont
 shape	<p:spPr><a:effectDag><a:alphaMod><a:cont type="sib"/></a:alphaMod></a:effectDag></p:spPr>	/effectDag/alphaMod/cont
 shape	<p:spPr><a:effectDag><a:alphaMod><a:cont type="tree"/></a:alphaMod></a:effectDag></p:spPr>	/effectDag/alphaMod/cont

@@ -54,3 +54,20 @@
 ^sheet	.*sheetProtection (objects|scenarios)=.*	.*	of a sheet that is not protected
 ^style	.*w:default="1".*	.*	the paragraph's default has another
 ^font	.*<x:(charset|family|condense|extend|outline|shadow).*	.*	a font of no name, of which this workbook has several
+^setting	.*(mirrorMargins|gutterAtTop|autoHyphenation|doNotHyphenateCaps|evenAndOddHeaders) w:val="0".*	.*	off, which is the default
+^setting	.*<w:(documentProtection|hdrShapeDefaults)( w:(crypt|hash|salt|algId|algorithm|provider|spin)\w*="[^"]*")?/>.*	.*	the protection of nothing
+^setting	.*<m:(mathFont|brkBin|brkBinSub|defJc)/>.*	.*	an element that says nothing
+^setting	.*compatSetting.*text.*	.*	not one of them
+^setting	.*clrSchemeMapping.*	.*	a colour for which another stands
+^(image)	.*(<a:srcRect/>|<a:fillRect/>).*	.*	an element that says nothing
+^link	.*	.*=0$	the default, said
+^inline	.*<a:graphicFrameLocks/>.*	.*	an element that says nothing
+^list	.*insertRow(Shift)?=.*	.*	of a table with no row
+^list	.*totalsRowShown=.*	.*	of a table that has no row of totals
+^list	.*(calculatedColumnFormula).*	.*	a formula that is none
+^list	.*tableStyleInfo name="text".*	.*	a style that is not there
+^list	.*	.*@name=text is other	the two columns in their order
+^book	.*(calcId|visibility="visible").*	.*	Excel is to compute, and shown
+^book	.*lgorithmName="text".*	.*	not an algorithm
+^book	.*(xWindow|yWindow|windowWidth|windowHeight)=.*	.*	the window's place on its screen
+^book	.*(firstSheet|activeTab)="7".*	.*	a sheet that is not there

@@ -8,6 +8,7 @@ import time
 import zipfile
 
 import pytest
+from support import probes
 from support.blank import DOCUMENT, hyphenated, with_body
 from support.documents import blank_of
 
@@ -417,3 +418,63 @@ def test_a_save_keeps_the_sections_of_a_deck(editor_with, tmp_path):
         ("First", slides),
         ("Empty", []),
     ]
+
+
+NUMBERS = (
+    '<c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0">'
+    '<c:v>1</c:v></c:pt><c:pt idx="1"><c:v>3</c:v></c:pt></c:numLit>'
+)
+AXIS = (
+    '<c:valAx><c:axId val="{}"/><c:scaling><c:orientation val="minMax"/></c:scaling>'
+    '<c:delete val="0"/><c:axPos val="{}"/><c:crossAx val="{}"/></c:valAx>'
+)
+BUBBLES = (
+    '<c:chartSpace><c:roundedCorners val="0"/><c:chart><c:autoTitleDeleted val="1"/>'
+    '<c:plotArea><c:bubbleChart><c:varyColors val="0"/><c:ser><c:idx val="0"/>'
+    f'<c:order val="0"/><c:xVal>{NUMBERS}</c:xVal><c:yVal>{NUMBERS}</c:yVal><c:bubbleSize>'
+    f'{NUMBERS}</c:bubbleSize></c:ser><c:axId val="1"/><c:axId val="2"/></c:bubbleChart>'
+    f"{AXIS.format(1, 'b', 2)}{AXIS.format(2, 'l', 1)}</c:plotArea></c:chart></c:chartSpace>"
+)
+OF_THE_FIRST = (
+    "Asc.editor.WordControl.m_oLogicDocument.Slides[0].cSld.spTree"
+    ".find(s => s.getObjectType() === AscDFH.historyitem_type_ChartSpace)"
+)
+CHANGES = {
+    "nothing": "",
+    "its place": f"{OF_THE_FIRST}.spPr.xfrm.setOffX(40);",
+    "its corners": f"{OF_THE_FIRST}.setRoundedCorners(true);",
+}
+
+
+@pytest.mark.parametrize("change", CHANGES)
+def test_a_chart_is_written_again_only_if_it_was_changed(editor_with, tmp_path, change):
+    """The editor draws a bubble chart as points, and would write points."""
+    deck = probes.slides(tmp_path / "deck.pptx", [(0, probes.Probe("chart", BUBBLES))])
+    editor = editor_with([], deck)
+    editor.frame.evaluate(
+        "() => { const d = Asc.editor.WordControl.m_oLogicDocument;"
+        " AscCommon.History.Create_NewPoint(0);"
+        f" {CHANGES[change]} d.Recalculate(); Asc.editor.AddSlide(0); }}"
+    )
+    text = saved("ppt/charts/chart1.xml")
+    changed = change == "its corners"
+    assert ("bubbleChart" in text) != changed, text
+    assert ('roundedCorners val="1"' in text) == changed, text
+
+
+def test_a_hidden_shape_is_kept_and_is_not_selected(editor_with, tmp_path):
+    shapes = [
+        (0, probes.Probe("named", '<p:cNvPr id="7" name="text" hidden="1"/>')),
+        (1, probes.Probe("named", '<p:cNvPr id="7" name="text"/>')),
+    ]
+    editor = editor_with([], probes.slides(tmp_path / "deck.pptx", shapes))
+    names = editor.frame.evaluate(
+        "() => { const d = Asc.editor.WordControl.m_oLogicDocument;"
+        " d.Slides[0].graphicObjects.selectAll();"
+        " return d.Slides[0].graphicObjects.selectedObjects"
+        ".map(s => s.getUniNvProps().cNvPr.name); }"
+    )
+    editor.frame.evaluate("() => Asc.editor.AddSlide(0)")
+    assert names == [probes.mark(1)]
+    text = saved("ppt/slides/slide1.xml")
+    assert re.search(rf'name="{probes.mark(0)}"[^>]* hidden="1"', text), text
