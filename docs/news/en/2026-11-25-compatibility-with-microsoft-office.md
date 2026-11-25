@@ -3,7 +3,7 @@ date: 2026-11-25
 description: Libera Suite lays out Word documents much closer to Word, from 69.8 to 84.6 out of 100 on our test documents, and keeps far more of what is in a file when it saves.
 ---
 
-# The same page as Word, and the same file after a save
+# How we ensure compatibility with Microsoft Office
 
 You send a letter made in Word to someone who uses Libera Suite. Does it still fit on one page? Is the address still where the envelope's window is? And when they change a date and send it back, is everything else still in the file?
 

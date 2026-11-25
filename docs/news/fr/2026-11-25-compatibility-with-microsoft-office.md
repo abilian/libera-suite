@@ -3,7 +3,7 @@ date: 2026-11-25
 description: "Libera Suite met en page les documents Word bien plus près de Word : de 69,8 à 84,6 sur 100 sur nos documents de test. Elle conserve aussi bien davantage de ce que contient un fichier quand elle l'enregistre."
 ---
 
-# La même page que Word, et le même fichier après un enregistrement
+# Comment nous assurons la compatibilité avec Microsoft Office
 
 Vous envoyez une lettre écrite dans Word à quelqu'un qui utilise Libera Suite. Tient-elle toujours sur une page ? L'adresse est-elle toujours en face de la fenêtre de l'enveloppe ? Et quand cette personne change une date et vous la renvoie, tout le reste est-il encore dans le fichier ?
 

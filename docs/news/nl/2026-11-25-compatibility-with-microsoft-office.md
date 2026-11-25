@@ -3,7 +3,7 @@ date: 2026-11-25
 description: "Libera Suite maakt Word-documenten veel meer op zoals Word: van 69,8 naar 84,6 op 100 bij onze testdocumenten. En bij het opslaan blijft veel meer bewaard van wat er in een bestand zit."
 ---
 
-# Dezelfde pagina als Word, en hetzelfde bestand na het opslaan
+# Hoe we zorgen voor compatibiliteit met Microsoft Office
 
 Je stuurt een brief uit Word naar iemand die Libera Suite gebruikt. Past hij nog op één pagina? Staat het adres nog achter het venster van de envelop? En als diegene een datum wijzigt en de brief terugstuurt, zit al het andere dan nog in het bestand?
 

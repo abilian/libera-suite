@@ -3,7 +3,7 @@ date: 2026-11-25
 description: "Libera Suite gibt Word-Dokumente deutlich näher an Word wieder: von 69,8 auf 84,6 von 100 bei unseren Testdokumenten. Und beim Speichern bleibt viel mehr von dem erhalten, was in einer Datei steckt."
 ---
 
-# Dieselbe Seite wie in Word, und dieselbe Datei nach dem Speichern
+# Wie wir die Kompatibilität mit Microsoft Office sicherstellen
 
 Sie schicken einen in Word geschriebenen Brief an jemanden, der Libera Suite nutzt. Passt er noch auf eine Seite? Steht die Adresse noch im Fenster des Umschlags? Und wenn ein Datum geändert und der Brief zurückgeschickt wird: Ist alles andere noch in der Datei?
 

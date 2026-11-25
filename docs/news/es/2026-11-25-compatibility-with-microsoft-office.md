@@ -3,7 +3,7 @@ date: 2026-11-25
 description: "Libera Suite maqueta los documentos de Word mucho más cerca de Word: de 69,8 a 84,6 sobre 100 en nuestros documentos de prueba. Y al guardar conserva mucho más de lo que contiene un archivo."
 ---
 
-# La misma página que Word, y el mismo archivo después de guardar
+# Cómo garantizamos la compatibilidad con Microsoft Office
 
 Envías una carta hecha en Word a alguien que usa Libera Suite. ¿Sigue cabiendo en una página? ¿Sigue la dirección en el lugar de la ventanilla del sobre? Y cuando esa persona cambia una fecha y te la devuelve, ¿sigue todo lo demás en el archivo?
 

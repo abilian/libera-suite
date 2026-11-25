@@ -3,7 +3,7 @@ date: 2026-11-25
 description: "Libera Suite impagina i documenti Word in modo molto più vicino a Word: da 69,8 a 84,6 su 100 sui nostri documenti di prova. E quando salva conserva molto di più di ciò che un file contiene."
 ---
 
-# La stessa pagina di Word, e lo stesso file dopo un salvataggio
+# Come assicuriamo la compatibilità con Microsoft Office
 
 Inviate una lettera scritta in Word a qualcuno che usa Libera Suite. Sta ancora in una pagina? L'indirizzo è ancora in corrispondenza della finestra della busta? E quando chi la riceve cambia una data e ve la rimanda, tutto il resto è ancora nel file?
 
