@@ -1,55 +1,32 @@
 ---
 date: 2026-11-25
-description: "Libera Suite gibt Word-Dokumente deutlich näher an Word wieder: von 69,8 auf 84,6 von 100 bei unseren Testdokumenten. Und beim Speichern bleibt viel mehr von dem erhalten, was in einer Datei steckt."
+description: "Wir nehmen die Kompatibilität mit Microsoft Office ernst: Libera Suite wird Seite für Seite mit Word verglichen, und wir prüfen, was beim Speichern erhalten bleibt."
 ---
 
 # Wie wir die Kompatibilität mit Microsoft Office sicherstellen
 
-Sie schicken einen in Word geschriebenen Brief an jemanden, der Libera Suite nutzt. Passt er noch auf eine Seite? Steht die Adresse noch im Fenster des Umschlags? Und wenn ein Datum geändert und der Brief zurückgeschickt wird: Ist alles andere noch in der Datei?
+Sie schicken einen in Word geschriebenen Brief an jemanden, der Libera Suite nutzt. Er soll weiterhin auf eine Seite passen. Und wenn ein Datum geändert und der Brief zurückgeschickt wird, soll alles andere noch da sein.
 
-Das sind zwei gute Fragen, und wir messen jetzt beide.
+Wir nehmen das ernst, deshalb messen wir es.
 
-- **Auf der Seite:** dreißig Testdokumente, jedes mit dem PDF verglichen, das Word daraus macht. Der Wert stieg von **69,8 auf 84,6 von 100**. Alle dreißig haben die richtige Seitenzahl.
-- **In der Datei:** 6.624 Eigenschaften von Word-, PowerPoint- und Excel-Dateien, gespeichert und einzeln wieder gesucht. **6.484 bleiben erhalten, 98 %**, darunter alle 1.065, die wir an Diagrammen prüfen.
+## Dieselbe Seite
 
-[Die Seiten vorher und nachher, auf Englisch](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
-
-!!! note "In Arbeit"
-
-    Diese Arbeit läuft noch, und wir kommen stetig voran: Jeder Schritt wird gemessen und dann durch Tests abgesichert. Die folgenden Verbesserungen kommen mit Libera Suite 0.8. Weitere folgen.
-
-## Auf der Seite
+Wir vergleichen unsere Seiten mit denen, die Word aus denselben Dokumenten macht. Bei unseren dreißig Testdokumenten stieg der Wert von **69,8 auf 84,6 von 100**. Alle dreißig haben jetzt die richtige Seitenzahl.
 
 | Word | Vorher | Jetzt |
 |---|---|---|
 | [![Ein Brief, von Word](/en/develop/fidelity/s06-word.webp)](/en/develop/fidelity/s06-word.webp) | [![Der Brief vorher](/en/develop/fidelity/s06-before.webp)](/en/develop/fidelity/s06-before.webp) | [![Der Brief jetzt](/en/develop/fidelity/s06-after.webp)](/en/develop/fidelity/s06-after.webp) |
 
-- **Ein einseitiger Brief bleibt auf einer Seite**, Adresse und Datum dort, wo Word sie setzt.
-- **Beträge stehen untereinander**, am Dezimaltrennzeichen ausgerichtet, in Angeboten, Rechnungen und Haushaltsplänen.
-- **Text wird getrennt**, auf Deutsch, Englisch, Französisch, Spanisch, Italienisch und Niederländisch, wenn das Dokument es verlangt.
-- **Buchstaben werden unterschnitten**, wie es Word-Dokumente seit 2023 standardmäßig verlangen: Die Zeilen brechen dort um, wo Word sie umbricht. Das gilt auch für Folien.
-- **Spalten sind ausgeglichen**: Sie enden dort, wo die von Word enden, eine Überschrift bleibt bei ihrem Text und ein Foto bei seiner Bildunterschrift.
-- **Doppelseitige Berichte behalten ihre Leerseiten**, damit ungerade Seiten auf der Vorderseite bleiben.
-- **Ausgeblendeter Text ist ausgeblendet**, zum Beispiel die Lösungen eines Arbeitsblatts.
+Zeilen, Spalten, Beträge, Seitenzahlen und Leerseiten stehen jetzt viel näher dort, wo Word sie setzt. Text wird in sechs Sprachen getrennt, und Buchstaben werden unterschnitten.
 
-Wo wir uns bei einer Regel von Word nicht sicher waren, haben wir Word gefragt: einundsechzig kleine Dokumente mit je einer Frage, deren Antworten zu unseren Regeln wurden.
+[Die Seiten vorher und nachher, auf Englisch](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
 
-## In der Datei
+## Dieselbe Datei
 
-Die Regel lautet: **Beim Speichern geht nichts verloren.** Um uns daran zu halten, sind wir den Standard durchgegangen, der die Dateien von Word, PowerPoint und Excel festlegt, und prüfen nun 6.624 Eigenschaften und Werte, jede einzeln. Viel mehr als zuvor übersteht das Speichern:
+Unsere Regel lautet: **Beim Speichern geht nichts verloren.** Wir sind den Standard durchgegangen, der die Dateien von Word, PowerPoint und Excel festlegt, und prüfen 6.624 Eigenschaften einzeln: **98 % bleiben erhalten**. Diagramme, Rahmen, ausgeblendete Objekte, Übergänge, eingebettete Schriften und Arbeitsmappen überstehen das Speichern viel besser als zuvor, und was der Editor nicht kennt, bewahrt er jetzt auf.
 
-- **Diagramme**, die Sie nicht ändern, bleiben, wie sie waren, auch Blasen- und 3D-Diagramme, mit ihren Arbeitsmappen und Farben.
-- **Alle Rahmen- und Unterstreichungsarten**, von doppelt über gepunktet bis gewellt.
-- **Ausgeblendete Formen, Bilder und Tabellenzeilen.**
-- **Abschnitte, Übergänge und Effekte** einer Präsentation.
-- **Lesehilfen** über japanischem und chinesischem Text, bedingte Trennstriche und Symbole.
-- **TIFF-Bilder und eingebettete Arbeitsmappen**, wie sie waren.
-- **Die in ein Dokument eingebetteten Schriften**, mit den Einzelheiten von Formatvorlagen, Designs und Einstellungen.
+## Und es geht weiter
 
-Was der Editor nicht kennt, bewahrt er jetzt auf und schreibt es wieder zurück. Diese Tests laufen mit allen anderen: Was heute erhalten bleibt, bleibt es auch morgen.
+Diese Arbeit läuft noch, und wir kommen stetig voran. Die Tests laufen bei jeder Änderung und sichern so das Erreichte. Diese Verbesserungen kommen mit Libera Suite 0.8. Weitere folgen.
 
-## Wie es weitergeht
-
-Als Nächstes nehmen wir mehr Dokumente in mehr Sprachen auf. Präsentationen und Arbeitsmappen werden mit PowerPoint und Excel verglichen, und OpenDocument-Dateien durchlaufen dieselben Tests. Auch Diagramme, SmartArt und Animationen stehen auf der Liste. Die neuen Zahlen veröffentlichen wir, sobald sie da sind.
-
-[Fidelity to Word](/en/develop/fidelity/), auf Englisch, erklärt, wie gemessen wird.
+[Fidelity to Word](/en/develop/fidelity/), auf Englisch, erklärt, wie wir messen.
