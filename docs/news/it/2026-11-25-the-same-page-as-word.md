@@ -1,32 +1,42 @@
 ---
 date: 2026-11-25
-description: "Prendiamo sul serio la compatibilità con Microsoft Office: Libera Suite viene confrontata con Word, pagina per pagina, e verifichiamo che cosa conserva quando salva."
+description: "La compatibilità con Microsoft Office si misura: come confrontiamo le nostre pagine con quelle di Word, lo interroghiamo sulle sue regole e verifichiamo che un file salvato non perda nulla."
 ---
 
 # Come assicuriamo la compatibilità con Microsoft Office
 
-Inviate una lettera scritta in Word a qualcuno che usa Libera Suite. Deve stare ancora in una pagina. E quando chi la riceve cambia una data e ve la rimanda, tutto il resto deve essere ancora lì.
+Un'associazione scrive al suo comune. La lettera è stata fatta in Word: l'indirizzo è dove sarà la finestra della busta, la data è a destra e tutto sta in una pagina. Una collega la apre in Libera Suite, cambia una data, la salva e la rimanda.
 
-Prendiamo la cosa sul serio, quindi la misuriamo.
+Due cose non devono succedere. La lettera non deve finire su una seconda pagina, e nulla deve sparire in silenzio. Sono piccole cose, finché la lettera non è la vostra. Noi le prendiamo sul serio, quindi le misuriamo.
 
-## La stessa pagina
+## Confrontare le pagine
 
-Confrontiamo le nostre pagine con quelle che Word fa degli stessi documenti. Sui nostri trenta documenti di prova il punteggio è passato da **69,8 a 84,6 su 100**. Tutti e trenta ora hanno il numero di pagine giusto.
+Word fa un PDF di ciascuno dei nostri documenti di prova: lettere, preventivi, giornalini, curriculum, relazioni. Libera Suite fa il suo. Un programma li sovrappone, pagina per pagina, e dà un punteggio. Su trenta documenti il punteggio è passato da **69,8 a 84,6 su 100**, e tutti e trenta hanno il numero di pagine giusto.
 
 | Word | Prima | Ora |
 |---|---|---|
 | [![Una lettera, di Word](/en/develop/fidelity/s06-word.webp)](/en/develop/fidelity/s06-word.webp) | [![La lettera prima](/en/develop/fidelity/s06-before.webp)](/en/develop/fidelity/s06-before.webp) | [![La lettera ora](/en/develop/fidelity/s06-after.webp)](/en/develop/fidelity/s06-after.webp) |
 
-Righe, colonne, importi, numeri di pagina e pagine bianche sono ora molto più vicini a dove li mette Word. Il testo è sillabato in sei lingue e le lettere hanno la crenatura.
+Il numero ci dice dove guardare. Poi guardiamo, perché un punteggio non sa che cosa conta. Quando le risposte nascoste di un esercizio hanno smesso di essere stampate, il punteggio si è mosso di un centesimo. Un insegnante direbbe che è stata la correzione più importante della giornata.
 
-[Le pagine prima e dopo, in inglese](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
+[Altre pagine, prima e dopo, in inglese](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
 
-## Lo stesso file
+## Chiedere a Word
 
-La nostra regola è che **salvando un documento non si perde nulla**. Siamo partiti dallo standard che definisce i file Word, PowerPoint ed Excel, e proviamo 6.624 proprietà una per una: **il 98 % è conservato**. Grafici, bordi, oggetti nascosti, transizioni, caratteri e cartelle di lavoro incorporati superano un salvataggio molto meglio di prima, e ciò che l'editor non conosce ora lo conserva.
+Molto di ciò che fa Word non è scritto da nessuna parte. Quanto spazio lascia sopra un paragrafo che segue una cornice? Quando inserisce una pagina bianca, perché un capitolo si apra a destra? Un documento suggerisce una risposta, ed è facile sbagliare.
 
-## E andiamo avanti
+Allora chiediamo. Abbiamo scritto sessantuno documenti minuscoli, ciascuno con una domanda per Word, e letto le risposte in ciò che stampa. Diverse nostre supposizioni sono cambiate. Ora gli importi si allineano sulla virgola, le parole sono sillabate in sei lingue, le lettere hanno la crenatura e le colonne di un giornalino finiscono dove le finisce Word.
 
-Questo lavoro è in corso e procede con costanza. I test girano a ogni modifica e proteggono i progressi fatti. Questi miglioramenti saranno in Libera Suite 0.8. Altri seguiranno.
+## Ciò che non si vede
 
-[Fidelity to Word](/en/develop/fidelity/), in inglese, spiega come misuriamo.
+Una pagina sbagliata si nota. Ciò che sparisce da un file no: una transizione, uno stile di bordo, la cartella di lavoro dietro un grafico. La nostra regola è quindi semplice: **un salvataggio non perde nulla**.
+
+Per verificarla abbiamo preso lo standard che descrive i file Word, PowerPoint ed Excel e ne abbiamo fatto 6.624 piccoli esperimenti. Ciascuno mette una sola cosa in un documento, lo salva e controlla che ci sia ancora. **Il 98 % riesce**, e si ripetono a ogni modifica del motore. Ciò che all'editor non serve, ora lo mette da parte e lo rimette al suo posto.
+
+## Una lunga strada, progressi costanti
+
+Questo lavoro è in corso e procede con costanza. Abbiamo appena scritto 180 nuovi documenti di prova, in nove lingue: testi, presentazioni e fogli di calcolo. Ci mostreranno che cosa migliorare dopo.
+
+Ciò che avete letto sarà in Libera Suite 0.8. Se uno dei vostri documenti non appare come dovrebbe, [inviatecelo](../feedback.md): è la prova migliore.
+
+[Fidelity to Word](/en/develop/fidelity/), in inglese, descrive la misura nei dettagli.

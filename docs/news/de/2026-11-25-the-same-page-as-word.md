@@ -1,32 +1,42 @@
 ---
 date: 2026-11-25
-description: "Wir nehmen die Kompatibilität mit Microsoft Office ernst: Libera Suite wird Seite für Seite mit Word verglichen, und wir prüfen, was beim Speichern erhalten bleibt."
+description: "Kompatibilität mit Microsoft Office lässt sich messen: wie wir unsere Seiten mit denen von Word vergleichen, Word nach seinen Regeln fragen und prüfen, dass beim Speichern nichts verloren geht."
 ---
 
 # Wie wir die Kompatibilität mit Microsoft Office sicherstellen
 
-Sie schicken einen in Word geschriebenen Brief an jemanden, der Libera Suite nutzt. Er soll weiterhin auf eine Seite passen. Und wenn ein Datum geändert und der Brief zurückgeschickt wird, soll alles andere noch da sein.
+Ein Verein schreibt an die Stadtverwaltung. Der Brief entstand in Word: Die Adresse steht dort, wo das Fenster des Umschlags sein wird, das Datum rechts, und alles passt auf eine Seite. Eine Kollegin öffnet ihn in Libera Suite, ändert ein Datum, speichert und schickt ihn zurück.
 
-Wir nehmen das ernst, deshalb messen wir es.
+Zweierlei darf nicht passieren. Der Brief darf nicht auf eine zweite Seite rutschen, und nichts darin darf still verschwinden. Das sind Kleinigkeiten, bis es Ihr Brief ist. Wir nehmen sie ernst, deshalb messen wir sie.
 
-## Dieselbe Seite
+## Seiten vergleichen
 
-Wir vergleichen unsere Seiten mit denen, die Word aus denselben Dokumenten macht. Bei unseren dreißig Testdokumenten stieg der Wert von **69,8 auf 84,6 von 100**. Alle dreißig haben jetzt die richtige Seitenzahl.
+Word macht aus jedem unserer Testdokumente ein PDF: Briefe, Angebote, Vereinszeitungen, Lebensläufe, Berichte. Libera Suite macht ein eigenes. Ein Programm legt beide Seite für Seite übereinander und vergibt einen Wert. Bei dreißig Dokumenten ist er von **69,8 auf 84,6 von 100** gestiegen, und alle dreißig haben die richtige Seitenzahl.
 
 | Word | Vorher | Jetzt |
 |---|---|---|
 | [![Ein Brief, von Word](/en/develop/fidelity/s06-word.webp)](/en/develop/fidelity/s06-word.webp) | [![Der Brief vorher](/en/develop/fidelity/s06-before.webp)](/en/develop/fidelity/s06-before.webp) | [![Der Brief jetzt](/en/develop/fidelity/s06-after.webp)](/en/develop/fidelity/s06-after.webp) |
 
-Zeilen, Spalten, Beträge, Seitenzahlen und Leerseiten stehen jetzt viel näher dort, wo Word sie setzt. Text wird in sechs Sprachen getrennt, und Buchstaben werden unterschnitten.
+Die Zahl sagt uns, wo wir hinsehen müssen. Dann sehen wir hin, denn ein Wert weiß nicht, worauf es ankommt. Als die ausgeblendeten Lösungen eines Arbeitsblatts nicht mehr gedruckt wurden, bewegte er sich um ein Hundertstel. Eine Lehrkraft würde sagen: die wichtigste Korrektur des Tages.
 
-[Die Seiten vorher und nachher, auf Englisch](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
+[Weitere Seiten, vorher und nachher, auf Englisch](/en/develop/fidelity/gallery/){ .md-button .md-button--primary }
 
-## Dieselbe Datei
+## Word fragen
 
-Unsere Regel lautet: **Beim Speichern geht nichts verloren.** Wir sind den Standard durchgegangen, der die Dateien von Word, PowerPoint und Excel festlegt, und prüfen 6.624 Eigenschaften einzeln: **98 % bleiben erhalten**. Diagramme, Rahmen, ausgeblendete Objekte, Übergänge, eingebettete Schriften und Arbeitsmappen überstehen das Speichern viel besser als zuvor, und was der Editor nicht kennt, bewahrt er jetzt auf.
+Vieles von dem, was Word tut, steht nirgends geschrieben. Wie viel Abstand lässt es über einem Absatz, der auf einen Rahmen folgt? Wann schiebt es eine leere Seite ein, damit ein Kapitel rechts beginnt? Ein einzelnes Dokument legt eine Antwort nahe, und man rät leicht falsch.
 
-## Und es geht weiter
+Also fragen wir. Wir haben einundsechzig winzige Dokumente geschrieben, die Word je eine Frage stellen, und die Antworten im Ausdruck gelesen. Mehrere unserer Vermutungen mussten wir ändern. Beträge stehen jetzt am Komma untereinander, Wörter werden in sechs Sprachen getrennt, Buchstaben unterschnitten, und die Spalten einer Zeitung enden dort, wo Word sie enden lässt.
 
-Diese Arbeit läuft noch, und wir kommen stetig voran. Die Tests laufen bei jeder Änderung und sichern so das Erreichte. Diese Verbesserungen kommen mit Libera Suite 0.8. Weitere folgen.
+## Was man nicht sieht
 
-[Fidelity to Word](/en/develop/fidelity/), auf Englisch, erklärt, wie wir messen.
+Eine falsch aussehende Seite fällt auf. Was aus einer Datei verschwindet, nicht: ein Übergang, eine Rahmenart, die Arbeitsmappe hinter einem Diagramm. Unsere Regel ist daher einfach: **Beim Speichern geht nichts verloren.**
+
+Um sie zu prüfen, haben wir aus dem Standard, der die Dateien von Word, PowerPoint und Excel beschreibt, 6.624 kleine Versuche gemacht. Jeder legt eine einzige Sache in ein Dokument, speichert es und prüft, ob sie noch da ist. **98 % gelingen**, und bei jeder Änderung an der Engine laufen sie erneut. Was der Editor nicht braucht, hebt er jetzt auf und setzt es wieder ein.
+
+## Ein langer Weg, stetiger Fortschritt
+
+Diese Arbeit läuft noch, und wir kommen stetig voran. Gerade haben wir 180 neue Testdokumente in neun Sprachen geschrieben: Texte, Präsentationen und Tabellen. Sie werden uns zeigen, was wir als Nächstes verbessern.
+
+Was Sie hier gelesen haben, kommt mit Libera Suite 0.8. Wenn eines Ihrer Dokumente nicht so aussieht, wie es soll, [schicken Sie es uns](../feedback.md): Das ist der beste Test.
+
+[Fidelity to Word](/en/develop/fidelity/), auf Englisch, beschreibt die Messung im Einzelnen.
