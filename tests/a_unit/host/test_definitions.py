@@ -205,3 +205,56 @@ def test_a_new_table_of_a_workbook_has_the_style_it_had():
     )
     new = old.replace("Ours", "TableStyleMedium2")
     assert definitions.cell_table_styles(parse(old), new) == old
+
+
+def fonts(*inside: str) -> str:
+    each = "".join(f"<font>{i}</font>" for i in inside)
+    return f'<styleSheet xmlns="{X}"><fonts count="{len(inside)}">{each}</fonts></styleSheet>'
+
+
+def test_a_typeface_has_the_family_it_had_and_a_font_what_is_not_drawn():
+    old = fonts(
+        '<sz val="11"/><color indexed="8"/><name val="Calibri"/><family val="2"/>',
+        '<shadow/><sz val="20"/><name val="Arial"/><family val="2"/><charset val="1"/>',
+    )
+    new = fonts(
+        '<sz val="20"/><name val="Arial"/>',
+        '<sz val="11"/><color rgb="FF000000"/><name val="Calibri"/><scheme val="minor"/>',
+        '<sz val="11"/><name val="Arial"/>',
+        '<sz val="11"/><name val="Other"/>',
+    )
+    assert definitions.cell_fonts(parse(old), new) == fonts(
+        '<shadow/><sz val="20"/><name val="Arial"/><family val="2"/><charset val="1"/>',
+        '<sz val="11"/><color rgb="FF000000"/><name val="Calibri"/><family val="2"/>'
+        '<scheme val="minor"/>',
+        '<sz val="11"/><name val="Arial"/><family val="2"/><charset val="1"/>',
+        '<sz val="11"/><name val="Other"/>',
+    )
+
+
+def test_a_font_of_which_the_file_says_two_things_is_left_alone():
+    old = fonts(
+        '<name val="A"/><family val="2"/>', '<shadow/><name val="A"/><family val="3"/>'
+    )
+    new = fonts('<name val="A"/>')
+    assert definitions.cell_fonts(parse(old), new) == new
+
+
+def worksheet(view: str, after: str, errors: str = "") -> str:
+    return (
+        f'<worksheet xmlns="{X}"><sheetViews><sheetView {view}/></sheetViews><sheetData>'
+        f"<row/></sheetData>{errors}{after}</worksheet>"
+    )
+
+
+def test_a_sheet_has_the_view_it_had_and_the_errors_to_ignore():
+    errors = '<ignoredErrors><ignoredError sqref="A1" numberStoredAsText="1"/></ignoredErrors>'
+    old = worksheet('showRuler="0" zoomScale="85" zoomScaleNormal="85"', "", errors)
+    new = worksheet('zoomScale="100"', '<drawing id="1"/>')
+    assert definitions.sheet(old, new) == worksheet(
+        'zoomScale="100" showRuler="0"', '<drawing id="1"/>', errors
+    )
+    same = worksheet('zoomScale="85"', "")
+    assert 'zoomScaleNormal="85"' in definitions.sheet(old, same)
+    there = worksheet("", "", "<ignoredErrors/>")
+    assert definitions.sheet(old, there).count("<ignoredErrors") == 1

@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 from xml.etree import ElementTree as ET
-from xml.sax.saxutils import quoteattr
+from xml.sax.saxutils import quoteattr, unescape
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -322,3 +322,139 @@ def cell_table_styles(old: ET.Element, new: str) -> str:
             put = quoteattr(value).replace("\\", r"\\")
             new = re.sub(pattern, rf"\g<1>{put}", new, count=1)
     return new
+
+
+# What a workbook's font says beside what is drawn, and when its children come.
+FONT_ORDER = (
+    "b", "i", "strike", "condense", "extend", "outline", "shadow", "u",
+    "vertAlign", "sz", "color", "name", "family", "charset", "scheme",
+)  # fmt: skip
+OF_A_TYPEFACE = ("family", "charset")
+OF_A_FONT = ("condense", "extend", "outline", "shadow")
+
+
+def _font(font: ET.Element) -> dict[str, dict[str, str]]:
+    return {e.tag.rpartition("}")[2]: dict(e.attrib) for e in font}
+
+
+def _look(font: dict[str, dict[str, str]]) -> str:
+    """What the editor keeps of a font, its colour apart, which it says
+    otherwise."""
+    kept = [
+        (name, sorted(value.items()))
+        for name, value in font.items()
+        if name not in {*OF_A_TYPEFACE, *OF_A_FONT, "color"}
+    ]
+    return repr(sorted(kept))
+
+
+def cell_fonts(old: ET.Element, new: str) -> str:
+    """The family and the character set of each typeface, and what is said of a
+    font that the editor does not draw, where the file says one thing of all the
+    fonts that look like it."""
+    found = re.search(_one("fonts"), new, re.DOTALL)
+    if found is None:
+        return new
+    said: dict[tuple[str, str], list[dict[str, str] | None]] = {}
+    for element in old.findall(f"{{{X}}}fonts/{{{X}}}font"):
+        font = _font(element)
+        typeface = font.get("name", {}).get("val", "")
+        for name in OF_A_TYPEFACE:
+            said.setdefault((name, typeface), []).append(font.get(name))
+        for name in OF_A_FONT:
+            said.setdefault((name, _look(font)), []).append(font.get(name))
+
+    def put_back(match: re.Match[str]) -> str:
+        font = {
+            name: {
+                k: unescape(v, {"&quot;": '"', "&apos;": "'"})
+                for k, v in _attributes(attributes).items()
+            }
+            for name, attributes in re.findall(r"<(\w+)([^>]*?)/?>", match[1])
+        }
+        typeface = font.get("name", {}).get("val", "")
+        whose = [(name, typeface) for name in OF_A_TYPEFACE]
+        whose += [(name, _look(font)) for name in OF_A_FONT]
+        for name, of in whose:
+            values = said.get((name, of), [])
+            first = values[0] if values else None
+            if name in font or first is None:
+                continue
+            if all(value == first for value in values):
+                font[name] = first
+        order = sorted(font, key=lambda n: (*FONT_ORDER, n).index(n))
+        inside = "".join(
+            f"<{name}{''.join(f' {k}={quoteattr(v)}' for k, v in font[name].items())}/>"
+            for name in order
+        )
+        return f"<font>{inside}</font>"
+
+    fonts = re.sub(r"<font>(.*?)</font>", put_back, found[0], flags=re.DOTALL)
+    return new[: found.start()] + fonts + new[found.end() :]
+
+
+def cell_styles(old: ET.Element, new: str) -> str:
+    return cell_fonts(old, cell_table_styles(old, new))
+
+
+# Of a sheet's view, what nothing in the editor shows or changes.
+VIEW = (
+    "windowProtection", "showRuler", "showOutlineSymbols", "defaultGridColor",
+    "showWhiteSpace", "colorId", "zoomScaleSheetLayoutView", "zoomScalePageLayoutView",
+)  # fmt: skip
+AFTER_ERRORS = (
+    "smartTags", "drawing", "legacyDrawing", "legacyDrawingHF", "drawingHF",
+    "picture", "oleObjects", "controls", "webPublishItems", "tableParts", "extLst",
+)  # fmt: skip
+AFTER_DATA = re.compile(rf"<(?:{'|'.join(AFTER_ERRORS)})\b|</worksheet\s*>")
+
+
+def _view(element: str, said: dict[str, str], has: dict[str, str]) -> dict[str, str]:
+    """What to put back of a view, or of a sheet's format."""
+    if element == "sheetFormatPr":
+        return {n: said[n] for n in ("thickTop", "thickBottom") if n in said}
+    put = {n: said[n] for n in VIEW if n in said}
+    if said.get("view") == "pageLayout" and has.get("view", "normal") == "normal":
+        put["view"] = "pageLayout"
+    if said.get("zoomScale", "100") == has.get("zoomScale", "100"):
+        put |= {n: said[n] for n in ("zoomScaleNormal",) if n in said}
+    return put
+
+
+def _attributes(tag: str) -> dict[str, str]:
+    return dict(re.findall(r' ([\w:]+)="([^"]*)"', tag))
+
+
+def _errors(old: str, rest: str) -> str:
+    end = max(old.rfind("</sheetData>"), old.find("<sheetData/>"), 0)
+    at = max(rest.rfind("</sheetData>"), 0)
+    errors = re.search(_one("ignoredErrors"), old[end:], re.DOTALL)
+    after = AFTER_DATA.search(rest, at)
+    if errors is None or after is None or "extLst" in errors[0]:
+        return rest
+    if "<ignoredErrors" in rest[at:]:
+        return rest
+    return rest[: after.start()] + errors[0] + rest[after.start() :]
+
+
+def sheet(old: str, new: str) -> str:
+    """Of a sheet, its view's settings and the errors Excel is to ignore. Both
+    are text, and looked at before and after the cells only: there may be a
+    million of them."""
+    data = new.find("<sheetData")
+    if f'xmlns="{X}"' not in old[:2000] or data < 0:
+        return new
+    head, rest = new[:data], new[data:]
+    was = old[: max(old.find("<sheetData"), 0)]
+    for element in ("sheetView", "sheetFormatPr"):
+        tags = [re.search(rf"<{element}\b[^>]*>", text) for text in (was, head)]
+        if tags[0] is None or tags[1] is None:
+            continue
+        has = _attributes(tags[1][0])
+        put = {**has, **_view(element, _attributes(tags[0][0]), has)}
+        if put != has:
+            close = "/>" if tags[1][0].endswith("/>") else ">"
+            tag = "".join(f' {k}="{v}"' for k, v in put.items())
+            start, end = tags[1].span()
+            head = f"{head[:start]}<{element}{tag}{close}{head[end:]}"
+    return head + _errors(old, rest)

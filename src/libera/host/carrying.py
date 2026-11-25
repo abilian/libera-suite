@@ -37,6 +37,7 @@ RELS = "http://schemas.openxmlformats.org/package/2006/relationships"
 TYPES = "http://schemas.openxmlformats.org/package/2006/content-types"
 P = "http://schemas.openxmlformats.org/presentationml/2006/main"
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+X = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 CORE = "http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
 
 A = "http://schemas.openxmlformats.org/drawingml/2006/main"
@@ -324,9 +325,25 @@ DEFINITIONS = {
     "ppt/tableStyles.xml": definitions.slide_table_styles,
     "word/settings.xml": definitions.settings,
     "word/styles.xml": definitions.word_styles,
-    "xl/styles.xml": definitions.cell_table_styles,
+    "xl/styles.xml": definitions.cell_styles,
 }
 THEME = re.compile(r"(?:ppt|word|xl)/theme/theme\d+\.xml")
+
+
+def _sheets(parts: Package) -> dict[str, str]:
+    """The sheets of a workbook, by name, and the parts they are."""
+    if WORKBOOK not in parts:
+        return {}
+    links = {link.id: _target(WORKBOOK, link) for link in _links(parts, WORKBOOK)}
+    found = {
+        e.get("name", ""): links.get(e.get(f"{{{OFFICE}}}id", ""), "")
+        for e in _parse(parts[WORKBOOK]).iter(f"{{{X}}}sheet")
+    }
+    return {
+        name: part
+        for name, part in found.items()
+        if part in parts and part.startswith("xl/worksheets/")
+    }
 
 
 def _definitions(carrier: _Carrier) -> None:
@@ -341,6 +358,12 @@ def _definitions(carrier: _Carrier) -> None:
         changed[part] = definitions.theme_fonts(
             themes, _parse(new[part]), new[part].decode()
         )
+    sheets = _sheets(old)
+    for name, part in _sheets(new).items():
+        if name in sheets:
+            changed[part] = definitions.sheet(
+                old[sheets[name]].decode(), new[part].decode()
+            )
     for part, text in changed.items():
         if text.encode() != new[part]:
             _parse(text.encode())  # what is not XML raises, and is not written
