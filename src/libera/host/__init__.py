@@ -13,6 +13,7 @@ The layers, innermost first, and nothing imports anything above it:
     updates    once a day, whether a newer version is out
     instance   one running copy: a second launch hands its documents over
     locking    lock files: a document open here, or open somewhere else
+    opendocument  what was not edited of an OpenDocument file, as it was
     convert    x2t: documents in, documents out
     definitions  what the editor cannot change, as it was
     carrying   what x2t does not read, carried over a save

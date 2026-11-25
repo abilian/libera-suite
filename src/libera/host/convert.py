@@ -22,7 +22,7 @@ import zipfile
 from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
 
-from libera.host import desktop, language
+from libera.host import desktop, language, opendocument
 from libera.host.changelog import ChangeLog
 from libera.payload import generate, locate
 
@@ -397,6 +397,8 @@ def _convert_in(session: Session, src: pathlib.Path) -> None:
         shutil.rmtree(staged, ignore_errors=True)
         msg = f"x2t read {src.name} as another kind of document"
         raise ConversionError(msg)
+    if suffix in OPENDOCUMENT and not secret:
+        shutil.copyfile(src, staged / f"opened{suffix}")
     shutil.rmtree(session.doc, ignore_errors=True)
     staged.rename(session.doc)
 
@@ -583,6 +585,9 @@ def _export(
             **region,
             **_passwords(session),
         )
+        opened = doc / f"opened{staged.suffix.lower()}"
+        if opened.is_file() and not session.password:
+            _keep_the_unedited(session, snapshot, (opened, staged), fmt, from_changes)
         if not session.editor.converted:
             _check_pdf_save(source, staged, from_changes=from_changes)
     else:
@@ -631,6 +636,51 @@ def _export(
         )
         msg = f"x2t wrote {staged.name} in something other than UTF-8"
         raise ConversionError(msg)
+
+
+# The editor's model has no place for much of what these say: a save of one is
+# merged with the file that was opened (`opendocument`).
+OPENDOCUMENT = frozenset({".odt", ".ods", ".odp"})
+
+
+def _keep_the_unedited(
+    session: Session,
+    snapshot: pathlib.Path,
+    files: tuple[pathlib.Path, pathlib.Path],
+    fmt: int,
+    from_changes: bool,
+) -> None:
+    """Put into the file that was opened what was edited, and nothing else. The
+    save is whole without it, so one that cannot be merged stays as it is, and
+    says so."""
+    opened, staged = files
+    if not from_changes:
+        shutil.copyfile(opened, staged)
+        return
+    baseline = session.doc / f"baseline{staged.suffix.lower()}"
+    if not baseline.is_file():
+        unedited = snapshot / "unedited"
+        shutil.copytree(snapshot / "doc", unedited / "doc", copy_function=_link_or_copy)
+        log = unedited / "doc" / "changes" / "changes0.json"
+        log.unlink()  # a link, perhaps
+        log.write_text("[]", encoding="utf-8")
+        made = unedited / baseline.name
+        _run_save(
+            session,
+            unedited,
+            (unedited / "doc" / "Editor.bin", made),
+            True,
+            m_nFormatTo=fmt,
+        )
+        shutil.move(made, baseline)
+    try:
+        merged = opendocument.merge(
+            opened.read_bytes(), baseline.read_bytes(), staged.read_bytes()
+        )
+    except opendocument.UNREADABLE as error:
+        logger.warning("%s is saved as the editor has it: %s", staged.name, error)
+        return
+    staged.write_bytes(merged)
 
 
 # Given no options, the engine writes the sheet in front, and the others are
