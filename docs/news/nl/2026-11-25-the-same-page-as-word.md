@@ -52,4 +52,4 @@ Wat de editor niet kent, bewaart hij nu en schrijft hij weer terug. Deze tests d
 
 We voegen meer documenten toe, in meer talen. Presentaties en werkmappen worden vergeleken met PowerPoint en Excel, en OpenDocument-bestanden doorlopen dezelfde tests. Grafieken, SmartArt en animaties staan ook op de lijst. De nieuwe cijfers publiceren we zodra ze er zijn.
 
-De dertig documenten en het hulpmiddel om pagina's te vergelijken komen van [ElixirOffice](https://github.com/leag1234/elixiroffice), een andere suite op basis van Euro-Office; dank aan de makers. [Fidelity to Word](/en/develop/fidelity/), in het Engels, legt uit hoe er gemeten wordt.
+[Fidelity to Word](/en/develop/fidelity/), in het Engels, legt uit hoe er gemeten wordt.

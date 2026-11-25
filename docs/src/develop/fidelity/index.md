@@ -10,9 +10,9 @@ A document made in Word should look the same in Libera Suite: the same lines on 
 
 ## What is measured
 
-Thirty documents in French: worksheets and syllabuses, letters, quotes, CVs and newsletters, reports and notices from town halls and ministries. They come from [ElixirOffice](https://github.com/leag1234/elixiroffice), another suite built on Euro-Office, whose authors chose them for the features that go wrong. Twenty-four were made for the purpose and six are public.
+Thirty documents in French: worksheets and syllabuses, letters, quotes, CVs and newsletters, reports and notices from town halls and ministries. Twenty-four were made for testing, and six are public. The documents and the comparison tool are [ElixirOffice](https://github.com/leag1234/elixiroffice)'s.
 
-Word for Mac saves each as a PDF, once, and those are the references. Libera Suite makes its own PDF of each, and ElixirOffice's tool compares the two page by page. A page's score is how alike the two pictures are, a document loses 25 points for every page too many or too few, and the score is the average over the thirty. Using the same documents and the same tool does not make the numbers comparable: ElixirOffice's references come from Word for the web, ours from Word for Mac.
+Word for Mac saves each as a PDF, once, and those are the references. Libera Suite makes its own PDF of each, and the tool compares the two page by page. A page's score is how alike the two pictures are, a document loses 25 points for every page too many or too few, and the score is the average over the thirty.
 
 ## What changed
 
@@ -47,7 +47,7 @@ A rule guessed from one document is often wrong. So when a document showed us so
 
 ## What a save keeps
 
-The same page is half of it; the other half is the same file. A second set of tests saves 6,624 properties and values that the standard allows in Word, PowerPoint and Excel files, and looks for each in what was saved: **6,484 are kept, 98 %**, and the suite checks them at every change. We also open 84 real documents and save them, to compare the two files part by part.
+The same page is half of it; the other half is the same file. A second set of tests saves 6,624 properties and values that the standard allows in Word, PowerPoint and Excel files, and looks for each in what was saved: **6,484 are kept, 98 %**, and the suite checks them at every change. We also open 84 complete documents and save them, these thirty and 54 published by others under open licences, to compare the two files part by part.
 
 ## What comes next
 

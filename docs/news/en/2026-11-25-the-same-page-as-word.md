@@ -52,4 +52,4 @@ What the editor does not know, it now holds on to and writes back. The tests run
 
 Next, we will add more documents, in more languages. Slide decks and workbooks will be compared with PowerPoint and Excel. OpenDocument files will go through the same tests. Charts, SmartArt and animations are on the list too. We will publish the new numbers as they come.
 
-The thirty documents and the page comparison tool come from [ElixirOffice](https://github.com/leag1234/elixiroffice), another suite built on Euro-Office; thank you to the authors. [Fidelity to Word](../develop/fidelity/index.md) explains how the measure works.
+[Fidelity to Word](../develop/fidelity/index.md) explains how the measure works.

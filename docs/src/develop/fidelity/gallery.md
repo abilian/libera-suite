@@ -8,7 +8,7 @@ hide:
 
 The same pages by Word and by Libera Suite, for documents that gained the most, or the most visibly, from the work on [fidelity to Word](index.md). **Before** is Libera Suite as it was on 23 November 2026, **now** as it is on 25 November; the changes will be in Libera Suite 0.8. This is work in progress, and we are progressing steadily: these pages will be updated. Choose a picture to see it larger. The scores are out of 100.
 
-The documents come from [ElixirOffice](https://github.com/leag1234/elixiroffice)'s corpus. The people and places in those made for it are invented; the two public documents name their source.
+The people and places in the documents made for testing are invented; the two public documents name their source.
 
 ## A letter {#s06}
 

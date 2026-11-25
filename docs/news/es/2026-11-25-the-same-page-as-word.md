@@ -52,4 +52,4 @@ Lo que el editor no conoce, ahora lo guarda y lo vuelve a escribir. Estas prueba
 
 Añadiremos más documentos, en más idiomas. Las presentaciones y las hojas de cálculo se compararán con PowerPoint y Excel, y los archivos OpenDocument pasarán las mismas pruebas. Los gráficos, los SmartArt y las animaciones también están en la lista. Publicaremos las nuevas cifras a medida que lleguen.
 
-Los treinta documentos y la herramienta de comparación de páginas vienen de [ElixirOffice](https://github.com/leag1234/elixiroffice), otra suite basada en Euro-Office; gracias a sus autores. [Fidelity to Word](/en/develop/fidelity/), en inglés, explica cómo se mide.
+[Fidelity to Word](/en/develop/fidelity/), en inglés, explica cómo se mide.
