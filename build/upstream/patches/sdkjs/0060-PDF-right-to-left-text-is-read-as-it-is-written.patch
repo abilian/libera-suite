@@ -1,0 +1,97 @@
+From 58dda206453c9eb59dc9a652f712bf1240be8b99 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Wed, 25 Nov 2026 22:09:26 +0100
+Subject: [PATCH] PDF: right-to-left text is read as it is written
+
+The shaper gives the glyphs of such a word from its end, and they were
+given the letters from its beginning, the widths of these too: text
+copied or searched was reversed, and some of its letters were others'.
+---
+ common/libfont/engine.js   | 28 ++++++++++++++++++++++------
+ common/libfont/grapheme.js | 15 +++++++++++++++
+ 2 files changed, 37 insertions(+), 6 deletions(-)
+
+diff --git a/common/libfont/engine.js b/common/libfont/engine.js
+index b572d96..6124d83 100644
+--- a/common/libfont/engine.js
++++ b/common/libfont/engine.js
+@@ -432,20 +432,36 @@ function onLoadFontsModule(window, undefined)
+ 		this.currentCodePoint = 0;
+ 		this.clusterBuffer    = clusterBuffer;
+ 		this.codePoints       = codePointsBuffer;
+-		this.codePointsCount  =  0
++		this.codePointsCount  =  0;
++		this.isRtl            = false;
+ 	}
+-	CCodePointsCalculator.prototype.start = function(startCluster)
++	CCodePointsCalculator.prototype.start = function(startCluster, startCodePoint)
+ 	{
+ 		this.currentCluster   = startCluster;
+-		this.currentCodePoint = 0;
++		this.currentCodePoint = startCodePoint;
+ 		this.codePointsCount  = 0;
++		// Right to left, the glyphs come from the end of the string
++		this.isRtl            = startCodePoint > 0;
+ 	}
+ 	CCodePointsCalculator.prototype.calculate = function(cluster)
+ 	{
+-		this.currentCodePoint += this.codePointsCount;
+-
+ 		let nCodePointsCount = 0;
+ 		
++		if (this.isRtl)
++		{
++			while (this.currentCluster > cluster && this.currentCodePoint > 0)
++			{
++				--this.currentCodePoint;
++				this.currentCluster -= this.clusterBuffer[this.currentCodePoint];
++				++nCodePointsCount;
++			}
++
++			this.codePointsCount = nCodePointsCount;
++			return;
++		}
++
++		this.currentCodePoint += this.codePointsCount;
++
+ 		if (cluster < this.currentCluster)
+ 		{
+ 			while (this.currentCluster > cluster)
+@@ -562,7 +578,7 @@ function onLoadFontsModule(window, undefined)
+ 		
+ 		let isRtl = direction === AscFonts.HB_DIRECTION.HB_DIRECTION_RTL;
+ 		
+-		CODEPOINTS_CALCULATOR.start(isRtl ? CLUSTER_MAX : 0);
++		CODEPOINTS_CALCULATOR.start(isRtl ? CLUSTER_MAX : 0, isRtl ? CLUSTER_LEN : 0);
+ 		let prevCluster = -1;
+ 		let type, flags, gid, cluster, x_advance, y_advance, x_offset, y_offset;
+ 		let isLigature = false;
+diff --git a/common/libfont/grapheme.js b/common/libfont/grapheme.js
+index 51ec094..483371e 100644
+--- a/common/libfont/grapheme.js
++++ b/common/libfont/grapheme.js
+@@ -121,6 +121,21 @@
+ 		let nCodePointPos = 0;
+ 		let nCodePointsCount = codePoints ? codePoints.getCount() : 0;
+ 
++		// Right to left, the first letter is the last glyph's
++		if (codePoints && codePoints.isRtl && nCount > 1)
++		{
++			nPos += 6 * (nCount - 1);
++			let nFirst = Math.max(1, nCodePointsCount - nCount + 1);
++			for (let nIndex = 0; nIndex < nCount; ++nIndex, nPos -= 6)
++			{
++				let nEnd = Math.min(nCodePointsCount, nCodePointPos + (nIndex ? 1 : nFirst));
++				GRAPHEME_BUFFER[nPos] = nCodePointPos < nEnd ? [] : [0x20];
++				for (; nCodePointPos < nEnd; ++nCodePointPos)
++					GRAPHEME_BUFFER[nPos].push(codePoints.get(nCodePointPos));
++			}
++			return;
++		}
++
+ 		if (nCodePointPos >= nCodePointsCount)
+ 		{
+ 			GRAPHEME_BUFFER[nPos] = [0x20];
+-- 
+2.55.0
+

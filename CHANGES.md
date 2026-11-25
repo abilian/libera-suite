@@ -39,6 +39,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **The lines of a slide are where PowerPoint has them**: spacing over 100 % goes above the line.
 - **A presentation's charts look as in PowerPoint**: no white ground and black lines where the chart says nothing, the legend on the right, bars named from the top down, and a single series' name as its title.
 - **Lists with round bullets are as high as Word's**, so the pages after them are cut where Word cuts them.
+- **Arabic and Hebrew are found and copied in a PDF we write**: the letters of a word came out from last to first, some of them another.
 - **Columns go from right to left in a right-to-left section**, Arabic's for example, and the drop cap of such a text is on its right.
 - **Hidden text is hidden.** Text a Word document marks as hidden was shown and printed, a worksheet's answers for example. It now takes no room and is not printed, and the formatting marks show it. A paragraph hidden whole keeps its empty line.
 - **On macOS, the question about unsaved changes is shown in front** when a document is opened from a terminal. It stayed behind every window, and the launch looked hung, deaf to Ctrl-C.

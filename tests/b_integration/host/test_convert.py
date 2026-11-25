@@ -2687,3 +2687,30 @@ def test_a_saved_presentation_has_nothing_for_a_handout_master_it_lacks(tmp_path
     }
     assert [rels for rels, owner in owners.items() if owner not in names] == []
     assert "ppt/theme/theme0.xml" not in names
+
+
+def test_text_from_right_to_left_is_found_in_the_pdf(tmp_path):
+    """Its letters came out from the first to the last where they are drawn
+    from the last to the first, and some as others' (sdkjs 0060). With marks of
+    one byte among letters of two, and a ligature of two letters."""
+    words = ("الحديقة", "مرتين", "(البداية)", "שלום", "גינה,")
+    document = tmp_path / "garden.docx"
+    write_docx_body(
+        payload_mod.resolve().root / "empty" / apps.WORDS.blank,
+        document,
+        "".join(
+            f"<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr>"
+            f"<w:t>{word}</w:t></w:r></w:p>"
+            for word in words
+        ),
+    )
+    session = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "garden.pdf"
+
+    export(session, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    found = _read_text(pdf).decode()
+    # The marks that say which way to read are pdftotext's.
+    found = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", found)
+    for word in words:
+        assert re.sub(r"\W", "", word) in found
