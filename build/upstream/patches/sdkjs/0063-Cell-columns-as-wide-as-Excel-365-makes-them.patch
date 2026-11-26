@@ -1,0 +1,55 @@
+From be6621166d5fffb5f3805ed0e0958ef1631ae883 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Thu, 26 Nov 2026 08:27:32 +0100
+Subject: [PATCH] Cell: columns as wide as Excel 365 makes them
+
+On screen it counts a column in the widest digit of the workbook's font to
+the half point, and not to the whole pixel: Verdana 10 is 26/3 pixels a
+character, not 8. On paper, in the digit itself.
+---
+ cell/view/WorkbookView.js  | 15 +++++++++++++++
+ cell/view/WorksheetView.js |  2 +-
+ 2 files changed, 16 insertions(+), 1 deletion(-)
+
+diff --git a/cell/view/WorkbookView.js b/cell/view/WorkbookView.js
+index dae3cef..3e9b3e3 100644
+--- a/cell/view/WorkbookView.js
++++ b/cell/view/WorkbookView.js
+@@ -4479,6 +4479,21 @@
+ 		  t.model.maxDigitWidth = t.maxDigitWidth = t.stringRender.getWidestCharWidth();
+ 		  // Проверка для Calibri 11 должно быть this.maxDigitWidth = 7
+ 
++		  // Excel 365 counts a column in the widest digit to the half point, and not to the whole pixel:
++		  // measured large, as it is drawn without the pixels' rounding
++		  var scale = 128;
++		  var digits = new AscCommonExcel.Fragment();
++		  digits.setFragmentText("0123456789");
++		  digits.format = AscCommonExcel.g_oDefaultFormat.Font.clone();
++		  digits.format.setSize(digits.format.getSize() * scale);
++		  t.stringRender.measureString([digits], new AscCommonExcel.CellFlags());
++		  var digit = t.stringRender.getWidestCharWidth() / scale;
++		  // On paper, the printer's dots: as good as the width itself
++		  t.model.maxDigitWidthForPrint = digit > t.maxDigitWidth / 2 ? digit : t.maxDigitWidth;
++		  if (digit > t.maxDigitWidth / 2) {
++			  t.model.maxDigitWidth = t.maxDigitWidth = Math.round(digit * 0.75 * 2) / 2 / 0.75;
++		  }
++
+ 		  if (!t.maxDigitWidth) {
+ 			  throw new Error("Error: can't measure text string");
+ 		  }
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index e2d3f07..5376cf8 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -1041,7 +1041,7 @@ function isAllowPasteLink(pastedWb) {
+ 		var defaultColWidthChars = this.model.charCountToModelColWidth(this.model.getBaseColWidth());
+ 		var defaultColWidthPx = this.model.modelColWidthToColWidth(defaultColWidthChars);
+ 
+-		this.maxDigitWidthForPrint = this.model.workbook.maxDigitWidth;
++		this.maxDigitWidthForPrint = this.model.workbook.maxDigitWidthForPrint || this.model.workbook.maxDigitWidth;
+ 		this.defaultColWidthPxForPrint = asc_ceil(defaultColWidthPx / 8) * 8;
+ 
+ 		var defaultColWidth = this.model.getDefaultWidth();
+-- 
+2.55.0
+

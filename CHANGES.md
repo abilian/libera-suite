@@ -40,6 +40,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **A presentation's charts look as in PowerPoint**: no white ground and black lines where the chart says nothing, the legend on the right, bars named from the top down, and a single series' name as its title.
 - **Lists with round bullets are as high as Word's**, so the pages after them are cut where Word cuts them.
 - **Footnotes of a text in columns under a title are printed.** Those of the second column and the next ones were left out, on screen and in PDFs; the first columns could be blank where a heading stays with the text of the next one; and the end of a long note could be missing, or a note printed on two pages.
+- **Columns of a workbook are as wide as in Excel**, on screen as Excel 365 counts them and on paper as it prints them: they were 3 to 8 % off, by font, and pages were cut elsewhere.
 - **Arabic and Hebrew are found and copied in a PDF we write**: the letters of a word came out from last to first, some of them another.
 - **Columns go from right to left in a right-to-left section**, Arabic's for example, and the drop cap of such a text is on its right.
 - **Hidden text is hidden.** Text a Word document marks as hidden was shown and printed, a worksheet's answers for example. It now takes no room and is not printed, and the formatting marks show it. A paragraph hidden whole keeps its empty line.

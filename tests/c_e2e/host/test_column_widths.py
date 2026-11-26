@@ -1,0 +1,86 @@
+"""Columns are as wide as Excel 365 makes them on screen.
+
+Asked of Excel for Windows (note 33, columns.ps1): it counts a column in the
+widest digit of the workbook's font rounded to the half point, and not, as the
+rule of 2007 does, to the whole pixel. On paper it is the digit itself.
+"""
+
+from __future__ import annotations
+
+import zipfile
+
+import pytest
+
+R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+SHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml"
+
+
+def workbook(path, font: str, size: int):
+    styles = (
+        f'<styleSheet xmlns="{MAIN}"><fonts count="1"><font><sz val="{size}"/>'
+        f'<name val="{font}"/></font></fonts><fills count="1"><fill><patternFill/></fill>'
+        '</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/>'
+        '</cellStyleXfs><cellXfs count="1"><xf xfId="0"/></cellXfs></styleSheet>'
+    )
+    sheet = (
+        f'<worksheet xmlns="{MAIN}"><cols><col min="1" max="1" width="10"'
+        ' customWidth="1"/></cols><sheetData/></worksheet>'
+    )
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr(
+            "[Content_Types].xml",
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-'
+            'package.relationships+xml"/><Default Extension="xml" ContentType='
+            f'"application/xml"/><Override PartName="/xl/workbook.xml" ContentType='
+            f'"{SHEET}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml"'
+            f' ContentType="{SHEET}.worksheet+xml"/><Override PartName="/xl/styles.xml"'
+            f' ContentType="{SHEET}.styles+xml"/></Types>',
+        )
+        z.writestr(
+            "_rels/.rels",
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+            f'relationships"><Relationship Id="r" Type="{R}/officeDocument"'
+            ' Target="xl/workbook.xml"/></Relationships>',
+        )
+        z.writestr(
+            "xl/workbook.xml",
+            f'<workbook xmlns="{MAIN}" xmlns:r="{R}"><sheets><sheet name="s" sheetId="1"'
+            ' r:id="s"/></sheets></workbook>',
+        )
+        z.writestr(
+            "xl/_rels/workbook.xml.rels",
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+            f'relationships"><Relationship Id="s" Type="{R}/worksheet" Target='
+            f'"worksheets/sheet1.xml"/><Relationship Id="t" Type="{R}/styles"'
+            ' Target="styles.xml"/></Relationships>',
+        )
+        z.writestr("xl/worksheets/sheet1.xml", sheet)
+        z.writestr("xl/styles.xml", styles)
+    return path
+
+
+# Excel's points for a digit (columns.ps1, 2026-11-26), and the digit's own: in
+# fonts the payload has, or one of the same measures.
+@pytest.mark.parametrize(
+    ("font", "excel", "digit"),
+    [
+        (("Calibri", 11), 5.5, 5.57),
+        (("Verdana", 10), 6.5, 6.36),
+        (("Times New Roman", 12), 6.0, 6.0),
+        (("Arial", 11), 6.0, 6.12),
+    ],
+)
+def test_a_column_is_counted_in_half_points(editor_with, tmp_path, font, excel, digit):
+    editor = editor_with([], workbook(tmp_path / "widths.xlsx", *font))
+    found = editor.frame.evaluate(
+        "() => { const wb = Asc.editor.wb;"
+        " return [wb.maxDigitWidth, wb.model.maxDigitWidthForPrint,"
+        " wb.getWorksheet(0).getColumnWidth(0, 0)]; }"
+    )
+    screen, paper, column = found
+    assert screen * 0.75 == pytest.approx(excel)
+    assert paper * 0.75 == pytest.approx(digit, abs=0.05)
+    # Excel: 10 characters of 4/3 of those points, in pixels
+    assert column == pytest.approx(10 * excel * 4 / 3, abs=1)
