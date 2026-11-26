@@ -1,0 +1,32 @@
+From 891e9f8f3cb2e70fae57d174d73361697eb954f7 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Thu, 26 Nov 2026 21:55:46 +0100
+Subject: [PATCH] Cell: a header's file name when converting
+
+The &F of a header or footer read the document's title from DocInfo,
+which a conversion has none of, and printed nothing. It falls back on
+the name the options give, as CELL("filename") does.
+---
+ cell/model/HeaderFooter.js | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/cell/model/HeaderFooter.js b/cell/model/HeaderFooter.js
+index 7386a7c..2e6c245 100644
+--- a/cell/model/HeaderFooter.js
++++ b/cell/model/HeaderFooter.js
+@@ -86,7 +86,11 @@ function (window, undefined) {
+ 				break;
+ 			}
+ 			case asc.c_oAscHeaderFooterField.fileName: {
+-				res = api.DocInfo ? api.DocInfo.Title : "";
++				// Converting, there is no DocInfo: the name comes with the options, as CELL("filename") has it
++				let printOptions = api.wb && api.wb.getPrintOptionsJson && api.wb.getPrintOptionsJson();
++				let layout = printOptions && printOptions["spreadsheetLayout"];
++				let docTitle = layout && layout["formulaProps"] && layout["formulaProps"]["docTitle"];
++				res = api.DocInfo && api.DocInfo.Title ? api.DocInfo.Title : (docTitle || "");
+ 				break;
+ 			}
+ 			case asc.c_oAscHeaderFooterField.filePath: {
+-- 
+2.55.0
+

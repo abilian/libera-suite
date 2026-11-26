@@ -40,6 +40,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **A presentation's charts look as in PowerPoint**: no white ground and black lines where the chart says nothing, the legend on the right, bars named from the top down, and a single series' name as its title.
 - **Lists with round bullets are as high as Word's**, so the pages after them are cut where Word cuts them.
 - **Footnotes of a text in columns under a title are printed.** Those of the second column and the next ones were left out, on screen and in PDFs; the first columns could be blank where a heading stays with the text of the next one; and the end of a long note could be missing, or a note printed on two pages.
+- **A workbook's footer prints its file name** where it asks for it (`&F`), in a PDF made by converting or saving; it printed nothing.
 - **A printed workbook looks more like Excel's**: its cells are drawn at the sizes its pages are cut by, as Excel draws them, where they were drawn at their sizes on screen; and a workbook with no theme of its own has Excel 365's, so Aptos Narrow where Calibri was.
 - **Rows of a workbook print as high as in Excel**, in the fonts Office ships most: pages are cut where Excel cuts them in more sheets (77 % of those measured, from 67 %). A printed row was also rounded down to a whole pixel, every one of them, which put a row too many on a page.
 - **Columns of a workbook are as wide as in Excel**, on screen as Excel 365 counts them and on paper as it prints them: they were 3 to 8 % off, by font, and pages were cut elsewhere.

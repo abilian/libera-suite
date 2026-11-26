@@ -2716,7 +2716,7 @@ def test_text_from_right_to_left_is_found_in_the_pdf(tmp_path):
         assert re.sub(r"\W", "", word) in found
 
 
-def _rows_workbook(path: pathlib.Path, styles: str | None) -> None:
+def _rows_workbook(path: pathlib.Path, styles: str | None, footer: str = "") -> None:
     """Ten rows of a word each, none given a height; no theme."""
     main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
     rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -2753,7 +2753,10 @@ def _rows_workbook(path: pathlib.Path, styles: str | None) -> None:
             )
             + "</Relationships>"
         ),
-        "xl/worksheets/sheet1.xml": f'<worksheet xmlns="{main}"><sheetData>{rows}</sheetData></worksheet>',
+        "xl/worksheets/sheet1.xml": (
+            f'<worksheet xmlns="{main}"><sheetData>{rows}</sheetData>'
+            f"{footer}</worksheet>"
+        ),
     }
     if styles:
         parts["xl/styles.xml"] = (
@@ -2795,3 +2798,20 @@ def test_the_rows_of_a_printed_sheet_are_as_high_as_in_excel(tmp_path, styles, d
         for m in re.finditer(r'yMin="([\d.]+)"[^>]*>row(\d+)<', word_boxes(pdf))
     }
     assert (tops[10] - tops[1]) / 9 == pytest.approx(dots * 72 / 600, abs=0.01)
+
+
+def test_a_printed_sheet_names_its_workbook_where_its_footer_says(tmp_path):
+    """&F, the file's name, was printed as nothing: converting, the engine
+    is told no name. It is now given the document's (sdkjs 0068)."""
+    document = tmp_path / "accounts 2026.xlsx"
+    _rows_workbook(
+        document,
+        None,
+        footer="<headerFooter><oddFooter>&amp;L&amp;F</oddFooter></headerFooter>",
+    )
+    table = open_in(apps.TABLES, document, tmp_path / "session")
+    pdf = tmp_path / "rows.pdf"
+
+    export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    assert "accounts 2026.xlsx" in _read_text(pdf).decode()

@@ -9,6 +9,7 @@ them back into a file where `saving` says it goes.
 from __future__ import annotations
 
 import csv
+import json
 import logging
 import os
 import pathlib
@@ -703,12 +704,16 @@ def _keep_the_unedited(
 # Given no options, the engine writes the sheet in front, and the others are
 # left out without a word. Given any, it writes the workbook, but past the
 # print areas unless told to keep to them (cell/api.js, asc_nativePrint).
-ALL_SHEETS = '{"spreadsheetLayout":{"ignorePrintArea":false}}'
-
-
 def _all_sheets(session: Session, staged: pathlib.Path) -> dict[str, str]:
-    """What has x2t write a workbook's every sheet in a PDF."""
-    return {"m_sJsonParams": ALL_SHEETS} if _draws_cells(session, staged) else {}
+    """What has x2t write a workbook's every sheet in a PDF, and the name its
+    headers and footers print for &F, which the engine knows from nowhere
+    else (sdkjs 0068)."""
+    if not _draws_cells(session, staged):
+        return {}
+    layout: dict[str, object] = {"ignorePrintArea": False}
+    if session.document:
+        layout["formulaProps"] = {"docTitle": session.document.name}
+    return {"m_sJsonParams": json.dumps({"spreadsheetLayout": layout})}
 
 
 def _draws_cells(session: Session, staged: pathlib.Path) -> bool:
