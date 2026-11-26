@@ -1,0 +1,72 @@
+From 9404853aecc0ac1dfa46904c4beb9a3cbc730385 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Thu, 26 Nov 2026 20:56:19 +0100
+Subject: [PATCH] Cell: cells printed at the sizes the pages are cut by
+
+The pages of a sheet were cut by its rows and columns as Excel prints
+them, and their cells drawn at the sizes the screen gives them, whole
+pixels: a row of Aptos Narrow 11, which Excel prints at 15.24 points, was
+drawn at 14.25. While the cells of a page are drawn, the view now has
+its printed sizes; pictures and charts keep those of the screen.
+---
+ cell/view/WorksheetView.js | 30 ++++++++++++++++++++++++++++++
+ 1 file changed, 30 insertions(+)
+
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index 8092fc3..a037993 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -1505,6 +1505,31 @@ function isAllowPasteLink(pastedWb) {
+ 
+ 		return null;
+ 	};
++	/**
++	 * Gives the view its sizes on paper, which the pages were cut by, so that the cells are drawn at them as Excel
++	 * draws them; returns what gives it back its sizes on screen
++	 */
++	WorksheetView.prototype._usePrintSizes = function () {
++		this._updateColumnPositions();
++		this._updateRowPositions();
++		let t = this, rows = this.rows, cols = this.cols;
++		let sized = function (items, size, start, place, measure) {
++			let at = start;
++			return items.map(function (item, i) {
++				let copy = Object.assign(Object.create(Object.getPrototypeOf(item)), item);
++				copy[measure] = size(i) || item[measure];
++				copy[place] = at;
++				at += copy[measure];
++				return copy;
++			});
++		};
++		this.rows = sized(rows, function (i) {return t._getHeightForPrint(i);}, rows.length ? rows[0].top : this.cellsTop, "top", "height");
++		this.cols = sized(cols, function (i) {return t._getWidthForPrint(i);}, cols.length ? cols[0].left : 0, "left", "width");
++		return function () {
++			t.rows = rows;
++			t.cols = cols;
++		};
++	};
+ 	WorksheetView.prototype._getHeightForPrint = function (i) {
+ 		//_heightForPrint и defaultRowHeightForPrintPt всегда в пунктах, здесь перевожу в px
+ 		var height;
+@@ -4172,6 +4197,8 @@ function isAllowPasteLink(pastedWb) {
+ 
+ 
+ 				let offsetCols = printPagesData.startOffsetPx;
++				let useScreenSizes = t._usePrintSizes();
++				t._cleanCache(range);
+ 				//range = printPagesData.pageRange;
+ 				let offsetX = t._getColLeft(range.c1) - printPagesData.leftFieldInPx + offsetCols - titleWidth;
+ 				let offsetY = t._getRowTop(range.r1) - printPagesData.topFieldInPx - titleHeight;
+@@ -4211,6 +4238,9 @@ function isAllowPasteLink(pastedWb) {
+ 				}
+ 				// Отрисовываем ячейки и бордеры
+ 				t._drawCellsAndBorders(drawingCtx, range, offsetX, offsetY);
++				// Pictures and charts are placed on screen sizes, still
++				useScreenSizes();
++				t._cleanCache(range);
+ 				if (_modelPagesOptions) {
+ 					t.model.PagePrintOptions = _modelPagesOptions;
+ 				} else {
+-- 
+2.55.0
+

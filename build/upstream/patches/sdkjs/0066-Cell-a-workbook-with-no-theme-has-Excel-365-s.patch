@@ -1,0 +1,33 @@
+From 912c9f5d72351d758d630d43f2ec0754f111de98 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Thu, 26 Nov 2026 20:56:19 +0100
+Subject: [PATCH] Cell: a workbook with no theme has Excel 365's
+
+Its fonts are Aptos Narrow and Aptos Display, where the theme made up for
+it named Calibri: a cell in the theme's body font, which is most of them,
+was measured and printed as Calibri where Excel has Aptos Narrow.
+---
+ cell/model/Serialize.js | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/cell/model/Serialize.js b/cell/model/Serialize.js
+index d2ccb99..0f624e2 100644
+--- a/cell/model/Serialize.js
++++ b/cell/model/Serialize.js
+@@ -14871,8 +14871,11 @@
+     InitOpenManager.prototype.initSchemeAndTheme = function (wb) {
+         if(!this.copyPasteObj || !this.copyPasteObj.isCopyPaste) {
+             wb.clrSchemeMap = AscFormat.GenerateDefaultColorMap();
+-            if(null == wb.theme)
+-                wb.theme = AscFormat.GenerateDefaultTheme(wb, 'Calibri');
++            // A workbook with no theme of its own has Excel 365's: its fonts are Aptos Narrow and Aptos Display
++            if(null == wb.theme) {
++                wb.theme = AscFormat.GenerateDefaultTheme(wb, 'Aptos Narrow');
++                wb.theme.themeElements.fontScheme.majorFont.setLatin('Aptos Display');
++            }
+ 
+             Asc.getBinaryOtherTableGVar(wb);
+         }
+-- 
+2.55.0
+

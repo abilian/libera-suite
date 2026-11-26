@@ -2714,3 +2714,84 @@ def test_text_from_right_to_left_is_found_in_the_pdf(tmp_path):
     found = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", found)
     for word in words:
         assert re.sub(r"\W", "", word) in found
+
+
+def _rows_workbook(path: pathlib.Path, styles: str | None) -> None:
+    """Ten rows of a word each, none given a height; no theme."""
+    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    rows = "".join(
+        f'<row r="{i}"><c r="A{i}" t="inlineStr"><is><t>row{i}</t></is></c></row>'
+        for i in range(1, 11)
+    )
+    parts = {
+        "[Content_Types].xml": (
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            "</Types>"
+        ),
+        "_rels/.rels": (
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            f'<Relationship Id="r" Type="{rel}/officeDocument" Target="xl/workbook.xml"/>'
+            "</Relationships>"
+        ),
+        "xl/workbook.xml": (
+            f'<workbook xmlns="{main}" xmlns:r="{rel}"><sheets>'
+            '<sheet name="s" sheetId="1" r:id="s"/></sheets></workbook>'
+        ),
+        "xl/_rels/workbook.xml.rels": (
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            f'<Relationship Id="s" Type="{rel}/worksheet" Target="worksheets/sheet1.xml"/>'
+            + (
+                f'<Relationship Id="t" Type="{rel}/styles" Target="styles.xml"/>'
+                if styles
+                else ""
+            )
+            + "</Relationships>"
+        ),
+        "xl/worksheets/sheet1.xml": f'<worksheet xmlns="{main}"><sheetData>{rows}</sheetData></worksheet>',
+    }
+    if styles:
+        parts["xl/styles.xml"] = (
+            f'<styleSheet xmlns="{main}"><fonts count="1"><font>{styles}</font></fonts>'
+            '<fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
+            '<borders count="1"><border/></borders>'
+            '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellXfs>'
+            "</styleSheet>"
+        )
+    with zipfile.ZipFile(path, "w") as z:
+        for name, text in parts.items():
+            z.writestr(name, text)
+
+
+# Excel 365's printed rows, in dots at 600 dpi (printed-rows.ps1, cells.ps1)
+@pytest.mark.parametrize(
+    ("styles", "dots"),
+    [
+        ('<sz val="10"/><name val="Arial"/>', 103),
+        # The theme's body font, and there is no theme: Excel 365's, Aptos Narrow
+        ('<sz val="11"/><name val="Calibri"/><scheme val="minor"/>', 127),
+        (None, 127),
+    ],
+    ids=["arial", "the-themes-font", "no-styles"],
+)
+def test_the_rows_of_a_printed_sheet_are_as_high_as_in_excel(tmp_path, styles, dots):
+    """Drawn at the height they are printed at, as the pages are cut: they were
+    drawn at their height on screen, whole pixels, 19 of them where Excel
+    prints Aptos Narrow 11 at 15.24 points."""
+    document = tmp_path / "rows.xlsx"
+    _rows_workbook(document, styles)
+    table = open_in(apps.TABLES, document, tmp_path / "session")
+    pdf = tmp_path / "rows.pdf"
+
+    export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    tops = {
+        int(m[2]): float(m[1])
+        for m in re.finditer(r'yMin="([\d.]+)"[^>]*>row(\d+)<', word_boxes(pdf))
+    }
+    assert (tops[10] - tops[1]) / 9 == pytest.approx(dots * 72 / 600, abs=0.01)
