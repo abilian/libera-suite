@@ -100,8 +100,8 @@ PRINTED = (
     [(("Arial", 10), 103), (("Calibri", 11), 121), (("Times New Roman", 12), 126)],
 )
 def test_a_row_is_printed_as_excel_prints_it(editor_with, tmp_path, font, dots):
-    """Fitted again for paper, whatever its height on screen; and an empty row is
-    the height the sheet says, to the hundredth and not to the pixel."""
+    """Fitted again for paper, whatever its height on screen; and so is an empty
+    row, unless the sheet's height is its own: not to the pixel."""
     document = workbook(
         tmp_path / "rows.xlsx",
         *font,
@@ -111,6 +111,19 @@ def test_a_row_is_printed_as_excel_prints_it(editor_with, tmp_path, font, dots):
     editor = editor_with([], document)
     printed, empty = editor.frame.evaluate(PRINTED)
     assert printed == pytest.approx(dots * 72 / 600)
+    assert empty == pytest.approx(dots * 72 / 600)
+
+
+def test_an_empty_row_of_a_height_of_its_own_is_printed_at_it(editor_with, tmp_path):
+    document = workbook(
+        tmp_path / "rows.xlsx",
+        "Arial",
+        10,
+        rows=TEXT,
+        default='<sheetFormatPr defaultRowHeight="16" customHeight="1"/>',
+    )
+    editor = editor_with([], document)
+    _, empty = editor.frame.evaluate(PRINTED)
     assert empty == pytest.approx(16)
 
 

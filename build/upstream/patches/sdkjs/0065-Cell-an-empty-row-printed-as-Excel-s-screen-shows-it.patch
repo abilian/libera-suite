@@ -1,0 +1,63 @@
+From 24c4126ee7edacd4505aaa9221119b7fb30ef7db Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Thu, 26 Nov 2026 19:02:44 +0100
+Subject: [PATCH] Cell: an empty row printed as Excel's screen shows it
+
+A sheet's height that is not its own gives way, on screen in Excel and so
+on paper, to the line of the workbook's font: Excel ignores a
+defaultRowHeight without customHeight. And a cell that turns its text
+keeps its row's height, as a wrapped one does.
+---
+ cell/view/WorksheetView.js | 13 +++++++------
+ 1 file changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index 7443d0a..8092fc3 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -1052,10 +1052,11 @@ function isAllowPasteLink(pastedWb) {
+ 		var tm = this._roundTextMetrics(this.stringRender.measureString("A"));
+ 		var headersHeightByFont = tm.height;
+ 		this.defaultRowHeightForPrintPt = Math.min(Asc.c_oAscMaxRowHeight, this.model.getDefaultHeight() || AscCommonExcel.convertPxToPt(headersHeightByFont));
+-		// An empty row, as Excel prints it: the height the sheet says, its own or not, or else of the workbook's font
++		// An empty row, as Excel prints it: the sheet's height where it is its own, or else of the workbook's font, as
++		// Excel's screen shows it
+ 		let allRows = this.model.oSheetFormatPr.oAllRow;
+ 		let printedDefault = this._getPrintedLine(AscCommonExcel.g_oDefaultFormat.Font);
+-		if (allRows && allRows.h > 0) {
++		if (allRows && allRows.h > 0 && allRows.getCustomHeight()) {
+ 			this.defaultRowHeightForPrintPt = Math.min(Asc.c_oAscMaxRowHeight, allRows.h);
+ 		} else if (null !== printedDefault) {
+ 			this.defaultRowHeightForPrintPt = printedDefault;
+@@ -2957,8 +2958,9 @@ function isAllowPasteLink(pastedWb) {
+ 	};
+ 
+ 	/**
+-	 * A row of one line as Excel prints it: of the tallest of its fonts and the workbook's; null where a font is not
+-	 * known, or a cell wraps, or holds more lines than one
++	 * A row of one line as Excel prints it: of the tallest of its fonts and the workbook's. Null for a row with no
++	 * text, which is the sheet's, and where a font is not known or a cell wraps or turns its text, which keeps its
++	 * height (Excel prints a wrapped row at its lines times its line, which the view does not count as Excel does)
+ 	 */
+ 	WorksheetView.prototype._getPrintedRowHeight = function (row) {
+ 		let t = this, line = this._getPrintedLine(AscCommonExcel.g_oDefaultFormat.Font), known = null !== line;
+@@ -2969,7 +2971,7 @@ function isAllowPasteLink(pastedWb) {
+ 			}
+ 			text = true;
+ 			let align = cell.getAlign();
+-			if ((align && align.getWrap()) || -1 !== cell.getValueWithoutFormat().indexOf("\n")) {
++			if ((align && (align.getWrap() || align.getAngle())) || -1 !== cell.getValueWithoutFormat().indexOf("\n")) {
+ 				known = false;
+ 				return;
+ 			}
+@@ -2979,7 +2981,6 @@ function isAllowPasteLink(pastedWb) {
+ 				line = printed;
+ 			}
+ 		});
+-		// A row with no text is the sheet's
+ 		return known && text ? line : null;
+ 	};
+ 
+-- 
+2.55.0
+
