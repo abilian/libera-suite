@@ -1,4 +1,4 @@
-"""Columns are as wide as Excel 365 makes them on screen.
+"""Columns and rows are as Excel 365 makes them, on screen and on paper.
 
 Asked of Excel for Windows (note 33, columns.ps1): it counts a column in the
 widest digit of the workbook's font rounded to the half point, and not, as the
@@ -16,7 +16,7 @@ MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 SHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml"
 
 
-def workbook(path, font: str, size: int):
+def workbook(path, font: str, size: int, rows: str = "", default: str = ""):
     styles = (
         f'<styleSheet xmlns="{MAIN}"><fonts count="1"><font><sz val="{size}"/>'
         f'<name val="{font}"/></font></fonts><fills count="1"><fill><patternFill/></fill>'
@@ -25,8 +25,8 @@ def workbook(path, font: str, size: int):
     )
     sheet = (
         f'<worksheet xmlns="{MAIN}"><cols><col min="1" max="1" width="10"'
-        ' customWidth="1"/></cols><sheetData/></worksheet>'
-    )
+        f' customWidth="1"/></cols><sheetData>{rows}</sheetData></worksheet>'
+    ).replace("<cols>", f"{default}<cols>")
     with zipfile.ZipFile(path, "w") as z:
         z.writestr(
             "[Content_Types].xml",
@@ -84,3 +84,43 @@ def test_a_column_is_counted_in_half_points(editor_with, tmp_path, font, excel, 
     assert paper * 0.75 == pytest.approx(digit, abs=0.05)
     # Excel: 10 characters of 4/3 of those points, in pixels
     assert column == pytest.approx(10 * excel * 4 / 3, abs=1)
+
+
+TEXT = '<row r="1"><c r="A1" t="inlineStr"><is><t>x</t></is></c></row>'
+PRINTED = (
+    "() => { const wv = Asc.editor.wb.getWorksheet(0);"
+    " wv._calcHeightRow(0, 0); wv._calcHeightRow(0, 1);"
+    " return [wv._getHeightForPrint(0) * 0.75, wv._getHeightForPrint(1) * 0.75]; }"
+)
+
+
+# Excel's printed rows, in dots at 600 dpi (printed-rows.ps1, 2026-11-26)
+@pytest.mark.parametrize(
+    ("font", "dots"),
+    [(("Arial", 10), 103), (("Calibri", 11), 121), (("Times New Roman", 12), 126)],
+)
+def test_a_row_is_printed_as_excel_prints_it(editor_with, tmp_path, font, dots):
+    """Fitted again for paper, whatever its height on screen; and an empty row is
+    the height the sheet says, to the hundredth and not to the pixel."""
+    document = workbook(
+        tmp_path / "rows.xlsx",
+        *font,
+        rows=TEXT.replace('r="1"', 'r="1" ht="25"'),
+        default='<sheetFormatPr defaultRowHeight="16"/>',
+    )
+    editor = editor_with([], document)
+    printed, empty = editor.frame.evaluate(PRINTED)
+    assert printed == pytest.approx(dots * 72 / 600)
+    assert empty == pytest.approx(16)
+
+
+def test_a_row_in_a_font_excel_was_not_asked_of_keeps_its_height(editor_with, tmp_path):
+    document = workbook(
+        tmp_path / "rows.xlsx",
+        "Helvetica Neue",
+        10,
+        rows=TEXT.replace('r="1"', 'r="1" ht="25"'),
+    )
+    editor = editor_with([], document)
+    printed, _ = editor.frame.evaluate(PRINTED)
+    assert printed == pytest.approx(25)
