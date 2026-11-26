@@ -405,6 +405,9 @@ lint.extend-ignore = [
     "FBT", "PLR0913", "PLR0917", "C901", "PLR0912", "PLR0914",
 ]
 "notes/experiments/fidelity-corpus/score.py" = ["S404", "S603"]
+# It starts `libera --serve` on the workbooks it was given, and compares four
+# measures in one loop, each with its cases.
+"notes/experiments/fidelity-corpus/cells.py" = ["S404", "S603", "C901", "PLR0912"]
 # Documents this machine fetched and checked by their hash.
 "notes/experiments/fidelity-corpus/save_loss.py" = ["S314", "S405"]
 "notes/experiments/fidelity-corpus/probes_from_schema.py" = [
