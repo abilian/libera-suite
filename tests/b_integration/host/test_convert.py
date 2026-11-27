@@ -20,7 +20,13 @@ from typing import TYPE_CHECKING
 import pytest
 from support import ScriptedShell, probes, repo_root
 from support.blank import with_body
-from support.charts import linked_as_chart_docx, sunburst_docx, untitled_bars_docx
+from support.charts import (
+    chart_docx,
+    linked_as_chart_docx,
+    percent_pie,
+    sunburst_docx,
+    untitled_bars,
+)
 from support.documents import HIDDEN_TEXT, PTABS, SET_FIELD, blank_of
 from support.make_sample_docx import solid_png
 from support.pictures import (
@@ -2824,7 +2830,7 @@ def test_a_charts_title_with_no_text_is_offices_in_a_pdf(tmp_path):
     translates them, and the PDF had the editor's keys: "Diagram Title" and
     "Y Axis"."""
     document = tmp_path / "bars.docx"
-    untitled_bars_docx(payload_mod.resolve().root, document)
+    chart_docx(payload_mod.resolve().root, document, untitled_bars())
     words = open_in(apps.WORDS, document, tmp_path / "session")
     pdf = tmp_path / "bars.pdf"
 
@@ -2834,6 +2840,38 @@ def test_a_charts_title_with_no_text_is_offices_in_a_pdf(tmp_path):
     assert "Chart Title" in said
     assert "Axis Title" in said
     assert "Diagram" not in said
+
+
+@pytest.mark.parametrize(
+    ("values", "format_code", "printed"),
+    [
+        # PowerPoint's sample: 58.57 %, rounded alone 59, and the four 101.
+        ((8.2, 3.2, 1.4, 1.2), None, ["58%", "23%", "10%", "9%"]),
+        # Equal shares: the first takes the point that is missing...
+        ((1, 1, 1), None, ["34%", "33%", "33%"]),
+        # ...or gives back the one too many.
+        ((1, 1, 1, 1, 1, 1), None, ["16%", "16%", "17%", "17%", "17%", "17%"]),
+        # A format of the labels' own is theirs, and nothing is moved.
+        ((1, 1, 1), "0.0%", ["33.3%", "33.3%", "33.3%"]),
+    ],
+)
+def test_a_pies_percentages_add_up_to_100_as_in_office(
+    tmp_path, values, format_code, printed
+):
+    """Office rounds a pie's percentages to whole ones and then moves, a
+    point at a time, the one rounding moved furthest, the first of equals
+    first, until they make 100. Each was rounded on its own: the sample's
+    four made 101, a format of the labels' own was not read."""
+    document = tmp_path / "pie.docx"
+    chart_docx(payload_mod.resolve().root, document, percent_pie(values, format_code))
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "pie.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    # In the page's order, not the slices'.
+    said = _read_text(pdf).decode().split()
+    assert sorted(w for w in said if w.endswith("%")) == sorted(printed)
 
 
 def _inflated(raw: bytes) -> str:

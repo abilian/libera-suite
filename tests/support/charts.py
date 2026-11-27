@@ -325,8 +325,34 @@ def untitled_bars() -> str:
     )
 
 
-def untitled_bars_docx(payload: pathlib.Path, path: pathlib.Path) -> None:
-    """The blank, holding `untitled_bars`."""
+def percent_pie(values: tuple[float, ...], format_code: str | None = None) -> str:
+    """A pie of `values`, each slice labelled with its percentage; in
+    `format_code`, the labels' own, if there is one."""
+    points = "".join(
+        f'<c:pt idx="{i}"><c:v>{v}</c:v></c:pt>' for i, v in enumerate(values)
+    )
+    number = (
+        f'<c:numFmt formatCode="{format_code}" sourceLinked="0"/>'
+        if format_code
+        else ""
+    )
+    return (
+        f'<c:chartSpace xmlns:c="{CHART}"'
+        ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        '<c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:pieChart>'
+        '<c:varyColors val="1"/><c:ser><c:idx val="0"/><c:order val="0"/>'
+        f'<c:val><c:numLit><c:ptCount val="{len(values)}"/>{points}</c:numLit></c:val>'
+        "</c:ser>"
+        f'<c:dLbls>{number}<c:showLegendKey val="0"/><c:showVal val="0"/>'
+        '<c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="1"/>'
+        '<c:showBubbleSize val="0"/></c:dLbls>'
+        '<c:firstSliceAng val="0"/></c:pieChart></c:plotArea>'
+        '<c:plotVisOnly val="1"/></c:chart></c:chartSpace>'
+    )
+
+
+def chart_docx(payload: pathlib.Path, path: pathlib.Path, chart: str) -> None:
+    """The blank, holding `chart`, a chart part's XML."""
     part = "word/charts/chart1.xml"
     drawing_docx(
         payload,
@@ -337,7 +363,7 @@ def untitled_bars_docx(payload: pathlib.Path, path: pathlib.Path) -> None:
                 f' xmlns:r="{OFFICE_REL}" r:id="rIdChart"/></a:graphicData>'
             ),
             rels=f'<Relationship Id="rIdChart" Type="{CHART_REL}" Target="charts/chart1.xml"/>',
-            parts={part: untitled_bars().encode()},
+            parts={part: chart.encode()},
             types=f'<Override PartName="/{part}" ContentType="{CHART_TYPE}"/>',
             size=(5486400, 3200400),
         ),

@@ -1,0 +1,94 @@
+From 515047b9f2c2673586fbbaf0294a113a3c9d1ead Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 18:52:57 +0100
+Subject: [PATCH] Charts: a pie's percentages add up to 100, as in Office
+
+Office rounds the percentages of a series to whole ones, then moves the
+one rounding moved furthest, a point at a time, the first of equals
+first, until they make 100. Each was rounded on its own here, and a
+percentage format of the labels' own was not read: it is now, and
+nothing is moved then, as in Office.
+---
+ common/Drawings/Format/ChartFormat.js | 54 ++++++++++++++++++++-------
+ 1 file changed, 40 insertions(+), 14 deletions(-)
+
+diff --git a/common/Drawings/Format/ChartFormat.js b/common/Drawings/Format/ChartFormat.js
+index ba34b87..8e76e01 100644
+--- a/common/Drawings/Format/ChartFormat.js
++++ b/common/Drawings/Format/ChartFormat.js
+@@ -3188,7 +3188,10 @@
+     };
+     CDLbl.prototype.getPercentageString = function() {
+         if(this.series && this.pt) {
+-            return this.series.getStrPercentageValByIndex(this.pt.idx)
++            // A percentage format of the label's own, as Office reads it; else whole percents.
++            var oFmt = this.numFmt;
++            var sFormatCode = oFmt && !oFmt.sourceLinked && typeof oFmt.formatCode === "string" && oFmt.formatCode.indexOf("%") !== -1 ? oFmt.formatCode : null;
++            return this.series.getStrPercentageValByIndex(this.pt.idx, sFormatCode)
+         }
+         return "";
+     };
+@@ -4220,24 +4223,47 @@
+         }
+         return (idx + 1) + "";
+     };
+-    CSeriesBase.prototype.getStrPercentageValByIndex = function(idx) {
++    CSeriesBase.prototype.getStrPercentageValByIndex = function(idx, sFormatCode) {
+         var pts = this.getNumPts();
+-        if(Array.isArray(pts)) {
+-            var i;
+-            var summ = 0, value;
++        if(!Array.isArray(pts)) {
++            return "";
++        }
++        var i, summ = 0, nAt = -1;
++        for(i = 0; i < pts.length; ++i) {
++            if(AscFormat.isRealNumber(pts[i].val))
++                summ += Math.abs(pts[i].val);
++            if(pts[i].idx === idx) {
++                nAt = i;
++            }
++        }
++        if(!(summ > 0) || nAt === -1 || !AscFormat.isRealNumber(pts[nAt].val)) {
++            return "";
++        }
++        if(sFormatCode) {
++            return AscCommon.oNumFormatCache.get(sFormatCode).formatToChart(pts[nAt].val / summ);
++        }
++        // Whole percents that add up to 100, as Office's: each rounded, then, a point
++        // at a time, the one rounding moved furthest the wrong way is moved back, the
++        // first of equals first.
++        var aShares = [], aWhole = [], nTotal = 0;
++        for(i = 0; i < pts.length; ++i) {
++            aShares.push(AscFormat.isRealNumber(pts[i].val) ? 100 * Math.abs(pts[i].val) / summ : null);
++            aWhole.push(aShares[i] === null ? 0 : Math.round(aShares[i]));
++            nTotal += aWhole[i];
++        }
++        while(nTotal !== 100) {
++            var nStep = nTotal < 100 ? 1 : -1, nBest = -1, dMost = -Infinity;
+             for(i = 0; i < pts.length; ++i) {
+-                if(AscFormat.isRealNumber(pts[i].val))
+-                    summ += Math.abs(pts[i].val);
+-
+-                if(pts[i].idx === idx) {
+-                    value = pts[i].val;
++                // Equal shares are equal to the last bits only.
++                if(aShares[i] !== null && nStep * (aShares[i] - aWhole[i]) > dMost + 1e-9) {
++                    dMost = nStep * (aShares[i] - aWhole[i]);
++                    nBest = i;
+                 }
+             }
+-
+-            if(summ > 0 && AscFormat.isRealNumber(value))
+-                return Math.round(100 * (value / summ)) + "%";
++            aWhole[nBest] += nStep;
++            nTotal += nStep;
+         }
+-        return "";
++        return (pts[nAt].val < 0 ? "-" : "") + aWhole[nAt] + "%";
+     };
+     CSeriesBase.prototype.checkDlblsPosition = function(aPossiblePositions) {
+         if(this.dLbls) {
+-- 
+2.55.0
+
