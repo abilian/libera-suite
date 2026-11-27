@@ -1,0 +1,59 @@
+From 7724b0cfc01b141bca0d9a0f596e5bf215ea0399 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 09:49:53 +0100
+Subject: [PATCH] Cell: a sheet fitted to its width scaled as Excel scales it
+
+The scale of a sheet fitted to its page took the row headings' width off
+the page whether they were printed or not, and rounded to the nearest
+percent. Excel's own PDFs have it as the pages are laid out: the headings
+only where they are printed, and the percent rounded down.
+---
+ cell/view/WorksheetView.js | 21 ++++++++++-----------
+ 1 file changed, 10 insertions(+), 11 deletions(-)
+
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index 6b7e287..d09c3f4 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -4755,12 +4755,12 @@ function isAllowPasteLink(pastedWb) {
+ 		let _cellsLeft = this.cellsLeft;
+ 		let _cellsTop = this.cellsTop;
+ 
+-		//TODO ms считает именно так - каждый раз прибаляются размеры заголовков к полям. необходимо перепроверить!
+-		//if (pageHeadings) {
+-		// Рисуем заголовки, нужно чуть сдвинуться
+-		leftFieldInPx += _cellsLeft;
+-		topFieldInPx += _cellsTop;
+-		//}
++		// The headings take room on the page only where they are printed, as the pages are laid out: Excel's
++		// own PDF of a sheet fitted to its width has it at 100 %, which they made 95 (xo12)
++		if (pageHeadings) {
++			leftFieldInPx += _cellsLeft;
++			topFieldInPx += _cellsTop;
++		}
+ 
+ 		//TODO при сравнении резальтатов рассчета страниц в зависимости от scale - LO выдаёт похожие результаты, MS - другие. Необходимо пересмотреть!
+ 		var pageWidthWithFieldsHeadings = ((pageWidth - pageRightField) / vector_koef - leftFieldInPx) /*/ scale*/;
+@@ -4874,15 +4874,14 @@ function isAllowPasteLink(pastedWb) {
+ 			minScale = hScale;
+ 		}*/
+ 
+-		//TODO revert old version for standardtester on hotfix
+-		//up commented code is true, after release need change
++		// A whole percent, down, as the code above says is right: a sheet fitted to its page must fit it
+ 		var minScale;
+ 		if(width && height) {
+-			minScale = Math.min(Math.round(wScale), Math.round(hScale));
++			minScale = Math.min(Math.floor(wScale), Math.floor(hScale));
+ 		} else if(width) {
+-			minScale = Math.round(wScale);
++			minScale = Math.floor(wScale);
+ 		} else {
+-			minScale = Math.round(hScale);
++			minScale = Math.floor(hScale);
+ 		}
+ 
+ 		if(minScale < 10) {
+-- 
+2.55.0
+

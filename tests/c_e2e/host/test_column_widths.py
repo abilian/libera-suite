@@ -16,17 +16,21 @@ MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 SHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml"
 
 
-def workbook(path, font: str, size: int, rows: str = "", default: str = ""):
+def workbook(path, font: str, size: int, **sheet: str):
+    """A workbook of one sheet in this font, column A ten digits wide; `sheet`
+    gives its `rows`, what comes before its columns (`default`) and after its
+    cells (`after`), and column A's `width`."""
     styles = (
         f'<styleSheet xmlns="{MAIN}"><fonts count="1"><font><sz val="{size}"/>'
         f'<name val="{font}"/></font></fonts><fills count="1"><fill><patternFill/></fill>'
         '</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/>'
         '</cellStyleXfs><cellXfs count="1"><xf xfId="0"/></cellXfs></styleSheet>'
     )
-    sheet = (
-        f'<worksheet xmlns="{MAIN}"><cols><col min="1" max="1" width="10"'
-        f' customWidth="1"/></cols><sheetData>{rows}</sheetData></worksheet>'
-    ).replace("<cols>", f"{default}<cols>")
+    worksheet = (
+        f'<worksheet xmlns="{MAIN}">{sheet.get("default", "")}<cols><col min="1" max="1"'
+        f' width="{sheet.get("width", "10")}" customWidth="1"/></cols><sheetData>'
+        f"{sheet.get('rows', '')}</sheetData>{sheet.get('after', '')}</worksheet>"
+    )
     with zipfile.ZipFile(path, "w") as z:
         z.writestr(
             "[Content_Types].xml",
@@ -56,7 +60,7 @@ def workbook(path, font: str, size: int, rows: str = "", default: str = ""):
             f'"worksheets/sheet1.xml"/><Relationship Id="t" Type="{R}/styles"'
             ' Target="styles.xml"/></Relationships>',
         )
-        z.writestr("xl/worksheets/sheet1.xml", sheet)
+        z.writestr("xl/worksheets/sheet1.xml", worksheet)
         z.writestr("xl/styles.xml", styles)
     return path
 
@@ -144,3 +148,27 @@ def test_a_row_in_a_font_excel_was_not_asked_of_keeps_its_height(editor_with, tm
     editor = editor_with([], document)
     printed, _ = editor.frame.evaluate(PRINTED)
     assert printed == pytest.approx(25)
+
+
+def test_a_sheet_fitted_to_its_width_leaves_out_headings_it_does_not_print(
+    editor_with, tmp_path
+):
+    """Its scale is the page's width over its columns', the row headings
+    counted only where they are printed: Excel's own PDF of xo12 has it at 100 %,
+    which the headings made 95 (Arial 11: 80 digits of 51 dots, 652.8 pixels,
+    on an A4 page of 659.3)."""
+    document = workbook(
+        tmp_path / "fitted.xlsx",
+        "Arial",
+        11,
+        rows=TEXT,
+        default='<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>',
+        after='<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75"'
+        ' header="0.3" footer="0.3"/><pageSetup paperSize="9" fitToHeight="0"/>',
+        width="80",
+    )
+    editor = editor_with([], document)
+    scale = editor.frame.evaluate(
+        "() => Asc.editor.wb.getWorksheet(0).calcPrintScale(1, 0)"
+    )
+    assert scale == 100
