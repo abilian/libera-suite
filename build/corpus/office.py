@@ -42,10 +42,21 @@ def manifest() -> None:
         for id_, choice in CARD.findall(script.read_text(encoding="utf-8")):
             data = (CACHE / f"{id_}.{kind}").read_bytes()
             rows.append({
-                "id": id_, "kind": kind, "set": "open", "license": "cc0",
+                "id": id_, "kind": kind, "set": "cards", "license": "cc0",
                 "choice": choice, "sha256": hashlib.sha256(data).hexdigest(),
                 "bytes": len(data),
             })  # fmt: skip
+    # The consulting decks (decks.py), saved by PowerPoint: in three sets, as the
+    # made corpus's are, the last ones never looked at.
+    for document in sorted(CACHE.glob("pt*.pptx")):
+        data = document.read_bytes()
+        n = int(document.stem[2:])
+        rows.append({
+            "id": document.stem, "kind": "pptx",
+            "set": "open" if n <= 6 else "check" if n <= 8 else "held",
+            "license": "cc0", "choice": "a consulting deck (decks.py)",
+            "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+        })  # fmt: skip
     with (HERE / "manifest.csv").open("w", encoding="utf-8", newline="") as out:
         writer = csv.DictWriter(out, COLUMNS, lineterminator="\n")
         writer.writeheader()

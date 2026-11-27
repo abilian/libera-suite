@@ -1,31 +1,71 @@
 id,kind,set,license,choice,sha256,bytes
-pc01,pptx,open,cc0,"title slide, its placeholders",00ddeaab9ed59222a866fc25d2bc740e6d72d166d906cdc4b330d7d154f0a01f,35757
-pc02,pptx,open,cc0,"bullets in three levels, in the body placeholder",2a1a78d78693d23376f84ac0883c0dd8461e709c841a2d48a3e692c0f6cd78e2,37285
-pc03,pptx,open,cc0,"line spacing: single, 1.5 and double, over three lines",adf329a2249bac6bf1c8fa417d19795cd6f248c8a9d45fd6dd2b613cad040e0f,36317
-pc04,pptx,open,cc0,"space before and after paragraphs, in points",614aeae873259d1382b48ed27870795ff1d070f9f6e66f5bd6f114f42049bc03,34611
-pc05,pptx,open,cc0,"text anchored top, middle and bottom, with insets",07507ab6d0d298ea9d62342eeca8f5bd3ad757b5e3f91bc593a26efcee0e3f12,36158
-pc06,pptx,open,cc0,text shrunk to fit its shape,ad5e0633000087b60602e0fcd305b24eb0dbbd1deae76a24978add1e03efc9b3,40007
-pc07,pptx,open,cc0,a text box of two columns,af84920c1fcda7569e547a61c5915435bf1cbd264ba92b8d70605823cbb04a08,37068
-pc08,pptx,open,cc0,"character formats: bold, italic, underline, strike, small caps, superscript, spacing",9ab7cd60cb441a8f59d5dbd18aa1ff2c3f9603b751b6ddfc7b6feef0bf762e35,34316
-pc09,pptx,open,cc0,preset shapes,88e7fe82101b1c513ca17cd458986dead6989397fa51921cbfb005a0996bfde4,40685
-pc10,pptx,open,cc0,"fills: transparent, linear and radial gradients, pattern",bd5a3609e2385aaefc089c5223652591afb444c8a2e4fa033a032727b314d647,36325
-pc11,pptx,open,cc0,"lines: dashes, widths, arrowheads, an elbow connector",d1619cb211601a75431d26fcb012d9286bd362e19c6ab0c924f19f0bff42536a,37540
-pc12,pptx,open,cc0,"effects: shadow, glow, soft edges, reflection",45eba0fa249be874a146ee270633958f21d00791e53d8bf0c311acf4e58cc54f,36133
-pc13,pptx,open,cc0,"a group of shapes, turned and flipped",532cb133bacea0e6e63c8ab82ca185560771560155c55681a01215586ddf2681,35154
-pc14,pptx,open,cc0,"a table in a built-in style, with merged cells",e022d71836ae48c6941b2af28a19d73ab9a3725fb0c84b3f2097bf8a43570e6f,37473
-pc15,pptx,open,cc0,"a dense table of our own borders and fills, numbers to the right",e6bb0427446a032d02be240320a19e8b3ed2a5b0f8a6edeaf7898a3a628a65b8,41293
-pc16,pptx,open,cc0,"chart: clustered columns, data labels, axis titles",94531d0ee7afb8296774f478454585f798d708cf3972bc74ce82f8d6525bdd4a,53062
-pc17,pptx,open,cc0,"chart: stacked bars to 100 %, legend at the bottom",78d62beb45bc9358353702287cd096546c0c453a12d2dd3bdf9406622aee8d0c,54054
-pc18,pptx,open,cc0,"chart: lines with markers, one on a second axis",289bacb8ce3118838a87253bab933aef2c91eb10d3f89f59842acac8bddbc3cc,51492
-pc19,pptx,open,cc0,"charts: a pie and a doughnut, with percentages",5c9004dd2c0166a3c0bbdbb645330d8bd378cdcf536c08e06634e053808ff0a6,65797
-pc20,pptx,open,cc0,chart: a waterfall,22901c6f104cf8dd2ef098f1e4a544b0540ea6cc56cf1c0344ed314272282b9d,55531
-pc21,pptx,open,cc0,chart: scatter with a trend line,29fb7c1e301ce837c566635cd51dbfa391ea66bcbe7bc60cb4e1d9c69eaee7cf,49969
-pc22,pptx,open,cc0,SmartArt: a basic process,ad8c0bbe1741383340859526493439826c2c5a9055411421070389f3fe0e679b,44010
-pc23,pptx,open,cc0,SmartArt: an organisation chart,96d1113f60d7055ffc56cbd2de40b7472a3704bd10af93a8da87fda0832ece01,48060
-pc24,pptx,open,cc0,"pictures: cropped, in a rounded frame, with a border",4d0eb70eb3579a951736ede01cddf7df52ccd585ba16c8a891458242003ac3ee,554709
-pc25,pptx,open,cc0,"backgrounds: a gradient, a picture",f0336fda6296b316d4e01138a3d0ea5f56b6ac13a70011e48632f4d36fe705bf,294867
-pc26,pptx,open,cc0,"footer, slide number, a fixed date",ffbe50fb588e97fd878446c1b37a4711a5baddc6cb9f1fd1f36d0020dcdce7e6,33292
-pc27,pptx,open,cc0,"text effects: outline, gradient fill, shadow",c5b14c6f0e3ed4004fac1cad7e68847b53a401d3961321ea7b4c962b6f3ae23e,35781
-pc28,pptx,open,cc0,"text turned: vertical, and a box turned by 30 degrees",c9d9e595598d1a3f4fb2dcf0fe41b443474e48dbb8aa4b6dff60ed2b8eceab8c,33596
-pc29,pptx,open,cc0,a hyperlink in a sentence,d2b4855ee085d1b2777335bcb384b40bffdc28b1b8e229ef1ac9b36a9b2ca31d,32974
-pc30,pptx,open,cc0,"Arabic, from right to left",b5a03c0b4f5cde0989f9ef489a16a52224f85f1f1f047b89fa1e8318d0785938,32880
+dc01,docx,cards,cc0,"headings of three levels, the title style, body text",197bec085c2b1d2a690df34e07baa0b85fa704dc5719662ec4e33f9f43838e02,13668
+dc02,docx,cards,cc0,lists: bullets and numbers in three levels,799569d5ec3a7eafbfd444ca76ec2dfec6e564bfb37c0857aae38e238467edba,14710
+dc03,docx,cards,cc0,"line spacing: single, 1.5, double, exactly 20 points",ad5755394a1dfd7736abf6a863c9a0effb2c38908024ca5ab566525cfeded412,13569
+dc04,docx,cards,cc0,"space before and after, keep with next",bcef644e290e0f767ba55c061de9694b6c31a38ceb352335c8eb9b7bfb4916d5,13552
+dc05,docx,cards,cc0,"indents: first line, hanging, left and right",202c5f605b3f12e0314aacc84b7aff68d86121194e6ceef19fc9d069d46e3411,13549
+dc06,docx,cards,cc0,"tab stops: left, centred, right, decimal, with leaders",39668d6accbac55c5504f23f37760b741c79ab8c429982e61008f5c5a501f05f,13559
+dc07,docx,cards,cc0,"alignment: left, centred, right, justified",234f5a18262fe010f041dfee0418712a35ba3940c8777e443624ee72457045b9,13563
+dc08,docx,cards,cc0,"character formats: weights, underlines, caps, positions, spacing, highlight, colour",7dec28ab01bb565c441b359480fe379a1d6baaba3e12e599136491a6eaf711f6,13617
+dc09,docx,cards,cc0,"a table in a built-in style, with a header row",223c5015e510283e55de61ea23ed0817ce60ce5b695f09c6e8143a01e6643fde,14619
+dc10,docx,cards,cc0,"a table of our own: merged cells, shading, borders, turned text",31d401825e6f6a52df70a9f85e14937533cd8e68ac7ab3407d677a6fa375e0f2,14325
+dc11,docx,cards,cc0,"a table over two pages, its header row repeated",e50f2dbc9a79853a4a4e608dc5a99dffa803cbd7f9cbeb9c2a76ca874847b237,18337
+dc12,docx,cards,cc0,a table in a table's cell,35f0514f6ba7ff084e5d24a20f581a9334ef656263db0abd54d7f307729fdce7,13763
+dc13,docx,cards,cc0,"a picture in the line, its caption under it",34fcaad2c229483c5c86491e6bd99d3759b0a78329e91b80c0bad40d8f256762,273687
+dc14,docx,cards,cc0,"a picture floating left, text wrapped square around it",a610b7b31a45bca94b9fc650d5e54c96cfc187b723920ff7ca83380ee7fca326,273763
+dc15,docx,cards,cc0,"pictures wrapped tight, and top and bottom",54930fbc84d804fb7665a9c94ef16f8b689ddd5f1d62eb0899f32d7e8d6f3895,533605
+dc16,docx,cards,cc0,"a text box with a border and a fill, floating right",1b6a71e0d9827a6a5ebd1f28ea85321d2ab025e859a7f8070647db744333f7f7,16319
+dc17,docx,cards,cc0,"shapes with text: a callout, a banner, an arrow",e59fc52cc12c5dad44f2c478785664116945cc6932b1906f97d18c8a28797fa3,19481
+dc18,docx,cards,cc0,"two columns, a line between them, a column break",880c81dbc74f6466cd2016bb473e1bb8b5af4a48c8c62c2e552fddaf374c5a8c,13524
+dc19,docx,cards,cc0,a section in landscape between two in portrait,479900cecfb7a3065a657ffc2a58850f51f0d082bb19fd206be56d80afdc5e3c,13622
+dc20,docx,cards,cc0,"header and footer, page numbers, a different first page",442407875d403ac7fed2dbcaf5624f2334940eb793ce4c9b5118ee58d3cb0ffd,20253
+dc21,docx,cards,cc0,footnotes and endnotes,f00504038d92ef90766eafd3547624ceb978182809b2fcdc963d67d183521615,15696
+dc22,docx,cards,cc0,"a table of contents, updated",8c9c9d9b88c1d6e219af46aa455e4543f1129f08bea0620f5d4d949c897d94ae,14065
+dc23,docx,cards,cc0,a drop cap of three lines,7b0d7d73ef7948ee6d5e9bfb4096391700e98cd2308319f3fe6b606b0a16524b,13666
+dc24,docx,cards,cc0,a border around the page,03a3e8d50447d22398c448ce5d08daf5036dcef67db70e22ec4ea97db4b63a46,13548
+dc25,docx,cards,cc0,SmartArt: a basic process,16f68fa2f8401cbbc2728c49080721525ba4be3725a5344776a502b6d0435c7d,20445
+dc26,docx,cards,cc0,"an equation, built up",8846db907176a95135afff12e473ce760f13438acb36f201bf4654719e0cb281,13560
+dc27,docx,cards,cc0,"a hyperlink, and a fixed date field",423813f062086b4a0f1640d4156d9049ac4b501ef3bae7770de55d4c44d93c14,13585
+dc28,docx,cards,cc0,"Arabic, from right to left",a466be556328a185bb76a32e61449c32dc292b1c0972a10c6b22a7850d87bcee,13429
+dc29,docx,cards,cc0,widows and orphans over a page break,a4f595efbec8e1ce90611aa6cbdcdcbc1b74786c1a3fac0396c0108f7ac0aca4,13684
+dc30,docx,cards,cc0,"a chart: clustered columns, Word's sample data",97fb0d30a34b407080fd7f68b292aabedb49f6db21e7d0da6ee10f14a09df5c1,27658
+pc01,pptx,cards,cc0,"title slide, its placeholders",00ddeaab9ed59222a866fc25d2bc740e6d72d166d906cdc4b330d7d154f0a01f,35757
+pc02,pptx,cards,cc0,"bullets in three levels, in the body placeholder",2a1a78d78693d23376f84ac0883c0dd8461e709c841a2d48a3e692c0f6cd78e2,37285
+pc03,pptx,cards,cc0,"line spacing: single, 1.5 and double, over three lines",adf329a2249bac6bf1c8fa417d19795cd6f248c8a9d45fd6dd2b613cad040e0f,36317
+pc04,pptx,cards,cc0,"space before and after paragraphs, in points",614aeae873259d1382b48ed27870795ff1d070f9f6e66f5bd6f114f42049bc03,34611
+pc05,pptx,cards,cc0,"text anchored top, middle and bottom, with insets",07507ab6d0d298ea9d62342eeca8f5bd3ad757b5e3f91bc593a26efcee0e3f12,36158
+pc06,pptx,cards,cc0,text shrunk to fit its shape,ad5e0633000087b60602e0fcd305b24eb0dbbd1deae76a24978add1e03efc9b3,40007
+pc07,pptx,cards,cc0,a text box of two columns,af84920c1fcda7569e547a61c5915435bf1cbd264ba92b8d70605823cbb04a08,37068
+pc08,pptx,cards,cc0,"character formats: bold, italic, underline, strike, small caps, superscript, spacing",9ab7cd60cb441a8f59d5dbd18aa1ff2c3f9603b751b6ddfc7b6feef0bf762e35,34316
+pc09,pptx,cards,cc0,preset shapes,88e7fe82101b1c513ca17cd458986dead6989397fa51921cbfb005a0996bfde4,40685
+pc10,pptx,cards,cc0,"fills: transparent, linear and radial gradients, pattern",bd5a3609e2385aaefc089c5223652591afb444c8a2e4fa033a032727b314d647,36325
+pc11,pptx,cards,cc0,"lines: dashes, widths, arrowheads, an elbow connector",d1619cb211601a75431d26fcb012d9286bd362e19c6ab0c924f19f0bff42536a,37540
+pc12,pptx,cards,cc0,"effects: shadow, glow, soft edges, reflection",45eba0fa249be874a146ee270633958f21d00791e53d8bf0c311acf4e58cc54f,36133
+pc13,pptx,cards,cc0,"a group of shapes, turned and flipped",532cb133bacea0e6e63c8ab82ca185560771560155c55681a01215586ddf2681,35154
+pc14,pptx,cards,cc0,"a table in a built-in style, with merged cells",e022d71836ae48c6941b2af28a19d73ab9a3725fb0c84b3f2097bf8a43570e6f,37473
+pc15,pptx,cards,cc0,"a dense table of our own borders and fills, numbers to the right",e6bb0427446a032d02be240320a19e8b3ed2a5b0f8a6edeaf7898a3a628a65b8,41293
+pc16,pptx,cards,cc0,"chart: clustered columns, data labels, axis titles",94531d0ee7afb8296774f478454585f798d708cf3972bc74ce82f8d6525bdd4a,53062
+pc17,pptx,cards,cc0,"chart: stacked bars to 100 %, legend at the bottom",78d62beb45bc9358353702287cd096546c0c453a12d2dd3bdf9406622aee8d0c,54054
+pc18,pptx,cards,cc0,"chart: lines with markers, one on a second axis",289bacb8ce3118838a87253bab933aef2c91eb10d3f89f59842acac8bddbc3cc,51492
+pc19,pptx,cards,cc0,"charts: a pie and a doughnut, with percentages",5c9004dd2c0166a3c0bbdbb645330d8bd378cdcf536c08e06634e053808ff0a6,65797
+pc20,pptx,cards,cc0,chart: a waterfall,22901c6f104cf8dd2ef098f1e4a544b0540ea6cc56cf1c0344ed314272282b9d,55531
+pc21,pptx,cards,cc0,chart: scatter with a trend line,29fb7c1e301ce837c566635cd51dbfa391ea66bcbe7bc60cb4e1d9c69eaee7cf,49969
+pc22,pptx,cards,cc0,SmartArt: a basic process,ad8c0bbe1741383340859526493439826c2c5a9055411421070389f3fe0e679b,44010
+pc23,pptx,cards,cc0,SmartArt: an organisation chart,96d1113f60d7055ffc56cbd2de40b7472a3704bd10af93a8da87fda0832ece01,48060
+pc24,pptx,cards,cc0,"pictures: cropped, in a rounded frame, with a border",4d0eb70eb3579a951736ede01cddf7df52ccd585ba16c8a891458242003ac3ee,554709
+pc25,pptx,cards,cc0,"backgrounds: a gradient, a picture",f0336fda6296b316d4e01138a3d0ea5f56b6ac13a70011e48632f4d36fe705bf,294867
+pc26,pptx,cards,cc0,"footer, slide number, a fixed date",ffbe50fb588e97fd878446c1b37a4711a5baddc6cb9f1fd1f36d0020dcdce7e6,33292
+pc27,pptx,cards,cc0,"text effects: outline, gradient fill, shadow",c5b14c6f0e3ed4004fac1cad7e68847b53a401d3961321ea7b4c962b6f3ae23e,35781
+pc28,pptx,cards,cc0,"text turned: vertical, and a box turned by 30 degrees",c9d9e595598d1a3f4fb2dcf0fe41b443474e48dbb8aa4b6dff60ed2b8eceab8c,33596
+pc29,pptx,cards,cc0,a hyperlink in a sentence,d2b4855ee085d1b2777335bcb384b40bffdc28b1b8e229ef1ac9b36a9b2ca31d,32974
+pc30,pptx,cards,cc0,"Arabic, from right to left",b5a03c0b4f5cde0989f9ef489a16a52224f85f1f1f047b89fa1e8318d0785938,32880
+pt01,pptx,open,cc0,a consulting deck (decks.py),793c2fdf31aac834b6a64a2b6bad348bdc8a0131b435024c402c7c04c9ee25cd,71668
+pt02,pptx,open,cc0,a consulting deck (decks.py),2726e9f6b1c71f938fef15b15bc2fc7faa0ad73419ea09d2e7ca1bb7539b290c,70934
+pt03,pptx,open,cc0,a consulting deck (decks.py),2bd78ee76c529cb03b7d2b5b58eb90ee0fa75d03494cce622d3e8ab909e0b235,81291
+pt04,pptx,open,cc0,a consulting deck (decks.py),a284b1c7076a1f51a5ab9fd937357b9c0428bd119b3ee854cfc12c8213a53058,73563
+pt05,pptx,open,cc0,a consulting deck (decks.py),f222412b4abce54a16f717206168ea34ddd3c51eb28cc30d49fe27b4ef9d8007,76393
+pt06,pptx,open,cc0,a consulting deck (decks.py),0f093f909991c372e3e34c520dd998ee625ff6cc6a7e6f68c74d3f2078715cb6,71867
+pt07,pptx,check,cc0,a consulting deck (decks.py),170b727b2fac71a5564110c172ac4226069c546340d2d9ff8cf8ec4a0400cf0b,69661
+pt08,pptx,check,cc0,a consulting deck (decks.py),0140bba009a124b6b0b2af54590877eaa95b00342739a989d00284733e592851,69429
+pt09,pptx,held,cc0,a consulting deck (decks.py),4f98527655eb915d2a0aef8042d129b050414e48ef0b8c6400a71a8a8ee5dadb,73782
+pt10,pptx,held,cc0,a consulting deck (decks.py),2a0344d7678bfcaabaf910780831191ad0ee102ee25bc4f469f45bb1e5a5a59c,69811
