@@ -1,4 +1,4 @@
-# Decks written elsewhere (decks.py), saved by PowerPoint: what is scored is what PowerPoint writes.
+﻿# Decks written elsewhere (decks.py), saved by PowerPoint: what is scored is what PowerPoint writes.
 #
 #   powershell -File save-pptx.ps1 FOLDER
 #

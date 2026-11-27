@@ -1,4 +1,4 @@
-# PowerPoint's cards: one small deck per feature, written by PowerPoint.
+﻿# PowerPoint's cards: one small deck per feature, written by PowerPoint.
 #
 #   powershell -File cards-pptx.ps1 FOLDER
 #

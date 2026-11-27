@@ -22,6 +22,10 @@ repos:
     # Generic
     - id: check-added-large-files
     - id: fix-byte-order-marker
+      # Windows PowerShell 5 reads a script without one as Windows-1252: the
+      # bytes of an en dash then hold a curly quote, which ends a string, and the
+      # corpus's Office scripts, which Office runs on Windows, no longer parse.
+      exclude: '^build/corpus/office/.*\.ps1$'
     - id: check-case-conflict
     - id: check-executables-have-shebangs
     - id: check-merge-conflict

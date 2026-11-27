@@ -1,72 +1,8 @@
-# Word's cards: one small document per feature, written by Word.
+﻿# Word's cards: one small document per feature, written by Word.
 #
-#   powershell -File cards-docx.ps1 FOLDER [ID,ID...]
+#   powershell -File word.ps1 FOLDER cards-docx.ps1 [ID,ID...]
 #
-# As cards-pptx.ps1: FOLDER has pictures\ (office.py pictures); the documents go
-# to FOLDER\docs; in a desktop session; a card that fails is said in log.txt
-# and the others are made; done.txt is written last.
-param([string]$folder, [string[]]$only = @())
-$ErrorActionPreference = "Stop"
-$docs = Join-Path $folder "docs"
-New-Item -ItemType Directory -Force $docs | Out-Null
-Remove-Item -ErrorAction SilentlyContinue (Join-Path $folder "done.txt")
-$log = Join-Path $folder "log.txt"
-"" | Set-Content $log
-function Say($text) { Add-Content $log $text }
-$picture = Join-Path $folder "pictures\hills1.png"
-$picture2 = Join-Path $folder "pictures\hills2.png"
-
-function Rgb($r, $g, $b) { [int]($r + 256 * $g + 65536 * $b) }
-$navy = Rgb 31 56 100; $teal = Rgb 0 128 128; $orange = Rgb 237 125 49; $light = Rgb 242 242 242
-
-$garden = "A garden is a planned space, usually outdoors, set aside for the cultivation, display and enjoyment of plants and other forms of nature. "
-$long = $garden * 6
-
-# The Excel a chart's data opens is left running: what was not there before is stopped at the end.
-$before = @(Get-Process EXCEL -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
-$words = @(Get-Process WINWORD -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
-function Start-Word { $a = New-Object -ComObject Word.Application; $a.Visible = $false; $a.DisplayAlerts = 0; $a }
-
-# Word once stopped on a card with nothing to say (a dialog in its hidden window, likely): the script beats,
-# and a watchdog stops a Word this script started when the beat is two minutes old. The card's call fails
-# then, and it has its next try with another Word.
-$beat = Join-Path $folder "beat.txt"
-function Beat { Set-Content $beat "" }
-Beat
-$watchdog = Start-Job -ArgumentList $beat, (Join-Path $folder "done.txt"), $words -ScriptBlock {
-    param($beat, $done, $words)
-    while (-not (Test-Path $done)) {
-        Start-Sleep 10
-        if (((Get-Date) - (Get-Item $beat).LastWriteTime).TotalSeconds -gt 120) {
-            Get-Process WINWORD -ErrorAction SilentlyContinue | Where-Object { $words -notcontains $_.Id } | Stop-Process -ErrorAction SilentlyContinue
-            Set-Content $beat ""
-        }
-    }
-}
-$app = Start-Word
-function Alive { $a = $false; try { $a = $null -ne $app.Documents } catch {}; $a }
-
-# A document whose theme's fonts are fonts both sides have: Word 365's are Aptos.
-function New-Document {
-    $d = $app.Documents.Add()
-    $fonts = $d.DocumentTheme.ThemeFontScheme
-    $fonts.MajorFont.Item(1).Name = "Georgia"
-    $fonts.MinorFont.Item(1).Name = "Arial"
-    $d
-}
-# Paragraphs, each of its text, at the end of the document; the last one's range.
-function Add($d, $text, $style = $null) {
-    $end = $d.Content
-    if ($end.Text.Length -gt 1) { $end.InsertParagraphAfter() }
-    $p = $d.Paragraphs.Item($d.Paragraphs.Count).Range
-    $p.Text = $text
-    $p = $d.Paragraphs.Item($d.Paragraphs.Count).Range
-    # By its name: Word on the builder is in English. By its built-in number (-2 for Heading 1), Word found
-    # no such style, as PowerShell passes it.
-    if ($style) { $p.Style = $d.Styles.Item($style) }
-    $p
-}
-function Last($d) { $d.Paragraphs.Item($d.Paragraphs.Count).Range }
+# Read by word.ps1, whose helpers it uses ($garden, $long, Add, Last, Rgb...).
 
 $cards = [ordered]@{
     "dc01" = @("headings of three levels, the title style, body text", {
@@ -179,19 +115,19 @@ $cards = [ordered]@{
         param($d)
         Add $d $long | Out-Null; Add $d $long | Out-Null
         $d.PageSetup.TextColumns.SetCount(2); $d.PageSetup.TextColumns.LineBetween = -1
-        $d.Paragraphs.Item(2).Range.InsertBreak(8) })
+        $r = $d.Paragraphs.Item(2).Range; $r.Collapse(1); $r.InsertBreak(8) })
     "dc19" = @("a section in landscape between two in portrait", {
         param($d)
         Add $d $long | Out-Null
-        (Last $d).InsertBreak(2)
+        Add-Break $d 2
         Add $d $long | Out-Null
         $d.Sections.Item(2).PageSetup.Orientation = 1
-        (Last $d).InsertBreak(2)
+        Add-Break $d 2
         Add $d $long | Out-Null
         $d.Sections.Item(3).PageSetup.Orientation = 0 })
     "dc20" = @("header and footer, page numbers, a different first page", {
         param($d)
-        for ($i = 0; $i -lt 3; $i++) { Add $d $long | Out-Null; (Last $d).InsertBreak(7) }
+        for ($i = 0; $i -lt 3; $i++) { Add $d $long | Out-Null; Add-Break $d 7 }
         $s = $d.Sections.Item(1); $s.PageSetup.DifferentFirstPageHeaderFooter = -1
         $s.Headers.Item(1).Range.Text = "The garden committee"
         $f = $s.Footers.Item(1).Range; $f.Text = "Page "; $f.Collapse(0); $d.Fields.Add($f, 33) | Out-Null
@@ -244,37 +180,3 @@ $cards = [ordered]@{
         $s = $d.InlineShapes.AddChart2(-1, 51, $p)
         try { $s.Chart.ChartData.Workbook.Close() } catch {} })
 }
-
-$made = @()
-$only = @($only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
-foreach ($id in $cards.Keys) {
-    if ($only.Count -and -not ($only -contains $id)) { continue }
-    $file = Join-Path $docs "$id.docx"
-    # A card has three tries, with another Word where it died.
-    $done = $false
-    for ($try = 1; -not $done -and $try -le 3; $try++) {
-        $d = $null
-        Beat; Say "  $id, try $try"
-        try {
-            Remove-Item -ErrorAction SilentlyContinue $file
-            $d = New-Document
-            & $cards[$id][1] $d
-            # The path as a string, as references.ps1 gives it: as Join-Path returns it, SaveAs2 never came back.
-            $d.SaveAs2([string]$file, 12); $d.Close(0); $d = $null
-            for ($wait = 0; -not (Test-Path $file) -and $wait -lt 40; $wait++) { Start-Sleep -Milliseconds 250 }
-            $done = $true
-        } catch {
-            Say "  $id, try $try`: $_ $($_.InvocationInfo.PositionMessage)"
-        } finally {
-            if ($d) { try { $d.Close(0) } catch {} }
-        }
-        if (-not (Alive)) { Say "  Word started again"; $app = Start-Word }
-    }
-    if ($done) { $made += $id; Say "$id made" } else { Remove-Item -ErrorAction SilentlyContinue $file; Say "$id FAILED" }
-}
-$app.Quit()
-[System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) | Out-Null
-[GC]::Collect()
-Get-Process EXCEL -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | Stop-Process -ErrorAction SilentlyContinue
-"$($made.Count) of $($cards.Count)" | Set-Content (Join-Path $folder "done.txt")
-Stop-Job $watchdog; Remove-Job $watchdog
