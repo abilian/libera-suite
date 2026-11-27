@@ -1,0 +1,106 @@
+From 63fc3bbb0c20f42201fa73b45b97ea442aa4ff0b Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 16:04:54 +0100
+Subject: [PATCH] Word: dashed and dotted borders printed with Word's dashes
+
+A border's style was kept (it is written back) and drawn as a single line.
+The renderer that writes PDFs now draws the dashes Word prints, asked of
+Word for Windows at two widths: dotted one and one, dashed three and one,
+a dash and a dot, a dash and two dots, a dash of four and a small gap; in
+the border's widths. The dashes are said with the border, after its colour,
+and the next colour, of a line that is no border's, ends them.
+---
+ common/Drawings/GraphicsBase.js | 15 +++++++++++++--
+ common/Drawings/Metafile.js     |  2 ++
+ word/Editor/Styles.js           | 20 ++++++++++++++++++++
+ 3 files changed, 35 insertions(+), 2 deletions(-)
+
+diff --git a/common/Drawings/GraphicsBase.js b/common/Drawings/GraphicsBase.js
+index d49d017..1beeb11 100644
+--- a/common/Drawings/GraphicsBase.js
++++ b/common/Drawings/GraphicsBase.js
+@@ -537,7 +537,7 @@
+ 		this._m(x, y);
+ 		this._l(r, y);
+ 
+-		this.ds();
++		this.strokeBorder(penW);
+ 
+ 		this._e();
+ 	};
+@@ -603,7 +603,7 @@
+ 		this._m(_x, y);
+ 		this._l(_x, b);
+ 
+-		this.ds();
++		this.strokeBorder(penW);
+ 	};
+ 
+ 	CGraphicsBase.prototype.drawHorLineExt = function(align, y, x, r, penW, leftMW, rightMW)
+@@ -898,8 +898,19 @@
+ 	{
+ 	};
+ 	
++	// The dashes of the border drawn next (CDocumentBorder.getDash), in its widths. A border is given its
++	// colour, then said: the next colour, of a line that is no border's, ends it.
+ 	CGraphicsBase.prototype.SetBorder = function(border)
+ 	{
++		this.borderDash = border && border.getDash ? border.getDash() : null;
++	};
++	CGraphicsBase.prototype.strokeBorder = function(penW)
++	{
++		if (!this.borderDash)
++			return this.ds();
++		this.p_dash(this.borderDash.map(function(part) {return part * penW;}));
++		this.ds();
++		this.p_dash(null);
+ 	};
+ 
+ 	//------------------------------------------------------------export----------------------------------------------------
+diff --git a/common/Drawings/Metafile.js b/common/Drawings/Metafile.js
+index b6ce9b0..9ecfa0d 100644
+--- a/common/Drawings/Metafile.js
++++ b/common/Drawings/Metafile.js
+@@ -3170,6 +3170,8 @@
+ 
+ 	CDocumentRenderer.prototype.p_color = function(r, g, b, a)
+ 	{
++		// A line that is no border's: the border's dashes are not its (CGraphicsBase.SetBorder)
++		this.borderDash = null;
+ 		if (0 != this.m_lPagesCount)
+ 			this.m_arrayPages[this.m_lPagesCount - 1].p_color(r, g, b, a);
+ 	};
+diff --git a/word/Editor/Styles.js b/word/Editor/Styles.js
+index a016d17..1f287fd 100644
+--- a/word/Editor/Styles.js
++++ b/word/Editor/Styles.js
+@@ -10698,6 +10698,26 @@ CDocumentBorder.prototype.getValue = function()
+ {
+ 	return undefined !== this.Style && !this.IsNone() ? this.Style : this.Value;
+ };
++/**
++ * The dashes of the line, in its widths, as Word for Windows prints them; null for a solid line. Asked of
++ * Word with a border of each style at two widths (2026-11-27): dotted one and one, dashed three and one,
++ * a dash and a dot, a dash and two dots; a dash with a small gap is a dash of four.
++ * @returns {?number[]}
++ */
++CDocumentBorder.prototype.getDash = function()
++{
++	if (this.IsNone())
++		return null;
++	switch (this.Style)
++	{
++		case AscWord.BorderType.dotted: return [1, 1];
++		case AscWord.BorderType.dashed: return [3, 1];
++		case AscWord.BorderType.dotDash: return [3, 1, 1, 1];
++		case AscWord.BorderType.dotDotDash: return [3, 1, 1, 1, 1, 1];
++		case AscWord.BorderType.dashSmallGap: return [4, 1];
++	}
++	return null;
++};
+ /**
+  * Получаем рассчитанную толщину линии в зависимости от типа.
+  * @returns {number}
+-- 
+2.55.0
+

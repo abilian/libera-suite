@@ -14,6 +14,7 @@ import shutil
 import struct
 import subprocess
 import zipfile
+import zlib
 from typing import TYPE_CHECKING
 
 import pytest
@@ -2833,3 +2834,111 @@ def test_a_charts_title_with_no_text_is_offices_in_a_pdf(tmp_path):
     assert "Chart Title" in said
     assert "Axis Title" in said
     assert "Diagram" not in said
+
+
+def _inflated(raw: bytes) -> str:
+    """A PDF stream, inflated; nothing for one that is not deflated (an image's)."""
+    try:
+        return zlib.decompress(raw).decode("latin-1")
+    except zlib.error:
+        return ""
+
+
+def _page_streams(pdf: pathlib.Path) -> str:
+    """What a PDF's streams say, the page content among them."""
+    streams = re.findall(
+        rb"stream\r?\n(.*?)\r?\nendstream", pdf.read_bytes(), re.DOTALL
+    )
+    return "\n".join(_inflated(raw) for raw in streams)
+
+
+def _dashes(pdf: pathlib.Path) -> list[list[float]]:
+    """The dash patterns a PDF's pages set, each in units of its gap."""
+    found = []
+    for dash in re.findall(r"\[([\d. ]+)\]\s*[\d.]+\s+d", _page_streams(pdf)):
+        parts = [float(p) for p in dash.split()]
+        found.append([round(p / parts[1], 1) for p in parts])
+    return found
+
+
+def test_a_dashed_or_dotted_border_is_printed_with_words_dashes(tmp_path):
+    """Asked of Word (2026-11-27): a dashed border is dashes three widths long
+    and gaps of one, a dotted one dots and gaps of one width. They were printed
+    as solid lines: the style was kept (sdkjs 0049), and not drawn."""
+    borders = "".join(
+        f'<w:p><w:pPr><w:pBdr><w:bottom w:val="{style}" w:sz="12" w:space="1"'
+        f' w:color="000000"/></w:pBdr></w:pPr><w:r><w:t>{style}</w:t></w:r></w:p>'
+        for style in ("dashed", "dotted")
+    )
+    words = open_in(apps.WORDS, with_body(tmp_path, borders), tmp_path / "session")
+    pdf = tmp_path / "borders.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    dashes = _dashes(pdf)
+    assert [3.0, 1.0] in dashes
+    assert [1.0, 1.0] in dashes
+
+
+WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+PIC = "http://schemas.openxmlformats.org/drawingml/2006/picture"
+# Office's Adjacency theme's: the texture in two near tones of its dark colour.
+DUOTONE = '<a:duotone><a:srgbClr val="6D634B"/><a:srgbClr val="6D634B"/></a:duotone>'
+
+
+def _duotone_docx(tmp_path: pathlib.Path, tiled: bool) -> pathlib.Path:
+    """A shape filled with a texture in two tones, tiled as a theme's are; or
+    a picture, stretched, in the same two."""
+    blip = f'<a:blip xmlns:r="{RELATIONSHIPS}" r:embed="rIdTexture">{DUOTONE}</a:blip>'
+    if tiled:
+        graphic = (
+            f'<a:graphicData uri="{WPS}"><wps:wsp xmlns:wps="{WPS}"><wps:cNvSpPr/>'
+            f'<wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm>'
+            f'<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:blipFill>{blip}'
+            '<a:tile tx="0" ty="0" sx="32000" sy="32000" flip="none" algn="tl"/>'
+            "</a:blipFill></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData>"
+        )
+    else:
+        graphic = (
+            f'<a:graphicData uri="{PIC}"><pic:pic xmlns:pic="{PIC}"><pic:nvPicPr>'
+            '<pic:cNvPr id="902" name="p"/><pic:cNvPicPr/></pic:nvPicPr>'
+            f"<pic:blipFill>{blip}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
+            '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm>'
+            '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>'
+            "</a:graphicData>"
+        )
+    document = tmp_path / "duotone.docx"
+    drawing_docx(
+        payload_mod.resolve().root,
+        document,
+        Drawing(
+            graphic=graphic,
+            rels=f'<Relationship Id="rIdTexture" Type="{RELATIONSHIPS}/image"'
+            ' Target="media/texture.png"/>',
+            parts={"word/media/texture.png": solid_png(8, 8, (255, 255, 255))},
+            types='<Default Extension="png" ContentType="image/png"/>',
+        ),
+    )
+    return document
+
+
+@pytest.mark.parametrize("tiled", [True, False], ids=["texture", "picture"])
+def test_a_texture_in_two_tones_is_printed_in_them(tmp_path, tiled):
+    """A theme's texture in two tones of its colour (Office's Adjacency report,
+    its cover) was printed as the picture itself, black and white: it is the
+    colour between them now. A picture stretched in two tones, a photograph
+    recoloured, stays a picture."""
+    words = open_in(apps.WORDS, _duotone_docx(tmp_path, tiled), tmp_path / "session")
+    pdf = tmp_path / "duotone.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    drawn = _page_streams(pdf)
+    olive = re.search(r"0\.42\d+ 0\.38\d+ 0\.29\d+ rg", drawn)
+    if tiled:
+        assert olive
+        assert "Do" not in drawn
+    else:
+        assert not olive
+        # The picture, as an image or as the pattern our PDFs draw one with
+        assert " Do" in drawn or "/Pattern cs" in drawn

@@ -1,0 +1,86 @@
+From 30453207cff03abe1743bb16d0ac689a101b8c60 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 16:33:02 +0100
+Subject: [PATCH] Drawings: a theme's texture in two near tones printed in them
+
+A tiled picture fill in two tones (a:duotone), as Office's themes fill
+backgrounds with a texture (Adjacency: a tint of 97 % and a shade of 96 %
+of one colour), was drawn as the picture itself, black and white. Its two
+colours are now resolved, the theme's in place of phClr, and where they
+are near it is drawn in the colour between them, as Word draws it. Where
+they are far apart the texture's grain shows in Word's, and the picture
+stays: recoloured, it would need its pixels. A picture stretched in two
+tones, a photograph recoloured, stays a picture.
+---
+ common/Drawings/Format/Format.js | 21 +++++++++++++++++++++
+ word/Drawing/ShapeDrawer.js      | 13 +++++++++++++
+ 2 files changed, 34 insertions(+)
+
+diff --git a/common/Drawings/Format/Format.js b/common/Drawings/Format/Format.js
+index ac11c1a..8dda4c8 100644
+--- a/common/Drawings/Format/Format.js
++++ b/common/Drawings/Format/Format.js
+@@ -6364,8 +6364,24 @@
+ 				}
+ 			}
+ 		};
++		/**
++		 * The duotone of a picture fill, of its two colours: the picture's darks and lights made those (a
++		 * texture of a theme's background fills, Office's Adjacency for one); null for any other fill
++		 */
++		CUniFill.prototype.getDuotone = function () {
++			let effects = this.fill && this.fill.type === c_oAscFill.FILL_TYPE_BLIP && this.fill.Effects;
++			let duotone = Array.isArray(effects) && effects.find(function (effect) {
++				return effect && effect.Type === EFFECT_TYPE_DUOTONE;
++			});
++			return duotone && 2 === duotone.colors.length ? duotone : null;
++		};
+ 		CUniFill.prototype.checkPhColor = function (unicolor) {
+ 			if (this.fill) {
++				let duotone = this.getDuotone();
++				if (duotone) {
++					duotone.colors[0].checkPhColor(unicolor);
++					duotone.colors[1].checkPhColor(unicolor);
++				}
+ 				switch (this.fill.type) {
+ 					case c_oAscFill.FILL_TYPE_BLIP:
+ 					case c_oAscFill.FILL_TYPE_NOFILL:
+@@ -6512,6 +6528,11 @@
+ 				if (this.fill.color) {
+ 					this.fill.color.Calculate(theme, slide, layout, masterSlide, RGBA, colorMap);
+ 				}
++				let duotone = this.getDuotone();
++				if (duotone) {
++					duotone.colors[0].Calculate(theme, slide, layout, masterSlide, RGBA, colorMap);
++					duotone.colors[1].Calculate(theme, slide, layout, masterSlide, RGBA, colorMap);
++				}
+ 				if (this.fill.colors) {
+ 					for (var i = 0; i < this.fill.colors.length; ++i) {
+ 						this.fill.colors[i].color.Calculate(theme, slide, layout, masterSlide, RGBA, colorMap);
+diff --git a/word/Drawing/ShapeDrawer.js b/word/Drawing/ShapeDrawer.js
+index e319488..5132138 100644
+--- a/word/Drawing/ShapeDrawer.js
++++ b/word/Drawing/ShapeDrawer.js
+@@ -1313,6 +1313,19 @@ CShapeDrawer.prototype =
+             {
+                 case c_oAscFill.FILL_TYPE_BLIP:
+                 {
++                    // A texture in two near colours, as Word draws a theme's (Adjacency: a tint of 97 % and a
++                    // shade of 96 % of one): the colour between them, where we drew the picture itself, black
++                    // and white. Recoloured, the picture would need its pixels, which a conversion's drawing has
++                    // not; so where the two are far apart (Apothecary: 70 % and 70 %), and its grain shows in
++                    // Word's, the picture is nearer than a flat colour, and stays. Tiled only: a picture
++                    // stretched is a picture, and a photograph recoloured (grayscale, sepia) is a duotone too.
++                    var duotone = _fill.tile ? this.UniFill.getDuotone() : null;
++                    var c0 = duotone && duotone.colors[0].RGBA, c1 = duotone && duotone.colors[1].RGBA;
++                    if (duotone && Math.max(Math.abs(c0.R - c1.R), Math.abs(c0.G - c1.G), Math.abs(c0.B - c1.B)) <= 32)
++                    {
++                        this.FillUniColor = {R: (c0.R + c1.R) >> 1, G: (c0.G + c1.G) >> 1, B: (c0.B + c1.B) >> 1, A: (c0.A + c1.A) >> 1};
++                        break;
++                    }
+                     this.bIsTexture = true;
+                     break;
+                 }
+-- 
+2.55.0
+
