@@ -40,6 +40,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **A presentation's charts look as in PowerPoint**: no white ground and black lines where the chart says nothing, the legend on the right, bars named from the top down, and a single series' name as its title.
 - **Lists with round bullets are as high as Word's**, so the pages after them are cut where Word cuts them.
 - **Footnotes of a text in columns under a title are printed.** Those of the second column and the next ones were left out, on screen and in PDFs; the first columns could be blank where a heading stays with the text of the next one; and the end of a long note could be missing, or a note printed on two pages.
+- **A chart's title with no text of its own reads "Chart Title"**, and an axis's "Axis Title", as in Office: a PDF said "Diagram Title", "X Axis" and "Y Axis".
 - **A sheet fitted to its page's width prints at Excel's scale**: it was made smaller, by the width of row headings it does not print.
 - **Columns of a workbook print as wide as in Excel**, to the printer's dot: a page took a column more than Excel's, where the columns were counted in whole pixels. Pages are cut where Excel cuts them in 86 % of the sheets measured.
 - **A workbook's footer prints its file name** where it asks for it (`&F`), in a PDF made by converting or saving; it printed nothing.
