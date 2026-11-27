@@ -35,10 +35,10 @@ def pictures(folder: Path) -> None:
         (out / f"hills{n}.png").write_bytes(picture(random.Random(n)).getvalue())
 
 
-def row(id_: str, kind: str, set_: str, choice: str) -> dict:
+def row(id_: str, kind: str, set_: str, choice: str, license_: str = "cc0") -> dict:
     data = (CACHE / f"{id_}.{kind}").read_bytes()
     return {
-        "id": id_, "kind": kind, "set": set_, "license": "cc0", "choice": choice,
+        "id": id_, "kind": kind, "set": set_, "license": license_, "choice": choice,
         "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
     }  # fmt: skip
 
@@ -71,6 +71,24 @@ def manifest() -> None:
                 "a consulting deck (decks.py)",
             )
         )
+    # Documents from the templates Office for Windows installs (templates.ps1):
+    # Microsoft's designs, in the cache and not in git, a set of their own, since
+    # their fonts are Office's. templates.txt, beside them, names their template.
+    names = CACHE / "templates.txt"
+    if names.exists():
+        for line in names.read_text(encoding="utf-8-sig").split("\n"):
+            if line.strip():
+                id_, template = line.strip().split("\t")
+                kind = "docx" if id_.startswith("tw") else "pptx"
+                rows.append(
+                    row(
+                        id_,
+                        kind,
+                        "templates",
+                        f"Office's template {template}",
+                        "microsoft-office",
+                    )
+                )
     with (HERE / "manifest.csv").open("w", encoding="utf-8", newline="") as out:
         writer = csv.DictWriter(out, COLUMNS, lineterminator="\n")
         writer.writeheader()
