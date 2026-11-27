@@ -24,6 +24,7 @@ from support.charts import (
     chart_docx,
     linked_as_chart_docx,
     percent_pie,
+    sample_columns,
     sunburst_docx,
     untitled_bars,
 )
@@ -2872,6 +2873,32 @@ def test_a_pies_percentages_add_up_to_100_as_in_office(
     # In the page's order, not the slices'.
     said = _read_text(pdf).decode().split()
     assert sorted(w for w in said if w.endswith("%")) == sorted(printed)
+
+
+def test_a_charts_plot_area_is_where_offices_is(tmp_path):
+    """Office lays a chart out with its parts 6.5 points apart and from the
+    frame: under the category labels, 6.5 points; above them, 0.6 of their
+    size from the axis; at the top, the value labels' overhang. Asked of
+    PowerPoint (2026-11-27), its sample columns with neither title nor legend
+    leave 38.7 points of a frame's height out of the plot, at any height:
+    the labels 6 and 0 are that much less than the frame's height apart. Ours
+    left 8.4 points more, in pixels of its own."""
+    document = tmp_path / "columns.docx"
+    chart_docx(payload_mod.resolve().root, document, sample_columns())
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "columns.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    tops = {
+        word: float(top)
+        for top, word in re.findall(
+            r'yMin="([\d.]+)"[^>]*>([^<]*)</word>', word_boxes(pdf)
+        )
+        if word in {"0", "6"}
+    }
+    frame = 3200400 / 12700  # the drawing's height, in points
+    assert tops["0"] - tops["6"] == pytest.approx(frame - 38.7, abs=1.5)
 
 
 def _inflated(raw: bytes) -> str:

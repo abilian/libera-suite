@@ -351,6 +351,39 @@ def percent_pie(values: tuple[float, ...], format_code: str | None = None) -> st
     )
 
 
+def sample_columns() -> str:
+    """PowerPoint's sample columns, three series in four categories, with its
+    default text, Arial at 11.97 points, gridlines, and neither title nor
+    legend: an axis of 0 to 6."""
+    values = ((4.3, 2.5, 3.5, 4.5), (2.4, 4.4, 1.8, 2.8), (2, 2, 3, 5))
+    series = "".join(
+        f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/>'
+        '<c:cat><c:strLit><c:ptCount val="4"/>'
+        + "".join(
+            f'<c:pt idx="{k}"><c:v>Category {k + 1}</c:v></c:pt>' for k in range(4)
+        )
+        + '</c:strLit></c:cat><c:val><c:numLit><c:ptCount val="4"/>'
+        + "".join(f'<c:pt idx="{k}"><c:v>{v}</c:v></c:pt>' for k, v in enumerate(row))
+        + "</c:numLit></c:val></c:ser>"
+        for i, row in enumerate(values)
+    )
+    return (
+        f'<c:chartSpace xmlns:c="{CHART}"'
+        ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        '<c:chart><c:autoTitleDeleted val="1"/>'
+        '<c:plotArea><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>'
+        f'{series}<c:axId val="1"/><c:axId val="2"/></c:barChart>'
+        '<c:catAx><c:axId val="1"/><c:scaling/><c:delete val="0"/><c:axPos val="b"/>'
+        '<c:crossAx val="2"/></c:catAx>'
+        '<c:valAx><c:axId val="2"/><c:scaling/><c:delete val="0"/><c:axPos val="l"/>'
+        '<c:majorGridlines/><c:crossAx val="1"/></c:valAx>'
+        '</c:plotArea><c:plotVisOnly val="1"/></c:chart>'
+        '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1197">'
+        '<a:latin typeface="Arial"/></a:defRPr></a:pPr>'
+        '<a:endParaRPr lang="en-US"/></a:p></c:txPr></c:chartSpace>'
+    )
+
+
 def chart_docx(payload: pathlib.Path, path: pathlib.Path, chart: str) -> None:
     """The blank, holding `chart`, a chart part's XML."""
     part = "word/charts/chart1.xml"

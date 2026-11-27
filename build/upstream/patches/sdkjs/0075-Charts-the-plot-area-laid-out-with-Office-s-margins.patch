@@ -1,0 +1,145 @@
+From 3777bb743ab3aeb8ba4c6d8d2f469e405b1a46dc Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 20:29:48 +0100
+Subject: [PATCH] Charts: the plot area laid out with Office's margins
+
+Office keeps a chart's parts 6.5 points apart and from the frame, 11 points
+where nothing is, labels under a horizontal axis 0.6 of their size from it,
+and a legend's row of entries 2.5 points inside its box. The margins were
+13 pixels of the screen's, and their halves, whatever the chart: plots
+were 5 to 8 points smaller than Office's, and moved.
+---
+ common/Charts/ChartsDrawer.js        | 37 ++++++++++++++++++++++------
+ common/Drawings/Format/ChartSpace.js |  5 ++++
+ 2 files changed, 34 insertions(+), 8 deletions(-)
+
+diff --git a/common/Charts/ChartsDrawer.js b/common/Charts/ChartsDrawer.js
+index b5ae97b..4c0ea91 100644
+--- a/common/Charts/ChartsDrawer.js
++++ b/common/Charts/ChartsDrawer.js
+@@ -74,6 +74,9 @@ var c_oChartBar3dFaces =
+ var globalGapDepth = 150;
+ var isTurnOn3DCharts = true;
+ var standartMarginForCharts = 13;
++// Office's chart: its parts 6.5 points apart and from the frame, measured in mm here.
++var OFFICE_CHART_GAP = 6.5 * 25.4 / 72;
++var OFFICE_LEGEND_ROW_INSET = 2.5 * 25.4 / 72;
+ 
+ function arrReverse(arr) {
+ 	if(!arr || !arr.length)
+@@ -884,17 +887,20 @@ CChartsDrawer.prototype =
+ 		var heightLegend = legend.extY;
+ 		var x, y;
+ 
++		// Office's: 6.5 points from the frame, and a row of entries 2.5 points inside its
++		// box, above and below, which ours does not have.
++		var fSide = OFFICE_CHART_GAP, fRow = OFFICE_CHART_GAP + OFFICE_LEGEND_ROW_INSET;
+ 		var nLegendPos = legend.legendPos !== null ? legend.legendPos : c_oAscChartLegendShowSettings.right;
+ 		switch (nLegendPos) {
+ 			case c_oAscChartLegendShowSettings.left:
+ 			case c_oAscChartLegendShowSettings.leftOverlay: {
+-				x = standartMarginForCharts / 2 / this.calcProp.pxToMM;
++				x = fSide;
+ 				y = this.calcProp.heightCanvas / 2 / this.calcProp.pxToMM - heightLegend / 2;
+ 				break;
+ 			}
+ 			case c_oAscChartLegendShowSettings.top: {
+ 				x = this.calcProp.widthCanvas / 2 / this.calcProp.pxToMM - widthLegend / 2;
+-				y = standartMarginForCharts / 2 / this.calcProp.pxToMM;
++				y = fRow;
+ 
+ 				if (legend.parent.title !== null && !legend.parent.title.overlay) {
+ 					y += legend.parent.title.extY + standartMarginForCharts / 2 / this.calcProp.pxToMM;
+@@ -903,13 +909,13 @@ CChartsDrawer.prototype =
+ 			}
+ 			case c_oAscChartLegendShowSettings.right:
+ 			case c_oAscChartLegendShowSettings.rightOverlay: {
+-				x = (this.calcProp.widthCanvas - standartMarginForCharts / 2) / this.calcProp.pxToMM - widthLegend;
++				x = this.calcProp.widthCanvas / this.calcProp.pxToMM - fSide - widthLegend;
+ 				y = (this.calcProp.heightCanvas / 2) / this.calcProp.pxToMM - heightLegend / 2;
+ 				break;
+ 			}
+ 			case c_oAscChartLegendShowSettings.bottom: {
+ 				x = this.calcProp.widthCanvas / 2 / this.calcProp.pxToMM - widthLegend / 2;
+-				y = (this.calcProp.heightCanvas - standartMarginForCharts / 2) / this.calcProp.pxToMM - heightLegend;
++				y = this.calcProp.heightCanvas / this.calcProp.pxToMM - fRow - heightLegend;
+ 				break;
+ 			}
+ 			case c_oAscChartLegendShowSettings.topRight: {
+@@ -984,6 +990,8 @@ CChartsDrawer.prototype =
+ 		var axId = chartSpace.chart.plotArea.axId;
+ 		let isLeftAxis = false;
+ 		let isRightAxis = false;
++		let isBottomAxis = false;
++		let isVertValAxis = false;
+ 		let isTopExist = chartSpace && chartSpace.chart ? !!chartSpace.chart.title || (!!chartSpace.chart.legend && chartSpace.chart.legend.legendPos === Asc.c_oAscChartLegendShowSettings.top) : false;
+ 		let isVertAxisExist = false;
+ 		if(axId) {
+@@ -1017,6 +1025,9 @@ CChartsDrawer.prototype =
+ 				const bLeftVert = axId[i].axPos === AscFormat.AX_POS_L;
+ 				const bRigthVert = axId[i].axPos === AscFormat.AX_POS_R;
+ 				if (!axId[i].bDelete) {
++					if (axId[i].axPos === AscFormat.AX_POS_B) {
++						isBottomAxis = axId[i].tickLblPos !== AscFormat.TICK_LABEL_POSITION_NONE && axId[i].tickLblPos !== AscFormat.TICK_LABEL_POSITION_HIGH;
++					}
+ 					if (bLeftVert) {
+ 						isLeftAxis = axId[i].tickLblPos === AscFormat.TICK_LABEL_POSITION_NEXT_TO || axId[i].tickLblPos === AscFormat.TICK_LABEL_POSITION_LOW;
+ 						isRightAxis = axId[i].tickLblPos === AscFormat.TICK_LABEL_POSITION_HIGH;
+@@ -1029,6 +1040,10 @@ CChartsDrawer.prototype =
+ 				if (!axId[i].bDelete && axId[i].tickLblPos !== Asc.c_oAscTickLabelsPos.TICK_LABEL_POSITION_NONE && (bLeftVert || bRigthVert) && !isVertAxisExist) {
+ 					isVertAxisExist = true;
+ 				}
++				// A vertical axis of values has labels that stand above the plot; one of categories, as a bar chart's, none.
++				if (!axId[i].bDelete && axId[i].tickLblPos !== Asc.c_oAscTickLabelsPos.TICK_LABEL_POSITION_NONE && (bLeftVert || bRigthVert) && axId[i].getObjectType() === AscDFH.historyitem_type_ValAx) {
++					isVertValAxis = true;
++				}
+ 			}
+ 		}
+ 
+@@ -1127,9 +1142,14 @@ CChartsDrawer.prototype =
+ 		}
+ 
+ 		if((null === pieChart) || is3dChart) {
+-			left += this._getStandartMargin(isLeftAxis ? 1 : left, leftKey, leftTextLabels, 0) + leftKey + leftTextLabels;
+-			bottom += this._getStandartMargin(bottom, bottomKey, bottomTextLabels, 0) + bottomKey + bottomTextLabels;
+-			top += this._getStandartMargin(isTopExist ? top : 1, topKey, topTextLabels, topMainTitle) + topKey + topTextLabels + topMainTitle;
++			// Beside a vertical axis's title, as beside the frame (Office); under a horizontal one's, as it was.
++			var fLeftMargin = isLeftAxis && leftTextLabels && !leftKey ? this._getStandartMargin(1, 0, 0, 0) : this._getStandartMargin(isLeftAxis ? 1 : left, leftKey, leftTextLabels, 0);
++			left += fLeftMargin + leftKey + leftTextLabels;
++			// A legend above or below the labels: Office's gaps, to the frame and to the labels, and its inset.
++			var fLegendRow = 2 * OFFICE_CHART_GAP + OFFICE_LEGEND_ROW_INSET;
++			bottom += (bottomKey && isBottomAxis ? fLegendRow : this._getStandartMargin(isBottomAxis ? 1 : bottom, bottomKey, bottomTextLabels, 0)) + bottomKey + bottomTextLabels;
++			var fTopLabels = isVertValAxis ? 1 : (isTopExist ? top : 0);
++			top += (topKey && !topMainTitle && !topTextLabels ? fLegendRow : this._getStandartMargin(fTopLabels, topKey, topTextLabels, topMainTitle)) + topKey + topTextLabels + topMainTitle;
+ 			right += this._getStandartMargin(isRightAxis ? 1 : right, rightKey, rightTextLabels, 0) + rightKey + rightTextLabels;
+ 		}
+ 
+@@ -1302,7 +1322,8 @@ CChartsDrawer.prototype =
+ 		var result;
+ 
+ 		if (labelsMargin === 0 && keyMargin === 0 && textMargin === 0 && topMainTitleMargin === 0) {
+-			result = defMargin;
++			// Where nothing is, Office leaves 11 points.
++			result = 11 * 25.4 / 72;
+ 		} else if (labelsMargin !== 0 && keyMargin === 0 && textMargin === 0 && topMainTitleMargin === 0) {
+ 			result = defMargin / 2;
+ 		} else if (labelsMargin !== 0 && keyMargin === 0 && textMargin !== 0 && topMainTitleMargin === 0) {
+diff --git a/common/Drawings/Format/ChartSpace.js b/common/Drawings/Format/ChartSpace.js
+index c986281..0add2e6 100644
+--- a/common/Drawings/Format/ChartSpace.js
++++ b/common/Drawings/Format/ChartSpace.js
+@@ -1527,6 +1527,11 @@ function(window, undefined) {
+ 				let oTextPr = oLbl.tx.rich.content.Content[0].Get_CompiledPr2(false).TextPr;
+ 				AscCommon.g_oTextMeasurer.SetTextPr(oTextPr, oLbl.Get_Theme());
+ 				AscCommon.g_oTextMeasurer.SetFontSlot(AscWord.fontslot_ASCII, 1);
++				if(this.axis && this.axis.isVertical && !this.axis.isVertical()) {
++					// Under or over a horizontal axis, as Office's: 0.6 of the labels' size,
++					// measured for Arial and Calibri from 8 to 18 points.
++					return 0.6 * oTextPr.FontSize * (25.4 / 72) * dStakeOffset;
++				}
+ 				let oInfo = AscCommon.g_oTextMeasurer.Measure2Code("A".charCodeAt(0));
+ 				let dHeight = 0.8*oInfo.Height;
+ 				return dHeight + (dHeight / 2 ) * dStakeOffset;
+-- 
+2.55.0
+
