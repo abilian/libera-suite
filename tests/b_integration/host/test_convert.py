@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
+import itertools
 import re
 import shutil
 import struct
@@ -22,6 +23,7 @@ from support import ScriptedShell, probes, repo_root
 from support.blank import with_body
 from support.charts import (
     chart_docx,
+    labelled_ring,
     linked_as_chart_docx,
     percent_pie,
     sample_columns,
@@ -2899,6 +2901,104 @@ def test_a_charts_plot_area_is_where_offices_is(tmp_path):
     }
     frame = 3200400 / 12700  # the drawing's height, in points
     assert tops["0"] - tops["6"] == pytest.approx(frame - 38.7, abs=1.5)
+
+
+def _chart_words(
+    tmp_path, chart: str, size=(5486400, 3200400)
+) -> list[tuple[float, float, str]]:
+    """`chart` in a document, printed: its words, as (left, top, text)."""
+    document = tmp_path / "chart.docx"
+    chart_docx(payload_mod.resolve().root, document, chart, size)
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "chart.pdf"
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+    return [
+        (float(left), float(top), word)
+        for left, top, word in re.findall(
+            r'xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>([^<]*)</word>', word_boxes(pdf)
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("chart", "size", "labels"),
+    [
+        # 468 points wide, as many steps as a vertical axis: 43 points apart.
+        (
+            sample_columns("bar", top=4.5, categories=("A", "B", "C", "D")),
+            (468, 252),
+            "0 0.5 1 1.5 2 2.5 3 3.5 4 4.5 5",
+        ),
+        # PowerPoint's sample as bars, 300 by 200 points: 1 apart would be 35.
+        (sample_columns("bar"), (300, 200), "0 2 4 6"),
+    ],
+    ids=["wide", "short"],
+)
+def test_a_horizontal_value_axis_steps_as_offices(tmp_path, chart, size, labels):
+    """Office gives a horizontal value axis the step it gives a vertical one,
+    then widens it until its labels are 3 to 3.3 times their size apart
+    (measured in PowerPoint, 2026-11-27, from 150 to 750 points long). Ours
+    widened every horizontal axis, and never for its length: bars of 4.5
+    went by 1, and a short axis by 1, its labels crowded."""
+    width, height = size
+    said = _chart_words(tmp_path, chart, (width * 12700, height * 12700))
+
+    numbers = [
+        (left, top, word) for left, top, word in said if re.fullmatch(r"[\d.]+", word)
+    ]
+    # The axis's row, under the bars; the categories' numbers are beside them.
+    bottom = max(top for _, top, _ in numbers)
+    axis = sorted((left, word) for left, top, word in numbers if top == bottom)
+    assert " ".join(word for _, word in axis) == labels
+
+
+def test_a_legends_entries_are_as_far_apart_as_offices(tmp_path):
+    """Office puts a column of legend entries 4.8 points further apart than
+    their text is tall: 19.2 points for Arial at 12 (PowerPoint, 2026-11-27,
+    from 9 to 18 points). Ours were the text's height apart, 13.8."""
+    said = _chart_words(tmp_path, sample_columns(legend="r"))
+
+    tops = sorted(top for _, top, word in said if word == "Series")
+    assert len(tops) == 3
+    assert [b - a for a, b in itertools.pairwise(tops)] == pytest.approx(
+        [19.2, 19.2], abs=1
+    )
+
+
+def test_a_doughnut_is_as_large_as_a_pie(tmp_path):
+    """Office draws a doughnut as large as a pie in the same frame, both 0.866
+    of the size they have without labels when their labels are not inside the
+    slices (PowerPoint, 2026-11-27, from 250 to 430 points wide): here 11
+    points from the frame, 252 high, so 199 points across. Ours shrank a pie
+    to 0.85, and a doughnut not at all, 230 points."""
+    pdftoppm = shutil.which("pdftoppm")
+    if pdftoppm is None:
+        pytest.skip("no pdftoppm to draw the PDF's page")
+    widths = []
+    for name, hole in (("pie", None), ("doughnut", 50)):
+        document = tmp_path / f"{name}.docx"
+        chart_docx(payload_mod.resolve().root, document, labelled_ring(hole))
+        words = open_in(apps.WORDS, document, tmp_path / name)
+        pdf = tmp_path / f"{name}.pdf"
+        export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+        subprocess.run(
+            [
+                pdftoppm,
+                "-png",
+                "-r",
+                "72",
+                "-singlefile",
+                str(pdf),
+                str(tmp_path / name),
+            ],
+            check=True,
+        )
+        box = colour_box(str(tmp_path / f"{name}.png"), (255, 0, 0))
+        assert box is not None, f"no {name}"
+        left, _, right, _ = box
+        widths.append(right - left + 1)
+
+    assert widths == pytest.approx([0.866 * (3200400 / 12700 - 22)] * 2, abs=1.5)
 
 
 def _inflated(raw: bytes) -> str:

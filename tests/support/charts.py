@@ -351,41 +351,90 @@ def percent_pie(values: tuple[float, ...], format_code: str | None = None) -> st
     )
 
 
-def sample_columns() -> str:
+def sample_columns(
+    bar_dir: str = "col",
+    legend: str | None = None,
+    top: float = 5,
+    categories: tuple[str, ...] = (
+        "Category 1",
+        "Category 2",
+        "Category 3",
+        "Category 4",
+    ),
+) -> str:
     """PowerPoint's sample columns, three series in four categories, with its
     default text, Arial at 11.97 points, gridlines, and neither title nor
-    legend: an axis of 0 to 6."""
+    legend: an axis of 0 to 6. As bars with `bar_dir` "bar"; with a legend
+    at `legend` ("r", "b"); its values scaled to reach `top`; the categories
+    named `categories`."""
     values = ((4.3, 2.5, 3.5, 4.5), (2.4, 4.4, 1.8, 2.8), (2, 2, 3, 5))
     series = "".join(
         f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/>'
+        f"<c:tx><c:v>Series {i + 1}</c:v></c:tx>"
         '<c:cat><c:strLit><c:ptCount val="4"/>'
         + "".join(
-            f'<c:pt idx="{k}"><c:v>Category {k + 1}</c:v></c:pt>' for k in range(4)
+            f'<c:pt idx="{k}"><c:v>{name}</c:v></c:pt>'
+            for k, name in enumerate(categories)
         )
         + '</c:strLit></c:cat><c:val><c:numLit><c:ptCount val="4"/>'
-        + "".join(f'<c:pt idx="{k}"><c:v>{v}</c:v></c:pt>' for k, v in enumerate(row))
+        + "".join(
+            f'<c:pt idx="{k}"><c:v>{round(v * top / 5, 6)}</c:v></c:pt>'
+            for k, v in enumerate(row)
+        )
         + "</c:numLit></c:val></c:ser>"
         for i, row in enumerate(values)
+    )
+    category_at, value_at = ("l", "b") if bar_dir == "bar" else ("b", "l")
+    key = (
+        f'<c:legend><c:legendPos val="{legend}"/><c:overlay val="0"/></c:legend>'
+        if legend
+        else ""
     )
     return (
         f'<c:chartSpace xmlns:c="{CHART}"'
         ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
         '<c:chart><c:autoTitleDeleted val="1"/>'
-        '<c:plotArea><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>'
+        f'<c:plotArea><c:barChart><c:barDir val="{bar_dir}"/><c:grouping val="clustered"/>'
         f'{series}<c:axId val="1"/><c:axId val="2"/></c:barChart>'
-        '<c:catAx><c:axId val="1"/><c:scaling/><c:delete val="0"/><c:axPos val="b"/>'
+        f'<c:catAx><c:axId val="1"/><c:scaling/><c:delete val="0"/><c:axPos val="{category_at}"/>'
         '<c:crossAx val="2"/></c:catAx>'
-        '<c:valAx><c:axId val="2"/><c:scaling/><c:delete val="0"/><c:axPos val="l"/>'
+        f'<c:valAx><c:axId val="2"/><c:scaling/><c:delete val="0"/><c:axPos val="{value_at}"/>'
         '<c:majorGridlines/><c:crossAx val="1"/></c:valAx>'
-        '</c:plotArea><c:plotVisOnly val="1"/></c:chart>'
+        f'</c:plotArea>{key}<c:plotVisOnly val="1"/></c:chart>'
         '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1197">'
         '<a:latin typeface="Arial"/></a:defRPr></a:pPr>'
         '<a:endParaRPr lang="en-US"/></a:p></c:txPr></c:chartSpace>'
     )
 
 
-def chart_docx(payload: pathlib.Path, path: pathlib.Path, chart: str) -> None:
-    """The blank, holding `chart`, a chart part's XML."""
+def labelled_ring(hole: int | None = None) -> str:
+    """One red slice, the whole pie, labelled with its percentage; a
+    doughnut whose hole is `hole` per cent of it, if there is one."""
+    kind = "doughnutChart" if hole else "pieChart"
+    return (
+        f'<c:chartSpace xmlns:c="{CHART}"'
+        ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        f'<c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:{kind}>'
+        '<c:varyColors val="0"/><c:ser><c:idx val="0"/><c:order val="0"/>'
+        '<c:spPr><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></c:spPr>'
+        '<c:dLbls><c:showLegendKey val="0"/><c:showVal val="0"/><c:showCatName val="0"/>'
+        '<c:showSerName val="0"/><c:showPercent val="1"/><c:showBubbleSize val="0"/></c:dLbls>'
+        '<c:val><c:numLit><c:ptCount val="1"/><c:pt idx="0"><c:v>1</c:v></c:pt>'
+        "</c:numLit></c:val></c:ser>"
+        '<c:firstSliceAng val="0"/>'
+        + (f'<c:holeSize val="{hole}"/>' if hole else "")
+        + f"</c:{kind}></c:plotArea>"
+        '<c:plotVisOnly val="1"/></c:chart></c:chartSpace>'
+    )
+
+
+def chart_docx(
+    payload: pathlib.Path,
+    path: pathlib.Path,
+    chart: str,
+    size: tuple[int, int] = (5486400, 3200400),
+) -> None:
+    """The blank, holding `chart`, a chart part's XML, `size` EMU large."""
     part = "word/charts/chart1.xml"
     drawing_docx(
         payload,
@@ -398,6 +447,6 @@ def chart_docx(payload: pathlib.Path, path: pathlib.Path, chart: str) -> None:
             rels=f'<Relationship Id="rIdChart" Type="{CHART_REL}" Target="charts/chart1.xml"/>',
             parts={part: chart.encode()},
             types=f'<Override PartName="/{part}" ContentType="{CHART_TYPE}"/>',
-            size=(5486400, 3200400),
+            size=size,
         ),
     )

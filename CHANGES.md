@@ -45,6 +45,9 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **A chart's title with no text of its own reads "Chart Title"**, and an axis's "Axis Title", as in Office: a PDF said "Diagram Title", "X Axis" and "Y Axis".
 - **A pie's percentages add up to 100**, rounded as Office rounds them: each was rounded on its own, and four slices could make 101. A percentage format given to the labels, such as one decimal, is used.
 - **Charts are laid out as in Office**: the plot, its labels, the title and the legend where Office puts them. The plot was 5 to 8 points smaller and moved, and the legend nearer the edge.
+- **A bar chart's axis counts as Office's**: by the step a column chart would have, wider only where the labels would crowd. Bars went by twice Office's step, and a short axis's labels crowded; a 100 % bar chart could reach 150 %.
+- **Legends are drawn as in Office**: smaller keys, nearer their text, and entries in a column further apart; a legend at the side is centred under the title. A scatter chart's legend shows a marker without a line where its series have none.
+- **Pies and doughnuts are of Office's size**: a doughnut was a third larger than a pie beside it, and a pie with labels slightly smaller than Office's.
 - **A sheet fitted to its page's width prints at Excel's scale**: it was made smaller, by the width of row headings it does not print.
 - **Columns of a workbook print as wide as in Excel**, to the printer's dot: a page took a column more than Excel's, where the columns were counted in whole pixels. Pages are cut where Excel cuts them in 86 % of the sheets measured.
 - **A workbook's footer prints its file name** where it asks for it (`&F`), in a PDF made by converting or saving; it printed nothing.

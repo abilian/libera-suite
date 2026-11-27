@@ -1,0 +1,74 @@
+From 13bfc45a6e57f2f10208d7efecdf2dc1233dd202 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 23:47:49 +0100
+Subject: [PATCH] Charts: a horizontal value axis's step as in Office
+
+Office gives a horizontal value axis the step it gives a vertical one,
+then widens it until its labels are 3 to 3.3 times their size apart.
+Ours widened every horizontal axis by a tenth whatever its length, so
+bars of 4.5 or 100 % went by twice Office's step, and kept a short
+axis's step however crowded its labels. The widening also carried a
+stacked percentage past 100 %, which it now keeps as its end.
+---
+ common/Charts/ChartsDrawer.js        |  9 +++------
+ common/Drawings/Format/ChartSpace.js | 17 +++++++++++++++--
+ 2 files changed, 18 insertions(+), 8 deletions(-)
+
+diff --git a/common/Charts/ChartsDrawer.js b/common/Charts/ChartsDrawer.js
+index 4c0ea91..be24803 100644
+--- a/common/Charts/ChartsDrawer.js
++++ b/common/Charts/ChartsDrawer.js
+@@ -2275,12 +2275,9 @@ CChartsDrawer.prototype =
+ 				bIsManualStep = true;
+ 			} else {
+ 				//было следующее условие - isOx || c_oChartTypes.HBar === this.calcProp.type
+-				if (isOx /*&& !isScatter && axisMin !== 0 && axisMax !== 0*/) {
+-					_step = t._getStep(firstDegree.val + (firstDegree.val / 10) * 1.1111);
+-					// _step = t._getStep(firstDegree.val);
+-				} else {
+-					_step = t._getStep(firstDegree.val);
+-				}
++				// A horizontal axis starts from the same step as a vertical one, as in Office;
++				// CLabelsParameters.recalculateLabels widens it when the axis is short.
++				_step = t._getStep(firstDegree.val);
+ 
+ 				_step = _step * firstDegree.numPow;
+ 			}
+diff --git a/common/Drawings/Format/ChartSpace.js b/common/Drawings/Format/ChartSpace.js
+index 0add2e6..70350af 100644
+--- a/common/Drawings/Format/ChartSpace.js
++++ b/common/Drawings/Format/ChartSpace.js
+@@ -14056,6 +14056,13 @@ function(window, undefined) {
+ 				const minMaxResult = oChartsDrawer._getTrueMinMax(axisMin, axisMax, isStackedType, isScatterType, manualMax);
+ 				axisMax = manualMax !== null && manualMax !== undefined ? manualMax : minMaxResult.max;
+ 				axisMin = manualMin !== null && manualMin !== undefined ? manualMin : minMaxResult.min;
++				if (isStackedType) {
++					// Percentages: the axis keeps the ends it had, 100 % at most. The scale ends at
++					// the first step past axisMax, so half the old step under its end.
++					const aScale = oLabelsBox.axis.scale;
++					axisMax = Math.min(axisMax, aScale[aScale.length - 1] - (aScale[1] - aScale[0]) / 2);
++					axisMin = Math.max(axisMin, aScale[0]);
++				}
+ 				return oChartsDrawer._getArrayDataValues(newStep, axisMin, axisMax, manualMin, manualMax, false);
+ 			} else {
+ 				return oLabelsBox.chartSpace.chartObj._getArrayDataValues(newStep, axisMin, axisMax, manualMin, manualMax, false);
+@@ -14070,8 +14077,14 @@ function(window, undefined) {
+ 		const labelWidth = Math.max(oLabelsBox.maxMinWidth, this.minLabelWidth);
+ 
+ 
+-		// find nLabelCount
+-		const nLabelCount = fAxisLength > 0 && fAxisLength >= labelWidth ? Math.floor( fAxisLength/ labelWidth) : 1;
++		// find nLabelCount, and no more than Office's: labels at least 3.2 times their size apart
++		// (between 2.93 and 3.34, measured from 150 to 750 points long, at 12 and 18 points).
++		let nLabelCount = fAxisLength > 0 && fAxisLength >= labelWidth ? Math.floor( fAxisLength/ labelWidth) : 1;
++		const oFirstLabel = oLabelsBox.aLabels.find(function (oLbl) { return !!oLbl; });
++		if (oFirstLabel && fAxisLength > 0) {
++			const dFontSize = oFirstLabel.tx.rich.content.Content[0].Get_CompiledPr2(false).TextPr.FontSize;
++			nLabelCount = Math.min(nLabelCount, Math.floor(fAxisLength / (3.2 * dFontSize * 25.4 / 72)) + 1);
++		}
+ 
+ 		// find minimum tick skip
+ 		const lastNum = oLabelsBox.axis.scale[oLabelsBox.axis.scale.length - 1];
+-- 
+2.55.0
+

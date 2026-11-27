@@ -1,0 +1,291 @@
+From 2e04759499d6e97b375b1a4e1e8e82577f55d231 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 23:47:56 +0100
+Subject: [PATCH] Charts: legends laid out as in Office
+
+Office's legend keys are half their text's size and 0.22 of it from
+the text, a line's 19.2 points long, a marker alone where a series has
+no line; entries in a column are 4.8 points further apart than their
+text is tall, those in a row spread over their widest's width and 1.3
+of the text's size each; a legend at the side is centred under the
+title and 11.5 points from the plot. Ours had keys of 0.57 and lines of
+21.8, entries the text's height apart, and the plot 3 points from a
+legend on the right.
+---
+ common/Charts/ChartsDrawer.js        | 15 ++++--
+ common/Drawings/Format/ChartSpace.js | 72 +++++++++++++++++-----------
+ 2 files changed, 54 insertions(+), 33 deletions(-)
+
+diff --git a/common/Charts/ChartsDrawer.js b/common/Charts/ChartsDrawer.js
+index be24803..6023861 100644
+--- a/common/Charts/ChartsDrawer.js
++++ b/common/Charts/ChartsDrawer.js
+@@ -890,12 +890,16 @@ CChartsDrawer.prototype =
+ 		// Office's: 6.5 points from the frame, and a row of entries 2.5 points inside its
+ 		// box, above and below, which ours does not have.
+ 		var fSide = OFFICE_CHART_GAP, fRow = OFFICE_CHART_GAP + OFFICE_LEGEND_ROW_INSET;
++		// On either side, centred in what the title leaves (Office's).
++		var oTitle = legend.parent.title;
++		var fUnderTitle = oTitle && !oTitle.overlay ? OFFICE_CHART_GAP + oTitle.extY : 0;
++		var fSideY = (fUnderTitle + this.calcProp.heightCanvas / this.calcProp.pxToMM) / 2 - heightLegend / 2;
+ 		var nLegendPos = legend.legendPos !== null ? legend.legendPos : c_oAscChartLegendShowSettings.right;
+ 		switch (nLegendPos) {
+ 			case c_oAscChartLegendShowSettings.left:
+ 			case c_oAscChartLegendShowSettings.leftOverlay: {
+ 				x = fSide;
+-				y = this.calcProp.heightCanvas / 2 / this.calcProp.pxToMM - heightLegend / 2;
++				y = fSideY;
+ 				break;
+ 			}
+ 			case c_oAscChartLegendShowSettings.top: {
+@@ -910,7 +914,7 @@ CChartsDrawer.prototype =
+ 			case c_oAscChartLegendShowSettings.right:
+ 			case c_oAscChartLegendShowSettings.rightOverlay: {
+ 				x = this.calcProp.widthCanvas / this.calcProp.pxToMM - fSide - widthLegend;
+-				y = (this.calcProp.heightCanvas / 2) / this.calcProp.pxToMM - heightLegend / 2;
++				y = fSideY;
+ 				break;
+ 			}
+ 			case c_oAscChartLegendShowSettings.bottom: {
+@@ -1143,14 +1147,17 @@ CChartsDrawer.prototype =
+ 
+ 		if((null === pieChart) || is3dChart) {
+ 			// Beside a vertical axis's title, as beside the frame (Office); under a horizontal one's, as it was.
+-			var fLeftMargin = isLeftAxis && leftTextLabels && !leftKey ? this._getStandartMargin(1, 0, 0, 0) : this._getStandartMargin(isLeftAxis ? 1 : left, leftKey, leftTextLabels, 0);
++			// Beside a legend on the left, Office's gaps: to the frame, and to the labels.
++			var fLeftMargin = isLeftAxis && leftTextLabels && !leftKey ? this._getStandartMargin(1, 0, 0, 0) : leftKey && !leftTextLabels ? 2 * OFFICE_CHART_GAP : this._getStandartMargin(isLeftAxis ? 1 : left, leftKey, leftTextLabels, 0);
+ 			left += fLeftMargin + leftKey + leftTextLabels;
+ 			// A legend above or below the labels: Office's gaps, to the frame and to the labels, and its inset.
+ 			var fLegendRow = 2 * OFFICE_CHART_GAP + OFFICE_LEGEND_ROW_INSET;
+ 			bottom += (bottomKey && isBottomAxis ? fLegendRow : this._getStandartMargin(isBottomAxis ? 1 : bottom, bottomKey, bottomTextLabels, 0)) + bottomKey + bottomTextLabels;
+ 			var fTopLabels = isVertValAxis ? 1 : (isTopExist ? top : 0);
+ 			top += (topKey && !topMainTitle && !topTextLabels ? fLegendRow : this._getStandartMargin(fTopLabels, topKey, topTextLabels, topMainTitle)) + topKey + topTextLabels + topMainTitle;
+-			right += this._getStandartMargin(isRightAxis ? 1 : right, rightKey, rightTextLabels, 0) + rightKey + rightTextLabels;
++			// A legend on the right is 6.5 points from the frame and 11.5 from the plot (Office's).
++			var fRightMargin = rightKey && !rightTextLabels && !isRightAxis && !right ? OFFICE_CHART_GAP + 11.5 * 25.4 / 72 : this._getStandartMargin(isRightAxis ? 1 : right, rightKey, rightTextLabels, 0);
++			right += fRightMargin + rightKey + rightTextLabels;
+ 		}
+ 
+ 		var pxLeft = calculateLeft ? calculateLeft * pxToMM : left * pxToMM;
+diff --git a/common/Drawings/Format/ChartSpace.js b/common/Drawings/Format/ChartSpace.js
+index 70350af..0ea3884 100644
+--- a/common/Drawings/Format/ChartSpace.js
++++ b/common/Drawings/Format/ChartSpace.js
+@@ -8191,9 +8191,21 @@ function(window, undefined) {
+ 			var marker_size;
+ 			var distance_to_text;
+ 			var line_marker_width;
++			// Office's legend, measured in points from 9 to 18: a line's key 19.2 long and 2.1 from
++			// its text; a square's half the text's size, and 0.22 of it from the text. Entries in a
++			// column 4.8 inside the box on the left, 3.55 on the right, and 4.8 apart; in a row, 1.3
++			// of the size more per entry spread between them; in rows, 0.28 of it before each.
++			var fPt = 25.4 / 72;
++			var fLegendLead = 4.8 * fPt, fLegendTrail = 3.55 * fPt, fLegendEntryGap = 4.8 * fPt;
++			var fRowSpace = 1.3 * max_font_size * fPt, fGridLead = 0.28 * max_font_size * fPt;
+ 			if (b_line_series) {
+ 				marker_size = 2.5;
+-				line_marker_width = 7.7;//Пока так
++				// Series drawn with markers and no line have the marker alone for a key, as in Office.
++				var bLineShown = calc_entryes.some(function (oEntry) {
++					var oLine = oEntry.calcMarkerUnion && oEntry.calcMarkerUnion.lineMarker;
++					return oLine && oLine.pen && oLine.pen.isVisible();
++				});
++				line_marker_width = bLineShown ? 19.2 * fPt : marker_size;
+ 				for (i = 0; i < calc_entryes.length; ++i) {
+ 					calc_entry = calc_entryes[i];
+ 					if (calc_entry.calcMarkerUnion.lineMarker) {
+@@ -8219,18 +8231,18 @@ function(window, undefined) {
+ 						calc_entryes[i].calcMarkerUnion.marker.extY = marker_size;
+ 					}
+ 				}
+-				distance_to_text = 0.5;
++				distance_to_text = 2.1 * fPt;
+ 			} else {
+-				marker_size = 0.2 * max_font_size;
++				marker_size = 0.5 * max_font_size * fPt;
+ 				for (i = 0; i < calc_entryes.length; ++i) {
+ 					if (!calc_entryes[i].calcMarkerUnion || !calc_entryes[i].calcMarkerUnion.marker || !calc_entryes[i].calcMarkerUnion.marker.spPr || !calc_entryes[i].calcMarkerUnion.marker.spPr.geometry) {
+ 						continue;
+ 					}
+ 					calc_entryes[i].calcMarkerUnion.marker.spPr.geometry.Recalculate(marker_size, marker_size);
+ 				}
+-				distance_to_text = marker_size * 0.7;
++				distance_to_text = 0.22 * max_font_size * fPt;
+ 			}
+-			var left_inset = marker_size + 3 * distance_to_text;
++			var left_inset = fLegendLead + marker_size + distance_to_text + fLegendTrail;
+ 
+ 			var legend_width, legend_height;
+ 			var fFixedWidth = null, fFixedHeight = null;
+@@ -8285,7 +8297,7 @@ function(window, undefined) {
+ 					var sizes = this.getChartSizes();
+ 					max_legend_height = sizes.h;
+ 					if (b_line_series) {
+-						left_inset = line_marker_width + 3 * distance_to_text;
++						left_inset = fLegendLead + line_marker_width + distance_to_text + fLegendTrail;
+ 						var content_width = max_legend_width - left_inset;
+ 						if (content_width <= 0)
+ 							content_width = 0.01;
+@@ -8316,8 +8328,8 @@ function(window, undefined) {
+ 						var height_summ = 0;
+ 						var height_summ2 = 0;
+ 						for (i = 0; i < arr_heights2.length; ++i) {
+-							height_summ += arr_heights2[i];
+-							height_summ2 += arr_heights[i];
++							height_summ += arr_heights2[i] + (i > 0 ? fLegendEntryGap : 0);
++							height_summ2 += arr_heights[i] + (i > 0 ? fLegendEntryGap : 0);
+ 							if (height_summ > max_legend_height) {
+ 								cut_index = i;
+ 								break;
+@@ -8325,7 +8337,7 @@ function(window, undefined) {
+ 						}
+ 						if (AscFormat.isRealNumber(cut_index)) {
+ 							if (cut_index > 0) {
+-								legend_height = height_summ2 - arr_heights[cut_index];
++								legend_height = height_summ2 - arr_heights[cut_index] - fLegendEntryGap;
+ 							} else {
+ 								legend_height = max_legend_height;
+ 							}
+@@ -8341,8 +8353,8 @@ function(window, undefined) {
+ 						calc_entryes.splice(cut_index, calc_entryes.length - cut_index);
+ 						for (i = 0; i < cut_index && i < calc_entryes.length; ++i) {
+ 							calc_entry = calc_entryes[i];
+-							this.layoutLegendEntry(calc_entry, distance_to_text, summ_h, distance_to_text);
+-							summ_h += arr_heights[i];
++							this.layoutLegendEntry(calc_entry, fLegendLead, summ_h, distance_to_text);
++							summ_h += arr_heights[i] + fLegendEntryGap;
+ 						}
+ 						legend.setPosition(0, 0);
+ 					} else {
+@@ -8387,8 +8399,8 @@ function(window, undefined) {
+ 						var height_summ = 0;
+ 						var height_summ2 = 0;
+ 						for (i = 0; i < arr_heights.length; ++i) {
+-							height_summ += arr_heights2[i];
+-							height_summ2 += arr_heights[i];
++							height_summ += arr_heights2[i] + (i > 0 ? fLegendEntryGap : 0);
++							height_summ2 += arr_heights[i] + (i > 0 ? fLegendEntryGap : 0);
+ 							if (height_summ > max_legend_height) {
+ 								cut_index = i;
+ 								break;
+@@ -8398,7 +8410,7 @@ function(window, undefined) {
+ 
+ 						if (AscFormat.isRealNumber(cut_index)) {
+ 							if (cut_index > 0) {
+-								legend_height = height_summ2 - arr_heights[cut_index];
++								legend_height = height_summ2 - arr_heights[cut_index] - fLegendEntryGap;
+ 							} else {
+ 								legend_height = max_legend_height;
+ 							}
+@@ -8432,15 +8444,15 @@ function(window, undefined) {
+ 							calc_entryes.splice(cut_index, calc_entryes.length - cut_index);
+ 							for (i = 0; i < cut_index && i < calc_entryes.length; ++i) {
+ 								calc_entry = calc_entryes[i];
+-								this.layoutLegendEntry(calc_entry, distance_to_text, summ_h, distance_to_text);
+-								summ_h += arr_heights[i];
++								this.layoutLegendEntry(calc_entry, fLegendLead, summ_h, distance_to_text);
++								summ_h += arr_heights[i] + fLegendEntryGap;
+ 							}
+ 						} else {
+ 							calc_entryes.splice(0, calc_entryes.length - cut_index);
+ 							for (i = calc_entryes.length - 1; i > -1; --i) {
+ 								calc_entry = calc_entryes[i];
+-								this.layoutLegendEntry(calc_entry, distance_to_text, summ_h, distance_to_text);
+-								summ_h += arr_heights[i];
++								this.layoutLegendEntry(calc_entry, fLegendLead, summ_h, distance_to_text);
++								summ_h += arr_heights[i] + fLegendEntryGap;
+ 							}
+ 						}
+ 
+@@ -8484,7 +8496,7 @@ function(window, undefined) {
+ 						oCurEntry = calc_entryes[i];
+ 						var fWidth = oCurEntry.txBody.getMaxContentWidth(20000, true);
+ 						aWidths.push(fWidth);
+-						fCurEntryWidth = distance_to_text + fMarkerWidth + distance_to_text + fWidth;
++						fCurEntryWidth = fMarkerWidth + distance_to_text + fWidth;
+ 						if (fMaxEntryWidth < fCurEntryWidth) {
+ 							fMaxEntryWidth = fCurEntryWidth;
+ 						}
+@@ -8502,7 +8514,8 @@ function(window, undefined) {
+ 							fLegendWidth = fFixedWidth;
+ 							fLegendHeight = fFixedHeight;
+ 						} else {
+-							fLegendWidth = fSummWidth;
++							// Office's row: as wide as its widest entry and the space, for each.
++							fLegendWidth = Math.min(fMaxLegendWidth, calc_entryes.length * (fMaxEntryWidth + fRowSpace));
+ 							fLegendHeight = Math.max.apply(Math, aHeights);
+ 						}
+ 						fDistanceBetweenLabels = (fLegendWidth - fSummWidth) / (calc_entryes.length + 1);
+@@ -8512,14 +8525,14 @@ function(window, undefined) {
+ 						for (i = 0; i < calc_entryes.length; ++i) {
+ 							fCurPosX += fDistanceBetweenLabels;
+ 							oCurEntry = calc_entryes[i];
+-							this.layoutLegendEntry(oCurEntry, fCurPosX + distance_to_text, Math.max(0, fLegendHeight / 2.0 - aHeights[i] / 2.0), distance_to_text);
+-							fCurPosX += distance_to_text + fMarkerWidth + distance_to_text + aWidths[i];
++							this.layoutLegendEntry(oCurEntry, fCurPosX, Math.max(0, fLegendHeight / 2.0 - aHeights[i] / 2.0), distance_to_text);
++							fCurPosX += fMarkerWidth + distance_to_text + aWidths[i];
+ 						}
+ 
+ 						legend.setPosition(0, 0);
+ 					} else {
+ 						if (fMaxLegendWidth < fMaxEntryWidth) {
+-							var fTextWidth = Math.max(1.0, fMaxLegendWidth - distance_to_text - fMarkerWidth - distance_to_text);
++							var fTextWidth = Math.max(1.0, fMaxLegendWidth - fGridLead - fMarkerWidth - distance_to_text);
+ 							fMaxEntryWidth = 0.0;
+ 							fMaxEntryHeight = 0.0;
+ 							aWidths.length = 0;
+@@ -8528,7 +8541,7 @@ function(window, undefined) {
+ 								oCurEntry = calc_entryes[i];
+ 								var fWidth = oCurEntry.txBody.getMaxContentWidth(fTextWidth, true);
+ 								aWidths.push(fWidth);
+-								fCurEntryWidth = distance_to_text + fMarkerWidth + distance_to_text + fWidth;
++								fCurEntryWidth = fMarkerWidth + distance_to_text + fWidth;
+ 								if (fMaxEntryWidth < fCurEntryWidth) {
+ 									fMaxEntryWidth = fCurEntryWidth;
+ 								}
+@@ -8542,6 +8555,7 @@ function(window, undefined) {
+ 								fSummWidth += fCurEntryWidth;
+ 							}
+ 						}
++						fMaxEntryWidth += fGridLead;
+ 						var nColsCount = Math.max(1, (fMaxLegendWidth / fMaxEntryWidth) >> 0);
+ 						var nMaxRowsCount = Math.max(1, (fMaxLegendHeight / fMaxEntryHeight) >> 0);
+ 						var nMaxEntriesCount = nColsCount * nMaxRowsCount;
+@@ -8550,7 +8564,7 @@ function(window, undefined) {
+ 							aWidths.splice(nMaxEntriesCount, aWidths.length - nMaxEntriesCount);
+ 							aHeights.splice(nMaxEntriesCount, aHeights.length - nMaxEntriesCount);
+ 							aHeights2.splice(nMaxEntriesCount, aHeights2.length - nMaxEntriesCount);
+-							fMaxEntryWidth = distance_to_text + fMarkerWidth + distance_to_text + Math.max.apply(Math, aWidths);
++							fMaxEntryWidth = fGridLead + fMarkerWidth + distance_to_text + Math.max.apply(Math, aWidths);
+ 							fMaxEntryHeight = Math.max.apply(Math, aHeights2);
+ 						}
+ 						var nRowsCount = Math.ceil(calc_entryes.length / nColsCount);
+@@ -8559,10 +8573,10 @@ function(window, undefined) {
+ 							fLegendHeight = fFixedHeight;
+ 						} else {
+ 							fLegendWidth = fMaxEntryWidth * nColsCount;
+-							fLegendHeight = nRowsCount * Math.max.apply(Math, aHeights);
++							fLegendHeight = nRowsCount * Math.max.apply(Math, aHeights) + (nRowsCount - 1) * fLegendEntryGap;
+ 						}
+ 						fDistanceBetweenLabels = (fLegendWidth - nColsCount * fMaxEntryWidth) / nColsCount;
+-						fVertDistanceBetweenLabels = (fLegendHeight - nRowsCount * Math.max.apply(Math, aHeights)) / nRowsCount;
++						fVertDistanceBetweenLabels = (fLegendHeight - nRowsCount * Math.max.apply(Math, aHeights) - (nRowsCount - 1) * fLegendEntryGap) / nRowsCount;
+ 						legend.extX = fLegendWidth;
+ 						legend.extY = fLegendHeight;
+ 						fCurPosY = fVertDistanceBetweenLabels / 2.0;
+@@ -8571,10 +8585,10 @@ function(window, undefined) {
+ 							for (j = 0; j < nColsCount && (i * nColsCount + j) < calc_entryes.length; ++j) {
+ 								var nEntryIndex = i * nColsCount + j;
+ 								oCurEntry = calc_entryes[nEntryIndex];
+-								this.layoutLegendEntry(oCurEntry, fCurPosX + distance_to_text, Math.max(0, fCurPosY + Math.max.apply(Math, aHeights) / 2.0 - aHeights[nEntryIndex] / 2.0), distance_to_text);
++								this.layoutLegendEntry(oCurEntry, fCurPosX + fGridLead, Math.max(0, fCurPosY + Math.max.apply(Math, aHeights) / 2.0 - aHeights[nEntryIndex] / 2.0), distance_to_text);
+ 								fCurPosX += (fMaxEntryWidth + fDistanceBetweenLabels);
+ 							}
+-							fCurPosY += (Math.max.apply(Math, aHeights) + fVertDistanceBetweenLabels);
++							fCurPosY += (Math.max.apply(Math, aHeights) + fLegendEntryGap + fVertDistanceBetweenLabels);
+ 						}
+ 						legend.setPosition(0, 0);
+ 					}
+-- 
+2.55.0
+

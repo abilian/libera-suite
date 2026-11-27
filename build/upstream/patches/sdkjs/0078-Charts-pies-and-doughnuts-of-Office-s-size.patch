@@ -1,0 +1,94 @@
+From 8c64bdcea99cae2d1f5944df7dd3109e52be4a29 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 23:47:56 +0100
+Subject: [PATCH] Charts: pies and doughnuts of Office's size
+
+Office leaves 11 points around a pie, 5.2 more for a title, 10.8 for a
+legend in a row and 7 for one beside it, and draws a pie or a doughnut
+whose labels are not inside its slices at 0.866 of that size. Ours
+shrank a pie to 0.85 and a doughnut not at all, a third larger than
+Office's, and kept the margins of the screen's pixels.
+---
+ common/Charts/ChartsDrawer.js | 44 ++++++++++++++++++++---------------
+ 1 file changed, 25 insertions(+), 19 deletions(-)
+
+diff --git a/common/Charts/ChartsDrawer.js b/common/Charts/ChartsDrawer.js
+index 6023861..6c1c74f 100644
+--- a/common/Charts/ChartsDrawer.js
++++ b/common/Charts/ChartsDrawer.js
+@@ -1113,11 +1113,14 @@ CChartsDrawer.prototype =
+ 		}
+ 		var is3dChart = this._isSwitchCurrent3DChart(chartSpace);
+ 		if(!is3dChart && null !== pieChart) {
+-			//вычисляем истинную(первоначальную) ширину и высоту диаграммы
+-			left = this._getStandartMargin(left, leftKey, leftTextLabels, 0) + leftKey + leftTextLabels;
+-			bottom = this._getStandartMargin(bottom, bottomKey, bottomTextLabels, 0) + bottomKey + bottomTextLabels;
+-			top = this._getStandartMargin(top, topKey, topTextLabels, topMainTitle) + topKey + topTextLabels + topMainTitle;
+-			right = this._getStandartMargin(right, rightKey, rightTextLabels, 0) + rightKey + rightTextLabels;
++			// Office's, which add up: 11 points around the pie, and for a title 5.2 more, for a
++			// legend in a row 10.8, for one beside it 7 (measured from 250 to 430 points wide).
++			var fPt = 25.4 / 72;
++			var fNone = 11 * fPt, fTitle = 5.2 * fPt, fRowKey = 10.8 * fPt, fSideKey = 7 * fPt;
++			left = fNone + (leftKey ? leftKey + fSideKey : 0) + leftTextLabels;
++			bottom = fNone + (bottomKey ? bottomKey + fRowKey : 0) + bottomTextLabels;
++			top = fNone + (topMainTitle ? topMainTitle + fTitle : 0) + (topKey ? topKey + fRowKey : 0) + topTextLabels;
++			right = fNone + (rightKey ? rightKey + fSideKey : 0) + rightTextLabels;
+ 
+ 			var width = chartSpace.extX - left - right;
+ 			var height = chartSpace.extY - top - bottom;
+@@ -12465,6 +12468,21 @@ drawHBarChart.prototype = {
+ };
+ 
+ /** @constructor */
++// Office leaves labels room: a pie, or a doughnut, with labels anywhere but in its slices is
++// 0.866 of the size it has without (measured from 250 to 430 points wide).
++function getPieLabelsScale(oChart, oChartSpace) {
++	const _dLbls = oChart.dLbls;
++	const _series = oChart.series;
++	const isLabelsExist = oChartSpace.recalcInfo && oChartSpace.recalcInfo.dataLbls && Array.isArray(oChartSpace.recalcInfo.dataLbls) && oChartSpace.recalcInfo.dataLbls.length > 0;
++	if (isLabelsExist && !oChartSpace.isLayoutSizes() && ((_dLbls && _dLbls.dLblPos !== c_oAscChartDataLabelsPos.ctr && _dLbls.dLblPos !== c_oAscChartDataLabelsPos.inEnd && _dLbls.showVal) ||
++		(_series && _series[0] && _series[0].dLbls && _series[0].dLbls.dLblPos !== c_oAscChartDataLabelsPos.ctr &&
++			_series[0].dLbls.dLblPos !== c_oAscChartDataLabelsPos.inEnd && (_series[0].dLbls.showVal ||
++				_series[0].dLbls.showCatName || _series[0].dLbls.showSerName || _series[0].dLbls.showPercent)))) {
++		return Math.sqrt(3) / 2;
++	}
++	return 1;
++}
++
+ function drawPieChart(chart, chartsDrawer) {
+ 	this.chartProp = chartsDrawer.calcProp;
+ 	this.cChartDrawer = chartsDrawer;
+@@ -12539,20 +12557,8 @@ drawPieChart.prototype = {
+ 
+ 		var sumData = this.cChartDrawer._getSumArray(numCache.pts, true);
+ 
+-		var radius = Math.min(trueHeight, trueWidth) / 2;
+-
+-		// if labels are given then shrink the radius to fit the labels
+-		let _dLbls = this.chart.dLbls;
++		var radius = Math.min(trueHeight, trueWidth) / 2 * getPieLabelsScale(this.chart, this.cChartSpace);
+ 		let _series = this.chart.series;
+-		const isLabelsExist = this.cChartSpace.recalcInfo && this.cChartSpace.recalcInfo.dataLbls && Array.isArray(this.cChartSpace.recalcInfo.dataLbls) && this.cChartSpace.recalcInfo.dataLbls.length > 0;
+-		const affectedByLayout = this.cChartSpace.isLayoutSizes();
+-		if (isLabelsExist && !affectedByLayout && ((_dLbls && _dLbls.dLblPos !== c_oAscChartDataLabelsPos.ctr && _dLbls.dLblPos !== c_oAscChartDataLabelsPos.inEnd && _dLbls.showVal) ||
+-			(_series && _series[0] && _series[0].dLbls && _series[0].dLbls.dLblPos !== c_oAscChartDataLabelsPos.ctr &&
+-				_series[0].dLbls.dLblPos !== c_oAscChartDataLabelsPos.inEnd && (_series[0].dLbls.showVal ||
+-					_series[0].dLbls.showCatName || _series[0].dLbls.showSerName || _series[0].dLbls.showPercent)))) {
+-			let radius_shrink_coeff = 0.15;
+-			radius = radius * (1 - radius_shrink_coeff);
+-		}
+ 
+ 		var xCenter = this.chartProp.chartGutter._left + trueWidth / 2;
+ 		var yCenter = this.chartProp.chartGutter._top + trueHeight / 2;
+@@ -14400,7 +14406,7 @@ drawDoughnutChart.prototype = {
+ 		let nParentExplosion = this.chart.series[index] && this.chart.series[index].explosion ? this.chart.series[index].explosion : 0;
+ 
+ 		var sumData;
+-		let outRadius = Math.min(trueHeight, trueWidth) / 2;
++		let outRadius = Math.min(trueHeight, trueWidth) / 2 * getPieLabelsScale(this.chart, this.cChartSpace);
+ 
+ 		if (nParentExplosion) {
+ 			outRadius = outRadius / (1 + nParentExplosion / 100);
+-- 
+2.55.0
+
