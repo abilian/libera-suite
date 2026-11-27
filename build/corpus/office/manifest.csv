@@ -1,0 +1,31 @@
+id,kind,set,license,choice,sha256,bytes
+pc01,pptx,open,cc0,"title slide, its placeholders",00ddeaab9ed59222a866fc25d2bc740e6d72d166d906cdc4b330d7d154f0a01f,35757
+pc02,pptx,open,cc0,"bullets in three levels, in the body placeholder",2a1a78d78693d23376f84ac0883c0dd8461e709c841a2d48a3e692c0f6cd78e2,37285
+pc03,pptx,open,cc0,"line spacing: single, 1.5 and double, over three lines",adf329a2249bac6bf1c8fa417d19795cd6f248c8a9d45fd6dd2b613cad040e0f,36317
+pc04,pptx,open,cc0,"space before and after paragraphs, in points",614aeae873259d1382b48ed27870795ff1d070f9f6e66f5bd6f114f42049bc03,34611
+pc05,pptx,open,cc0,"text anchored top, middle and bottom, with insets",07507ab6d0d298ea9d62342eeca8f5bd3ad757b5e3f91bc593a26efcee0e3f12,36158
+pc06,pptx,open,cc0,text shrunk to fit its shape,ad5e0633000087b60602e0fcd305b24eb0dbbd1deae76a24978add1e03efc9b3,40007
+pc07,pptx,open,cc0,a text box of two columns,af84920c1fcda7569e547a61c5915435bf1cbd264ba92b8d70605823cbb04a08,37068
+pc08,pptx,open,cc0,"character formats: bold, italic, underline, strike, small caps, superscript, spacing",9ab7cd60cb441a8f59d5dbd18aa1ff2c3f9603b751b6ddfc7b6feef0bf762e35,34316
+pc09,pptx,open,cc0,preset shapes,88e7fe82101b1c513ca17cd458986dead6989397fa51921cbfb005a0996bfde4,40685
+pc10,pptx,open,cc0,"fills: transparent, linear and radial gradients, pattern",bd5a3609e2385aaefc089c5223652591afb444c8a2e4fa033a032727b314d647,36325
+pc11,pptx,open,cc0,"lines: dashes, widths, arrowheads, an elbow connector",d1619cb211601a75431d26fcb012d9286bd362e19c6ab0c924f19f0bff42536a,37540
+pc12,pptx,open,cc0,"effects: shadow, glow, soft edges, reflection",45eba0fa249be874a146ee270633958f21d00791e53d8bf0c311acf4e58cc54f,36133
+pc13,pptx,open,cc0,"a group of shapes, turned and flipped",532cb133bacea0e6e63c8ab82ca185560771560155c55681a01215586ddf2681,35154
+pc14,pptx,open,cc0,"a table in a built-in style, with merged cells",e022d71836ae48c6941b2af28a19d73ab9a3725fb0c84b3f2097bf8a43570e6f,37473
+pc15,pptx,open,cc0,"a dense table of our own borders and fills, numbers to the right",e6bb0427446a032d02be240320a19e8b3ed2a5b0f8a6edeaf7898a3a628a65b8,41293
+pc16,pptx,open,cc0,"chart: clustered columns, data labels, axis titles",94531d0ee7afb8296774f478454585f798d708cf3972bc74ce82f8d6525bdd4a,53062
+pc17,pptx,open,cc0,"chart: stacked bars to 100 %, legend at the bottom",78d62beb45bc9358353702287cd096546c0c453a12d2dd3bdf9406622aee8d0c,54054
+pc18,pptx,open,cc0,"chart: lines with markers, one on a second axis",289bacb8ce3118838a87253bab933aef2c91eb10d3f89f59842acac8bddbc3cc,51492
+pc19,pptx,open,cc0,"charts: a pie and a doughnut, with percentages",5c9004dd2c0166a3c0bbdbb645330d8bd378cdcf536c08e06634e053808ff0a6,65797
+pc20,pptx,open,cc0,chart: a waterfall,22901c6f104cf8dd2ef098f1e4a544b0540ea6cc56cf1c0344ed314272282b9d,55531
+pc21,pptx,open,cc0,chart: scatter with a trend line,29fb7c1e301ce837c566635cd51dbfa391ea66bcbe7bc60cb4e1d9c69eaee7cf,49969
+pc22,pptx,open,cc0,SmartArt: a basic process,ad8c0bbe1741383340859526493439826c2c5a9055411421070389f3fe0e679b,44010
+pc23,pptx,open,cc0,SmartArt: an organisation chart,96d1113f60d7055ffc56cbd2de40b7472a3704bd10af93a8da87fda0832ece01,48060
+pc24,pptx,open,cc0,"pictures: cropped, in a rounded frame, with a border",4d0eb70eb3579a951736ede01cddf7df52ccd585ba16c8a891458242003ac3ee,554709
+pc25,pptx,open,cc0,"backgrounds: a gradient, a picture",f0336fda6296b316d4e01138a3d0ea5f56b6ac13a70011e48632f4d36fe705bf,294867
+pc26,pptx,open,cc0,"footer, slide number, a fixed date",ffbe50fb588e97fd878446c1b37a4711a5baddc6cb9f1fd1f36d0020dcdce7e6,33292
+pc27,pptx,open,cc0,"text effects: outline, gradient fill, shadow",c5b14c6f0e3ed4004fac1cad7e68847b53a401d3961321ea7b4c962b6f3ae23e,35781
+pc28,pptx,open,cc0,"text turned: vertical, and a box turned by 30 degrees",c9d9e595598d1a3f4fb2dcf0fe41b443474e48dbb8aa4b6dff60ed2b8eceab8c,33596
+pc29,pptx,open,cc0,a hyperlink in a sentence,d2b4855ee085d1b2777335bcb384b40bffdc28b1b8e229ef1ac9b36a9b2ca31d,32974
+pc30,pptx,open,cc0,"Arabic, from right to left",b5a03c0b4f5cde0989f9ef489a16a52224f85f1f1f047b89fa1e8318d0785938,32880
