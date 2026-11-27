@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 import pytest
 from support import ScriptedShell, probes, repo_root
 from support.blank import with_body
-from support.charts import linked_as_chart_docx, sunburst_docx
+from support.charts import linked_as_chart_docx, sunburst_docx, untitled_bars_docx
 from support.documents import HIDDEN_TEXT, PTABS, SET_FIELD, blank_of
 from support.make_sample_docx import solid_png
 from support.pictures import (
@@ -2815,3 +2815,21 @@ def test_a_printed_sheet_names_its_workbook_where_its_footer_says(tmp_path):
     export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
 
     assert "accounts 2026.xlsx" in _read_text(pdf).decode()
+
+
+def test_a_charts_title_with_no_text_is_offices_in_a_pdf(tmp_path):
+    """A chart's title and an axis's, there with no text of theirs, read
+    "Chart Title" and "Axis Title" as Office prints them. Converting, nothing
+    translates them, and the PDF had the editor's keys: "Diagram Title" and
+    "Y Axis"."""
+    document = tmp_path / "bars.docx"
+    untitled_bars_docx(payload_mod.resolve().root, document)
+    words = open_in(apps.WORDS, document, tmp_path / "session")
+    pdf = tmp_path / "bars.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    said = " ".join(_read_text(pdf).decode().split())
+    assert "Chart Title" in said
+    assert "Axis Title" in said
+    assert "Diagram" not in said

@@ -1,0 +1,32 @@
+From d8055b34cc42e9cecb2476c7f151a64b826817d3 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 12:10:27 +0100
+Subject: [PATCH] Charts: Office's words for a title with no text, untranslated
+
+Converting, nothing translates the default text of a chart's title or an
+axis's, and the PDF had the keys themselves: "Diagram Title", "X Axis",
+"Y Axis". Untranslated, they are now Office's: "Chart Title" and
+"Axis Title".
+---
+ common/Drawings/Format/ChartFormat.js | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/common/Drawings/Format/ChartFormat.js b/common/Drawings/Format/ChartFormat.js
+index d62cbf4..ba34b87 100644
+--- a/common/Drawings/Format/ChartFormat.js
++++ b/common/Drawings/Format/ChartFormat.js
+@@ -14849,7 +14849,10 @@
+                 }
+             }
+         }
+-        return AscCommon.translateManager.getValue(key);
++        // Untranslated, as a conversion has it: Office's words, and not the key
++        var office = {'Diagram Title': 'Chart Title', 'X Axis': 'Axis Title', 'Y Axis': 'Axis Title'};
++        var value = AscCommon.translateManager.getValue(key);
++        return value === key && office.hasOwnProperty(key) ? office[key] : value;
+     };
+     CTitle.prototype.recalculate = function() {
+         AscFormat.ExecuteNoHistory(function() {
+-- 
+2.55.0
+

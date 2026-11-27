@@ -1,0 +1,105 @@
+From c89ab9958ace4064b1edd029eea57c240f6e643f Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 12:10:26 +0100
+Subject: [PATCH] Charts: titles with no text of theirs worded as Office words
+ them
+
+A chart's title shown with no text reads "Chart Title" in Office, and an
+axis's "Axis Title", whichever the axis.
+---
+ apps/documenteditor/main/locale/en.json     | 6 +++---
+ apps/pdfeditor/main/locale/en.json          | 6 +++---
+ apps/presentationeditor/main/locale/en.json | 6 +++---
+ apps/spreadsheeteditor/main/locale/en.json  | 4 ++--
+ 4 files changed, 11 insertions(+), 11 deletions(-)
+
+diff --git a/apps/documenteditor/main/locale/en.json b/apps/documenteditor/main/locale/en.json
+index cb07d88a..cdfb1ca9 100644
+--- a/apps/documenteditor/main/locale/en.json
++++ b/apps/documenteditor/main/locale/en.json
+@@ -1458,7 +1458,7 @@
+   "DE.Controllers.Main.txtChoose": "Choose an item",
+   "DE.Controllers.Main.txtClickToLoad": "Click to load image",
+   "DE.Controllers.Main.txtCurrentDocument": "Current document",
+-  "DE.Controllers.Main.txtDiagramTitle": "Chart title",
++  "DE.Controllers.Main.txtDiagramTitle": "Chart Title",
+   "DE.Controllers.Main.txtEditingMode": "Set editing mode...",
+   "DE.Controllers.Main.txtEndOfFormula": "Unexpected end of formula",
+   "DE.Controllers.Main.txtEnterDate": "Enter a date",
+@@ -1724,8 +1724,8 @@
+   "DE.Controllers.Main.txtTooLarge": "Number too large to format",
+   "DE.Controllers.Main.txtTypeEquation": "Type an equation here.",
+   "DE.Controllers.Main.txtUndefBookmark": "Undefined bookmark",
+-  "DE.Controllers.Main.txtXAxis": "X Axis",
+-  "DE.Controllers.Main.txtYAxis": "Y Axis",
++  "DE.Controllers.Main.txtXAxis": "Axis Title",
++  "DE.Controllers.Main.txtYAxis": "Axis Title",
+   "DE.Controllers.Main.txtZeroDivide": "Zero divide",
+   "DE.Controllers.Main.unknownErrorText": "Unknown error.",
+   "DE.Controllers.Main.unsupportedBrowserErrorText": "Your browser is not supported.",
+diff --git a/apps/pdfeditor/main/locale/en.json b/apps/pdfeditor/main/locale/en.json
+index 87f486ad..09276dc2 100644
+--- a/apps/pdfeditor/main/locale/en.json
++++ b/apps/pdfeditor/main/locale/en.json
+@@ -1582,7 +1582,7 @@
+   "PDFE.Controllers.Main.txtCheckbox": "Checkbox",
+   "PDFE.Controllers.Main.txtChoose": "Choose an item",
+   "PDFE.Controllers.Main.txtClickToLoad": "Click to load image",
+-  "PDFE.Controllers.Main.txtDiagramTitle": "Chart title",
++  "PDFE.Controllers.Main.txtDiagramTitle": "Chart Title",
+   "PDFE.Controllers.Main.txtDocUnlockDescription": "Enter a password to unprotect document",
+   "PDFE.Controllers.Main.txtDropdown": "Dropdown",
+   "PDFE.Controllers.Main.txtEditingMode": "Set editing mode...",
+@@ -1604,8 +1604,8 @@
+   "PDFE.Controllers.Main.txtText": "Text",
+   "PDFE.Controllers.Main.txtUnlockTitle": "Unprotect document",
+   "PDFE.Controllers.Main.txtValidPdfFormat": "Field value should match format \"{0}\".",
+-  "PDFE.Controllers.Main.txtXAxis": "X Axis",
+-  "PDFE.Controllers.Main.txtYAxis": "Y Axis",
++  "PDFE.Controllers.Main.txtXAxis": "Axis Title",
++  "PDFE.Controllers.Main.txtYAxis": "Axis Title",
+   "PDFE.Controllers.Main.unknownErrorText": "Unknown error.",
+   "PDFE.Controllers.Main.unsupportedBrowserErrorText": "Your browser is not supported.",
+   "PDFE.Controllers.Main.uploadDocExtMessage": "Unknown document format.",
+diff --git a/apps/presentationeditor/main/locale/en.json b/apps/presentationeditor/main/locale/en.json
+index 9153cb46..cb0f0acb 100644
+--- a/apps/presentationeditor/main/locale/en.json
++++ b/apps/presentationeditor/main/locale/en.json
+@@ -1476,7 +1476,7 @@
+   "PE.Controllers.Main.txtClipArt": "Clip Art",
+   "PE.Controllers.Main.txtDateTime": "Date and time",
+   "PE.Controllers.Main.txtDiagram": "SmartArt",
+-  "PE.Controllers.Main.txtDiagramTitle": "Chart title",
++  "PE.Controllers.Main.txtDiagramTitle": "Chart Title",
+   "PE.Controllers.Main.txtEditingMode": "Set editing mode...",
+   "PE.Controllers.Main.txtEnd": "End: ${0}s",
+   "PE.Controllers.Main.txtErrorLoadHistory": "History loading failed",
+@@ -1754,8 +1754,8 @@
+   "PE.Controllers.Main.txtTheme_pixel": "Pixel",
+   "PE.Controllers.Main.txtTheme_safari": "Safari",
+   "PE.Controllers.Main.txtTheme_turtle": "Turtle",
+-  "PE.Controllers.Main.txtXAxis": "X Axis",
+-  "PE.Controllers.Main.txtYAxis": "Y Axis",
++  "PE.Controllers.Main.txtXAxis": "Axis Title",
++  "PE.Controllers.Main.txtYAxis": "Axis Title",
+   "PE.Controllers.Main.txtZoom": "Zoom",
+   "PE.Controllers.Main.unknownErrorText": "Unknown error.",
+   "PE.Controllers.Main.unsupportedBrowserErrorText": "Your browser is not supported.",
+diff --git a/apps/spreadsheeteditor/main/locale/en.json b/apps/spreadsheeteditor/main/locale/en.json
+index ac0de6da..65f4d0f6 100644
+--- a/apps/spreadsheeteditor/main/locale/en.json
++++ b/apps/spreadsheeteditor/main/locale/en.json
+@@ -1986,8 +1986,8 @@
+   "SSE.Controllers.Main.txtUnlockRangeWarning": "A range you are trying to change is password protected.",
+   "SSE.Controllers.Main.txtValues": "Values",
+   "SSE.Controllers.Main.txtView": "View",
+-  "SSE.Controllers.Main.txtXAxis": "X Axis",
+-  "SSE.Controllers.Main.txtYAxis": "Y Axis",
++  "SSE.Controllers.Main.txtXAxis": "Axis Title",
++  "SSE.Controllers.Main.txtYAxis": "Axis Title",
+   "SSE.Controllers.Main.txtYears": "Years",
+   "SSE.Controllers.Main.unknownErrorText": "Unknown error.",
+   "SSE.Controllers.Main.unsupportedBrowserErrorText": "Your browser is not supported.",
+-- 
+2.55.0
+

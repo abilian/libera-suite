@@ -293,3 +293,52 @@ def linked_as_chart_docx(payload: pathlib.Path, path: pathlib.Path, title: str) 
     with zipfile.ZipFile(path, "w") as z:
         for name, data in package.items():
             z.writestr(name, data)
+
+
+CHART = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+
+
+def untitled_bars() -> str:
+    """Bars of two series, the chart's title and its value axis's there and
+    with no text of theirs: as Office's charts come, which Office shows as
+    "Chart Title" and "Axis Title"."""
+    series = "".join(
+        f'<c:ser><c:idx val="{i}"/><c:order val="{i}"/>'
+        f"<c:tx><c:v>{name}</c:v></c:tx>"
+        '<c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>Spring</c:v></c:pt>'
+        '<c:pt idx="1"><c:v>Summer</c:v></c:pt></c:strLit></c:cat>'
+        f'<c:val><c:numLit><c:ptCount val="2"/><c:pt idx="0"><c:v>{3 + i}</c:v></c:pt>'
+        f'<c:pt idx="1"><c:v>{5 - i}</c:v></c:pt></c:numLit></c:val></c:ser>'
+        for i, name in enumerate(("North", "South"))
+    )
+    return (
+        f'<c:chartSpace xmlns:c="{CHART}"'
+        ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+        '<c:chart><c:title><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>'
+        '<c:plotArea><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>'
+        f'{series}<c:axId val="1"/><c:axId val="2"/></c:barChart>'
+        '<c:catAx><c:axId val="1"/><c:scaling/><c:delete val="0"/><c:axPos val="b"/>'
+        '<c:crossAx val="2"/></c:catAx>'
+        '<c:valAx><c:axId val="2"/><c:scaling/><c:delete val="0"/><c:axPos val="l"/>'
+        '<c:title><c:overlay val="0"/></c:title><c:crossAx val="1"/></c:valAx>'
+        '</c:plotArea><c:plotVisOnly val="1"/></c:chart></c:chartSpace>'
+    )
+
+
+def untitled_bars_docx(payload: pathlib.Path, path: pathlib.Path) -> None:
+    """The blank, holding `untitled_bars`."""
+    part = "word/charts/chart1.xml"
+    drawing_docx(
+        payload,
+        path,
+        Drawing(
+            graphic=(
+                f'<a:graphicData uri="{CHART}"><c:chart xmlns:c="{CHART}"'
+                f' xmlns:r="{OFFICE_REL}" r:id="rIdChart"/></a:graphicData>'
+            ),
+            rels=f'<Relationship Id="rIdChart" Type="{CHART_REL}" Target="charts/chart1.xml"/>',
+            parts={part: untitled_bars().encode()},
+            types=f'<Override PartName="/{part}" ContentType="{CHART_TYPE}"/>',
+            size=(5486400, 3200400),
+        ),
+    )
