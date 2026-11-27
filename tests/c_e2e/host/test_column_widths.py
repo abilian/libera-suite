@@ -61,29 +61,36 @@ def workbook(path, font: str, size: int, rows: str = "", default: str = ""):
     return path
 
 
-# Excel's points for a digit (columns.ps1, 2026-11-26), and the digit's own: in
-# fonts the payload has, or one of the same measures.
+# Excel's points for a digit on screen (columns.ps1, 2026-11-26), and on paper
+# in the printer's dots: at 600 dpi, a whole number of pixels to the em and the
+# digit's advance rounded to the dot. In fonts the payload has, or one of the
+# same measures.
 @pytest.mark.parametrize(
-    ("font", "excel", "digit"),
+    ("font", "excel", "dots"),
     [
-        (("Calibri", 11), 5.5, 5.57),
-        (("Verdana", 10), 6.5, 6.36),
-        (("Times New Roman", 12), 6.0, 6.0),
-        (("Arial", 11), 6.0, 6.12),
+        (("Calibri", 11), 5.5, 47),
+        (("Verdana", 10), 6.5, 53),
+        (("Times New Roman", 12), 6.0, 50),
+        (("Arial", 11), 6.0, 51),
     ],
 )
-def test_a_column_is_counted_in_half_points(editor_with, tmp_path, font, excel, digit):
+def test_a_column_is_counted_in_half_points(editor_with, tmp_path, font, excel, dots):
+    """On paper too, not to the whole pixel: rounded down, a page's columns took
+    a column more (xz023), and the half pixel added for that rounding one less
+    (xc07)."""
     editor = editor_with([], workbook(tmp_path / "widths.xlsx", *font))
     found = editor.frame.evaluate(
         "() => { const wb = Asc.editor.wb;"
         " return [wb.maxDigitWidth, wb.model.maxDigitWidthForPrint,"
-        " wb.getWorksheet(0).getColumnWidth(0, 0)]; }"
+        " wb.getWorksheet(0).getColumnWidth(0, 0),"
+        " wb.getWorksheet(0)._getWidthForPrint(0)]; }"
     )
-    screen, paper, column = found
+    screen, paper, column, printed = found
     assert screen * 0.75 == pytest.approx(excel)
-    assert paper * 0.75 == pytest.approx(digit, abs=0.05)
+    assert paper * 600 / 96 == pytest.approx(dots)
     # Excel: 10 characters of 4/3 of those points, in pixels
     assert column == pytest.approx(10 * excel * 4 / 3, abs=1)
+    assert printed == pytest.approx(10 * dots * 96 / 600)
 
 
 TEXT = '<row r="1"><c r="A1" t="inlineStr"><is><t>x</t></is></c></row>'

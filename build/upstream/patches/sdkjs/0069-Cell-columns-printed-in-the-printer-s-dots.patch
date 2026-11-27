@@ -1,0 +1,55 @@
+From 0422820a61cf5f8e9b171bdf29921f16167021f7 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Fri, 27 Nov 2026 08:48:36 +0100
+Subject: [PATCH] Cell: columns printed in the printer's dots
+
+A printed column was its width in the workbook's widest digit, to the
+whole pixel and down: every column of a page lost up to a pixel, and a
+page took a column more than Excel. It is now its width times the digit
+as Excel's printer has it: at 600 dpi, a whole number of pixels to the
+em and the digit's advance rounded to the dot.
+---
+ cell/view/WorkbookView.js  | 8 ++++++--
+ cell/view/WorksheetView.js | 7 +++++--
+ 2 files changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/cell/view/WorkbookView.js b/cell/view/WorkbookView.js
+index 3e9b3e3..a16b912 100644
+--- a/cell/view/WorkbookView.js
++++ b/cell/view/WorkbookView.js
+@@ -4488,8 +4488,12 @@
+ 		  digits.format.setSize(digits.format.getSize() * scale);
+ 		  t.stringRender.measureString([digits], new AscCommonExcel.CellFlags());
+ 		  var digit = t.stringRender.getWidestCharWidth() / scale;
+-		  // On paper, the printer's dots: as good as the width itself
+-		  t.model.maxDigitWidthForPrint = digit > t.maxDigitWidth / 2 ? digit : t.maxDigitWidth;
++		  // On paper, the printer's: at its 600 dpi, a whole number of pixels to the em, and the digit a whole
++		  // number of dots, as Excel prints a row (WorksheetView, PRINTED_ROWS)
++		  var size = AscCommonExcel.g_oDefaultFormat.Font.getSize();
++		  var ppem = size * 600 / 72;
++		  var dots = Math.round(digit * 600 / 96 * Math.round(ppem) / ppem);
++		  t.model.maxDigitWidthForPrint = digit > t.maxDigitWidth / 2 ? dots * 96 / 600 : t.maxDigitWidth;
+ 		  if (digit > t.maxDigitWidth / 2) {
+ 			  t.model.maxDigitWidth = t.maxDigitWidth = Math.round(digit * 0.75 * 2) / 2 / 0.75;
+ 		  }
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index a037993..6b7e287 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -2932,8 +2932,11 @@ function isAllowPasteLink(pastedWb) {
+ 		if (!w) {
+ 			this.cols[i]._widthForPrint = 0;
+ 		} else {
+-			this.cols[i]._widthForPrint = isDefaultWidth ? this.defaultColWidthPxForPrint : column && Asc.floor(
+-				((256 * column.width + Asc.floor(128 / this.maxDigitWidthForPrint)) / 256) * this.maxDigitWidthForPrint);
++			// Its width in digits, and not to the whole pixel: on paper a column is the printer's. Rounded down,
++			// every column of a page gave a column more to the page; and the half pixel added for that rounding
++			// gave one less
++			this.cols[i]._widthForPrint = isDefaultWidth ? this.defaultColWidthPxForPrint : column &&
++				column.width * this.maxDigitWidthForPrint;
+ 		}
+ 		
+ 		this.updateColumnsStart = Math.min(i, this.updateColumnsStart);
+-- 
+2.55.0
+
