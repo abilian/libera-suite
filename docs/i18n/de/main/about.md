@@ -14,6 +14,8 @@ Libera Suite enthält Komponenten von [**Euro-Office**](https://github.com/Euro-
 
 Von derselben Organisation stammen die leeren Vorlagen, mit denen jedes neue Dokument beginnt, die Wörterbücher der Rechtschreibprüfung (Englisch, Französisch, Deutsch, Spanisch, Italienisch und Niederländisch) und die Schriften, die Libera Suite mitliefert: Liberation, Carlito, Caladea, Open Sans und Asana Math, neben anderen, jede unter ihrer eigenen freien Lizenz.
 
+Die Schriften, die Georgia, Century Gothic, Verdana, Tahoma, Segoe UI und andere Office-Schriften ersetzen, stammen aus dem Schriftenpaket von [**ElixirOffice**](https://github.com/leag1234/elixiroffice): freie Schriften wie Gelasio, URW Gothic, DejaVu, Selawik und P052, auf die Zeilenhöhen und Breiten der ersetzten Schriften gebracht, jede unter ihrer eigenen freien Lizenz.
+
 Unter den Komponenten liegen viele weitere Bibliotheken, V8 und Boost als die größten, die der Build von Euro-Office mitbringt.
 
 ### Die Anwendung

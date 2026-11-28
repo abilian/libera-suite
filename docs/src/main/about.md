@@ -14,6 +14,8 @@ Libera Suite includes components from [**Euro-Office**](https://github.com/Euro-
 
 From the same organisation come the blanks every new document starts from, the spell-check dictionaries (English, French, German, Spanish, Italian and Dutch) and the fonts Libera Suite ships: Liberation, Carlito, Caladea, Open Sans and Asana Math, among others, each under its own free licence.
 
+The fonts that stand in for Georgia, Century Gothic, Verdana, Tahoma, Segoe UI and other Office fonts come from [**ElixirOffice**](https://github.com/leag1234/elixiroffice)'s font pack: free fonts such as Gelasio, URW Gothic, DejaVu, Selawik and P052, given the line heights and widths of the fonts they replace, each under its own free licence.
+
 Underneath the components sit many more libraries, V8 and Boost among the largest, which the Euro-Office build brings with it.
 
 ### The application

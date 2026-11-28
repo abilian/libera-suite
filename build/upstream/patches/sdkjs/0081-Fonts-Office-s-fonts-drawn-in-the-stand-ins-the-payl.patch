@@ -1,0 +1,73 @@
+From 5219bfd5c8d285e369edd2a7e0c7be6ac6bfcf7c Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sat, 28 Nov 2026 09:41:05 +0100
+Subject: [PATCH] Fonts: Office's fonts drawn in the stand-ins the payload
+ carries
+
+The payload carries ElixirOffice's stand-ins for Office's fonts: free
+fonts given the line heights, and some the widths, of Georgia, Century
+Gothic, Comic Sans, Arial Black, Verdana, Tahoma and Calibri Light, under
+names ending in Metric, with Selawik for Segoe UI's weights and Elixir
+Symbols for the Wingdings and Webdings. Each is named first for the font
+it stands in for, as in ElixirOffice's own table.
+---
+ common/libfont/map.js | 26 ++++++++++++++++----------
+ 1 file changed, 16 insertions(+), 10 deletions(-)
+
+diff --git a/common/libfont/map.js b/common/libfont/map.js
+index 637db39..1a30fda 100644
+--- a/common/libfont/map.js
++++ b/common/libfont/map.js
+@@ -185,12 +185,14 @@
+ 		};
+ 
+ 		// Substitutes for fonts that are not installed, in order of preference: the first installed one is used.
++		// The "Metric" ones are free fonts given the line height (and some the widths) of the font they stand
++		// in for, from ElixirOffice's font pack, which the payload carries.
+ 		// An installed font with the requested name always wins (real font > metric-compatible clone > closest free font).
+ 		// Metric-compatible clones have the same advance widths (and line height) as the original, so the layout,
+ 		// line breaks and pagination stay those of Word.
+ 		this.FD_Substitutes = {
+ 			"Calibri"           : ["Carlito"],
+-			"Calibri Light"     : ["Carlito"],
++			"Calibri Light"     : ["Calibri Light Metric", "Carlito"],
+ 			"Cambria"           : ["Caladea"],
+ 			"Arial"             : ["Liberation Sans", "Arimo"],
+ 			"Helvetica"         : ["Liberation Sans", "Arimo"],
+@@ -199,20 +201,24 @@
+ 			"Times"             : ["Liberation Serif", "Tinos"],
+ 			"Courier New"       : ["Liberation Mono", "Cousine"],
+ 			"Courier"           : ["Liberation Mono", "Cousine"],
+-			"Georgia"           : ["Gelasio"],
+-			"Century Gothic"    : ["URW Gothic"],
+-			"Comic Sans MS"     : ["Comic Relief", "Comic Neue"],
+-			"Arial Black"       : ["Archivo Black"],
++			"Georgia"           : ["Gelasio Metric", "Gelasio"],
++			"Century Gothic"    : ["URW Gothic Metric", "URW Gothic"],
++			"Comic Sans MS"     : ["Comic Relief Metric", "Comic Relief", "Comic Neue"],
++			"Arial Black"       : ["Archivo Black Metric", "Archivo Black"],
+ 			"Segoe UI"          : ["Selawik"],
++			"Segoe UI Light"     : ["Selawik Light"],
++			"Segoe UI Semilight" : ["Selawik Semilight"],
++			"Segoe UI Semibold"  : ["Selawik Semibold"],
+ 			"Book Antiqua"      : ["Palatino Linotype", "Palatino", "P052"],
+ 			"Palatino Linotype" : ["Palatino", "P052"],
+ 			"Palatino"          : ["P052"],
+-			"Verdana"           : ["DejaVu Sans"],
++			"Verdana"           : ["Verdana Metric", "DejaVu Sans"],
++			"Tahoma"            : ["Tahoma Metric", "DejaVu Sans Condensed"],
+ 			"Segoe UI Symbol"   : ["Segoe UI Emoji", "Symbola"],
+-			"Wingdings"         : ["Symbola"],
+-			"Wingdings 2"       : ["Symbola"],
+-			"Wingdings 3"       : ["Symbola"],
+-			"Webdings"          : ["Symbola"]
++			"Wingdings"         : ["Elixir Symbols", "Symbola"],
++			"Wingdings 2"       : ["Elixir Symbols", "Symbola"],
++			"Wingdings 3"       : ["Elixir Symbols", "Symbola"],
++			"Webdings"          : ["Elixir Symbols", "Symbola"]
+ 		};
+ 		// Word replaces a font it knows nothing about (not installed, not in its font dictionary, no usable
+ 		// alternate name) by its default font Calibri; so do we, instead of the closest font by panose.
+-- 
+2.55.0
+

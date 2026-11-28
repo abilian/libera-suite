@@ -1,0 +1,19 @@
+# Stand-ins for Office's fonts that core-fonts has not got, from ElixirOffice's
+# font pack (the office-fonts pin): each a free font given the line height,
+# and some the widths, of the font it stands in for. sdkjs's FD_Substitutes
+# (common/libfont/map.js) names them; a machine with the real font uses it.
+#
+# Not Roboto Metric, their Aptos: Carlito scored better (notes/plans/
+# word-and-slides.md). Not their school fonts.
+#
+# One folder of the pack's output per line, shipped under fonts-src/office/.
+gelasio-metric
+urw-gothic-metric
+urw-p052
+comic-relief-metric
+archivo-black-metric
+selawik
+elixir-symbols
+verdana-metric
+tahoma-metric
+calibri-light-metric

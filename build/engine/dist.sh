@@ -254,23 +254,7 @@ rm -rf "$STAGE/sdkjs" "$STAGE/web-apps" "$STAGE/empty" "$STAGE/dictionaries"
 # The web fonts are generated on the target: doctrenderer reads the real TTFs,
 # and AllFonts.js records their absolute paths, so neither can be built here.
 echo "==> fonts ($FONT_SET)"
-resolve_core_fonts
-mkdir -p "$STAGE/fonts-src"
-if [ "$FONT_SET" = "full" ]; then
-    cp -R "$CORE_FONTS/." "$STAGE/fonts-src/"
-    rm -rf "$STAGE/fonts-src/.git"
-else
-    list="$BUILD/payload/fonts-$FONT_SET.txt"
-    [ -f "$list" ] || { echo "FATAL: no font list $list" >&2; exit 1; }
-    grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$list" | while read -r name; do
-        [ -e "$CORE_FONTS/$name" ] || { echo "FATAL: no font $name in $CORE_FONTS" >&2; exit 1; }
-        cp -R "$CORE_FONTS/$name" "$STAGE/fonts-src/"
-    done
-fi
-# Licence files travel with the fonts they cover.
-for f in "$CORE_FONTS"/LICENSE* "$CORE_FONTS"/README*; do
-    [ -f "$f" ] && cp "$f" "$STAGE/fonts-src/"
-done
+stage_fonts "$STAGE/fonts-src" "$FONT_SET"
 tar -czf "$DIST/fonts-$FONT_SET.tar.gz" -C "$STAGE" fonts-src
 rm -rf "$STAGE/fonts-src"
 fi  # the editors

@@ -1193,6 +1193,47 @@ def test_a_missing_font_is_drawn_in_its_alternate_name(tmp_path):
     assert "Carlito" not in fonts
 
 
+# Office's fonts that the payload has stand-ins for, from ElixirOffice's font
+# pack, each with the line height and widths of the one it stands in for.
+STAND_INS = {
+    "Georgia": "Gelasio Metric",
+    "Century Gothic": "URW Gothic Metric",
+    "Verdana": "Verdana Metric",
+    "Segoe UI": "Selawik",
+}
+
+
+def test_officess_fonts_missing_here_are_drawn_in_their_stand_ins(tmp_path):
+    """With none of Office's fonts on the machine, as on Linux, a document in
+    Georgia or Century Gothic was drawn in whatever the payload had nearest,
+    of other widths, and its lines broke elsewhere; a Wingdings tick needs a
+    font that has it. The tests run with the machine's fonts off."""
+    pdffonts = shutil.which("pdffonts")
+    pdftotext = shutil.which("pdftotext")
+    if pdffonts is None or pdftotext is None:
+        pytest.skip("no pdffonts and pdftotext to read the PDF")
+    body = "".join(
+        f'<w:p><w:r><w:rPr><w:rFonts w:ascii="{font}" w:hAnsi="{font}"/></w:rPr>'
+        f"<w:t>{font}</w:t></w:r></w:p>"
+        for font in STAND_INS
+    ) + ('<w:p><w:r><w:sym w:font="Wingdings" w:char="F0FC"/></w:r></w:p>')
+    words = open_in(apps.WORDS, with_body(tmp_path, body), tmp_path / "session")
+    pdf = tmp_path / "office.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    fonts = subprocess.run(
+        [pdffonts, str(pdf)], capture_output=True, text=True, check=True
+    ).stdout
+    for stand_in in STAND_INS.values():
+        assert f"+{stand_in} " in fonts, fonts
+    assert "Elixir Symbols" in fonts, fonts
+    text = subprocess.run(
+        [pdftotext, str(pdf), "-"], capture_output=True, text=True, check=True
+    ).stdout
+    assert "✔" in text or "✓" in text, text
+
+
 def test_an_extended_charts_title_is_not_bold(tmp_path):
     """Word draws an extended chart's title (a sunburst, a waterfall) in the
     chart style's regular face when its runs say nothing: the PDF Word made of

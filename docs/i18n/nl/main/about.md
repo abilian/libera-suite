@@ -14,6 +14,8 @@ Libera Suite bevat componenten van [**Euro-Office**](https://github.com/Euro-Off
 
 Van dezelfde organisatie komen de lege sjablonen waarmee elk nieuw document begint, de spellingwoordenboeken (Engels, Frans, Duits, Spaans, Italiaans en Nederlands) en de lettertypen die Libera Suite meelevert: onder meer Liberation, Carlito, Caladea, Open Sans en Asana Math, elk onder een eigen vrije licentie.
 
+De lettertypen die Georgia, Century Gothic, Verdana, Tahoma, Segoe UI en andere Office-lettertypen vervangen, komen uit het lettertypenpakket van [**ElixirOffice**](https://github.com/leag1234/elixiroffice): vrije lettertypen zoals Gelasio, URW Gothic, DejaVu, Selawik en P052, op de regelhoogtes en breedtes gebracht van de lettertypen die ze vervangen, elk onder een eigen vrije licentie.
+
 Onder de componenten zitten nog veel meer bibliotheken, met V8 en Boost als de grootste, die de build van Euro-Office meebrengt.
 
 ### De applicatie

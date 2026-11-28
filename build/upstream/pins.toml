@@ -18,6 +18,15 @@ document-templates = "40cc88d509bac3283539b80b9534a41191d7c4ff"  # 2026-10-13, D
 # Hunspell dictionaries. Only the languages in build/payload/dictionaries.txt ship;
 # the repository is 327 MB because it also carries thesauri, which nothing reads.
 dictionaries = "0020f5ed5174e2a213171c4c7da9ec06ca140869"  # 2026-10-13, DesktopEditors v9.3.8
+# ElixirOffice's font pack: the script and pinned sources that build free
+# stand-ins for Office's fonts, given their line heights and widths
+# (branding/fonts, LICENSES.md there). The script is AGPL; the fonts are OFL,
+# AGPL with the font exception, LGPL and the Bitstream Vera licence. Built by
+# common.sh's office_fonts; the families shipped are payload/fonts-office.txt.
+office-fonts = "c1b518f36f6ece3423ee410a3de443fb49c3c3ac"  # 2026-11-26, ElixirOffice main
 
 [remote]
 base = "https://github.com/Euro-Office"
+
+[urls]
+office-fonts = "https://github.com/leag1234/elixiroffice.git"

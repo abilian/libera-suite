@@ -56,6 +56,7 @@ WEB_SOURCES = (
     "document-templates",
     "dictionaries",
     "core-fonts",
+    "office-fonts",
 )
 
 

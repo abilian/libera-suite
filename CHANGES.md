@@ -50,6 +50,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **Pies and doughnuts are of Office's size**: a doughnut was a third larger than a pie beside it, and a pie with labels slightly smaller than Office's.
 - **A double border is two lines**, as Word prints it, and takes the room of three: a table's, a paragraph's or a page's was one line.
 - **Text turned downwards in a table's cell is turned**, as in Word: of the two ways Word writes it, one was printed flat.
+- **Georgia, Century Gothic, Verdana, Tahoma, Segoe UI and other Office fonts have stand-ins**, free fonts with their line heights and nearly their widths, from ElixirOffice's font pack, where the machine has not got them: on Linux, Georgia was drawn in Caladea and Century Gothic in Liberation Sans, and lines broke elsewhere. A Wingdings symbol is drawn where there is no Wingdings.
 - **A sheet fitted to its page's width prints at Excel's scale**: it was made smaller, by the width of row headings it does not print.
 - **Columns of a workbook print as wide as in Excel**, to the printer's dot: a page took a column more than Excel's, where the columns were counted in whole pixels. Pages are cut where Excel cuts them in 86 % of the sheets measured.
 - **A workbook's footer prints its file name** where it asks for it (`&F`), in a PDF made by converting or saving; it printed nothing.

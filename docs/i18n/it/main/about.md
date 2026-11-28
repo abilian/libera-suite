@@ -14,6 +14,8 @@ Libera Suite include componenti di [**Euro-Office**](https://github.com/Euro-Off
 
 Dalla stessa organizzazione vengono i modelli vuoti da cui parte ogni nuovo documento, i dizionari del controllo ortografico (inglese, francese, tedesco, spagnolo, italiano e olandese) e i caratteri forniti con Libera Suite: Liberation, Carlito, Caladea, Open Sans e Asana Math, tra gli altri, ciascuno con la propria licenza libera.
 
+I caratteri che sostituiscono Georgia, Century Gothic, Verdana, Tahoma, Segoe UI e altri caratteri di Office vengono dal pacchetto di caratteri di [**ElixirOffice**](https://github.com/leag1234/elixiroffice): caratteri liberi come Gelasio, URW Gothic, DejaVu, Selawik e P052, portati alle altezze di riga e alle larghezze dei caratteri che sostituiscono, ciascuno con la propria licenza libera.
+
 Sotto i componenti ci sono molte altre librerie, V8 e Boost tra le più grandi, che la build di Euro-Office porta con sé.
 
 ### L'applicazione

@@ -73,7 +73,7 @@ The application and the payload are separate artifacts on separate version numbe
 | the Python package | a few hundred KB, on PyPI |
 | `core-<platform>.tar.gz` | 58 MB on macOS, 68-70 MB on Linux: `x2t` and the native libraries |
 | `editors.tar.gz` | sdkjs and web-apps: all four editors, the blanks and the dictionaries |
-| `fonts-core.tar.gz` | 4 MB: font *sources* (the browser's copies are generated from these) |
+| `fonts-core.tar.gz` | 7 MB: font *sources*, 3 MB of them the stand-ins for Office's fonts (the browser's copies are generated from these) |
 
 Two things force that split. Generated files hold absolute paths, so they must be produced on the target machine. `doctrenderer` reads real `.ttf` files, so we ship font sources and generate the browser's copies locally at install time.
 

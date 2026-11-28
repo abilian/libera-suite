@@ -14,6 +14,8 @@ Libera Suite incluye componentes de [**Euro-Office**](https://github.com/Euro-Of
 
 De la misma organización vienen las plantillas en blanco de las que parte cada documento nuevo, los diccionarios de la corrección ortográfica (inglés, francés, alemán, español, italiano y neerlandés) y las fuentes que incluye Libera Suite: Liberation, Carlito, Caladea, Open Sans y Asana Math, entre otras, cada una con su propia licencia libre.
 
+Las fuentes que sustituyen a Georgia, Century Gothic, Verdana, Tahoma, Segoe UI y otras fuentes de Office vienen del paquete de fuentes de [**ElixirOffice**](https://github.com/leag1234/elixiroffice): fuentes libres como Gelasio, URW Gothic, DejaVu, Selawik y P052, llevadas a las alturas de línea y anchos de las fuentes que sustituyen, cada una con su propia licencia libre.
+
 Bajo los componentes hay muchas otras bibliotecas, V8 y Boost entre las mayores, que trae consigo la compilación de Euro-Office.
 
 ### La aplicación

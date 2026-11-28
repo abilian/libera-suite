@@ -199,6 +199,78 @@ resolve_core_fonts() {
     exit 1
 }
 
+# The fontTools ElixirOffice's font script was measured with.
+FONTTOOLS_VERSION="4.69.1"
+
+# ElixirOffice's font pack, built once per checkout of the office-fonts pin
+# into the build's cache, and its folder said: the stand-ins for Office's fonts
+# that fonts-office.txt names. Its script downloads each font from a pinned
+# address, checks its SHA-256, and gives free fonts the line heights (and some
+# the widths) of the Office fonts they stand in for. It needs fontTools: in
+# python3 if that has it, else through uv.
+office_fonts() {
+    script="$SRC/office-fonts/branding/fonts/build.py"
+    [ -f "$script" ] || {
+        echo "FATAL: no office-fonts checkout in $SRC (build.sh fetch office-fonts)" >&2
+        exit 1
+    }
+    cache="$BUILD_ROOT/cache/office-fonts"
+    pack="$cache/$(git -C "$SRC/office-fonts" rev-parse HEAD)"
+    if [ ! -f "$pack/.built" ]; then
+        if python3 -c 'import fontTools' 2>/dev/null; then
+            python=python3
+        elif command -v uv >/dev/null 2>&1; then
+            python="uv run --no-project --with fonttools==$FONTTOOLS_VERSION python"
+        else
+            # Beside the cache, not in python3's site-packages, which a
+            # distribution's pip refuses to write to (PEP 668).
+            python3 -m pip install --quiet --target "$cache/python" "fonttools==$FONTTOOLS_VERSION" >&2 || {
+                echo "FATAL: the Office fonts' stand-ins need fontTools, and pip could not install it" >&2
+                exit 1
+            }
+            python="env PYTHONPATH=$cache/python python3"
+        fi
+        echo "==> the Office fonts' stand-ins (ElixirOffice's font pack)" >&2
+        # Its own output folder, which it empties first.
+        $python "$script" --out "$pack" --cache "$cache/downloads" --groups metric >&2
+        touch "$pack/.built"
+    fi
+    echo "$pack"
+}
+
+# The fonts a payload carries, copied into $1: core-fonts whole ($2 full) or
+# the families build/payload/fonts-$2.txt lists, with core-fonts' licences, and
+# under office/ the stand-ins for Office's fonts fonts-office.txt lists, each
+# with its licence. Copied, not linked: allfontsgen does not follow a linked
+# folder inside the one it is given (measured), and Git Bash's ln copies anyway.
+stage_fonts() {
+    dest="$1"
+    resolve_core_fonts
+    rm -rf "$dest"
+    mkdir -p "$dest/office"
+    if [ "$2" = "full" ]; then
+        cp -R "$CORE_FONTS/." "$dest/"
+        rm -rf "$dest/.git"
+    else
+        list="$BUILD/payload/fonts-$2.txt"
+        [ -f "$list" ] || { echo "FATAL: no font list $list" >&2; exit 1; }
+        for name in $(grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$list"); do
+            [ -e "$CORE_FONTS/$name" ] || { echo "FATAL: no font $name in $CORE_FONTS" >&2; exit 1; }
+            cp -R "$CORE_FONTS/$name" "$dest/"
+        done
+        # Licence files travel with the fonts they cover.
+        for f in "$CORE_FONTS"/LICENSE* "$CORE_FONTS"/README*; do
+            [ -f "$f" ] && cp "$f" "$dest/"
+        done
+    fi
+    pack="$(office_fonts)"
+    for name in $(grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$BUILD/payload/fonts-office.txt"); do
+        [ -f "$pack/$name/LICENSE.txt" ] || { echo "FATAL: no $name in the font pack $pack" >&2; exit 1; }
+        cp -R "$pack/$name" "$dest/office/"
+    done
+    cp "$SRC/office-fonts/branding/fonts/LICENSES.md" "$dest/office/"
+}
+
 # allfontsgen writes two different AllFonts.js and they are not interchangeable:
 #
 #   --allfonts-web  lists numeric ids ("000", "001") that the browser fetches
@@ -220,16 +292,14 @@ generate_fonts() {
            "$payload/sdkjs/common/Images"/fonts_thumbnail*
     mkdir -p "$payload/fonts" "$payload/sdkjs/common/Images"
     # Where the host finds the fonts to index, as in an installed payload,
-    # whose fonts-src is a copy of some of them (dist.sh). Removed first: Git
-    # Bash's ln -s copies, and ln -f will not replace the directory it copied
-    # last time, so the second build of the editors on Windows stopped here
-    # ("cannot overwrite directory"). rm on a link removes the link alone.
-    rm -rf "$payload/fonts-src"
-    ln -sfn "$CORE_FONTS" "$payload/fonts-src"
+    # whose fonts-src is a copy of some of them (dist.sh): here all of
+    # core-fonts, and the Office fonts' stand-ins. A copy, which replaces a
+    # link to core-fonts the trees built before had (rm removes the link).
+    stage_fonts "$payload/fonts-src" full
 
-    echo "==> allfontsgen ($CORE_FONTS)"
+    echo "==> allfontsgen ($payload/fonts-src)"
     built tools/allfontsgen \
-        --input="$CORE_FONTS" \
+        --input="$payload/fonts-src" \
         --allfonts-web="$payload/sdkjs/common/AllFonts.js" \
         --allfonts="$payload/AllFonts.js" \
         --images="$payload/sdkjs/common/Images" \

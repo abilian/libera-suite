@@ -14,6 +14,8 @@ Libera Suite intègre des composants d'[**Euro-Office**](https://github.com/Euro
 
 De la même organisation viennent les modèles vierges dont part chaque nouveau document, les dictionnaires de correction (anglais, français, allemand, espagnol, italien et néerlandais) et les polices fournies avec Libera Suite : Liberation, Carlito, Caladea, Open Sans et Asana Math, entre autres, chacune sous sa propre licence libre.
 
+Les polices qui remplacent Georgia, Century Gothic, Verdana, Tahoma, Segoe UI et d'autres polices d'Office viennent du jeu de polices d'[**ElixirOffice**](https://github.com/leag1234/elixiroffice) : des polices libres comme Gelasio, URW Gothic, DejaVu, Selawik et P052, portées aux hauteurs de ligne et aux largeurs des polices qu'elles remplacent, chacune sous sa propre licence libre.
+
 Sous les composants se trouvent bien d'autres bibliothèques, dont V8 et Boost pour les plus grosses, fournies avec la construction d'Euro-Office.
 
 ### L'application
