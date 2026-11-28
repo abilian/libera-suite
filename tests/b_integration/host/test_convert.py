@@ -3058,6 +3058,27 @@ def _page_streams(pdf: pathlib.Path) -> str:
     return "\n".join(_inflated(raw) for raw in streams)
 
 
+MATH = "http://schemas.openxmlformats.org/officeDocument/2006/math"
+
+
+def test_an_equations_exponent_is_of_offices_size(tmp_path):
+    """Office sets a script at 73 % of its base, down to a half point, as
+    Cambria Math's MATH table has it: a 10-point b² has its 2 at 7 points in
+    Word's PDFs. It was 76 %, to the nearest half point: 7.5."""
+    run = '<m:r><w:rPr><w:sz w:val="20"/></w:rPr><m:t>{}</m:t></m:r>'
+    body = (
+        f'<w:p><m:oMath xmlns:m="{MATH}"><m:sSup><m:e>{run.format("b")}</m:e>'
+        f"<m:sup>{run.format(2)}</m:sup></m:sSup></m:oMath></w:p>"
+    )
+    words = open_in(apps.WORDS, with_body(tmp_path, body), tmp_path / "session")
+    pdf = tmp_path / "equation.pdf"
+
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    sizes = {float(size) for size in re.findall(r"([\d.]+) Tf", _page_streams(pdf))}
+    assert sizes == {10.0, 7.0}, sizes
+
+
 def _dashes(pdf: pathlib.Path) -> list[list[float]]:
     """The dash patterns a PDF's pages set, each in units of its gap."""
     found = []

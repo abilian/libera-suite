@@ -1,0 +1,32 @@
+From 57c2304a7ea96ded33f372c6e2344c00f47ffffe Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sat, 28 Nov 2026 10:47:53 +0100
+Subject: [PATCH] Fonts: Gill Sans in Carlito, as before Selawik came
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Gill Sans MT has no stand-in. Found by likeness, it went to Carlito, and
+once the payload carried Selawik, Segoe UI's, to Selawik, whose lines are
+taller: Office's Origin résumé lost a third of its score. It is named.
+---
+ common/libfont/map.js | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/common/libfont/map.js b/common/libfont/map.js
+index 1a30fda..1e3f8fe 100644
+--- a/common/libfont/map.js
++++ b/common/libfont/map.js
+@@ -205,6 +205,9 @@
+ 			"Century Gothic"    : ["URW Gothic Metric", "URW Gothic"],
+ 			"Comic Sans MS"     : ["Comic Relief Metric", "Comic Relief", "Comic Neue"],
+ 			"Arial Black"       : ["Archivo Black Metric", "Archivo Black"],
++			// Not Selawik, which the closest-font fallback took for it once the payload carried it: taller lines
++			"Gill Sans MT"      : ["Carlito"],
++			"Gill Sans"         : ["Carlito"],
+ 			"Segoe UI"          : ["Selawik"],
+ 			"Segoe UI Light"     : ["Selawik Light"],
+ 			"Segoe UI Semilight" : ["Selawik Semilight"],
+-- 
+2.55.0
+

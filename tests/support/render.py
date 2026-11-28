@@ -105,22 +105,30 @@ def unfilter(line: bytearray, prev: bytes, flt: int, channels: int) -> bytearray
 
 def red_pixels(path: str) -> int:
     """How many pixels of the whole picture are a strong red."""
+    return sum(red_rows(path))
+
+
+def red_rows(path: str) -> list[int]:
+    """How many pixels of each row of the picture are a strong red."""
     width, height, channels, raw = read_png(path)
     stride = width * channels
     prev = bytearray(stride)
-    count = pos = 0
+    counts = []
+    pos = 0
     for _ in range(height):
         line = unfilter(
             bytearray(raw[pos + 1 : pos + 1 + stride]), prev, raw[pos], channels
         )
         pos += 1 + stride
         prev = line
-        count += sum(
-            1
-            for x in range(0, stride, channels)
-            if line[x] > 180 and line[x + 1] < 60 and line[x + 2] < 60
+        counts.append(
+            sum(
+                1
+                for x in range(0, stride, channels)
+                if line[x] > 180 and line[x + 1] < 60 and line[x + 2] < 60
+            )
         )
-    return count
+    return counts
 
 
 def ink_rows(path: str) -> list[int]:

@@ -1,0 +1,46 @@
+From 2bfb7a9c800f95513a7ae18cb15261e3ed9954b4 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sat, 28 Nov 2026 10:47:53 +0100
+Subject: [PATCH] Equations: scripts at the sizes Office gives them
+
+A script was 0.76 of its base and a script's script 0.6498, rounded to
+the nearest half point. Office's PDFs have Cambria Math's own 73 and 60
+per cent, rounded down: a 10-point equation's scripts at 7 and 6 points,
+a 12-point one's at 8.5; PowerPoint's 24-point ones at 17.52 and 14.4.
+---
+ word/Editor/Math.js | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/word/Editor/Math.js b/word/Editor/Math.js
+index 3d622c0..9e24ae0 100644
+--- a/word/Editor/Math.js
++++ b/word/Editor/Math.js
+@@ -34,8 +34,11 @@ var c_oAscRevisionsChangeType = Asc.c_oAscRevisionsChangeType;
+ var g_oTableId = AscCommon.g_oTableId;
+ var History = AscCommon.History;
+ 
+-var g_dMathArgSizeKoeff_1 = 0.76;
+-var g_dMathArgSizeKoeff_2 = 0.6498; // 0.76 * 0.855
++// A script's size and a script's script's, as Office sets them: Cambria Math's MATH table, ScriptPercentScaleDown
++// 73 and ScriptScriptPercentScaleDown 60, Word's PDFs say (a 10-point equation's scripts at 7 and 6 points, a 12-point
++// one's at 8.5, PowerPoint's 24-point ones at 17.52 and 14.4). They were 0.76 and 0.6498.
++var g_dMathArgSizeKoeff_1 = 0.73;
++var g_dMathArgSizeKoeff_2 = 0.60;
+ 
+ function CMathMenuSettings(oMathPr)
+ {
+@@ -3427,9 +3430,10 @@ function MatGetKoeffArgSize(FontSize, ArgSize)
+         FontKoef = g_dMathArgSizeKoeff_2;
+     }
+ 
++    // Down to a half point, as Word: 12 points' script is 8.5, not 9.
+     if (1 !== FontKoef )
+     {
+-        FontKoef = (((FontSize * FontKoef * 2 + 0.5) | 0) / 2) / FontSize;
++        FontKoef = (((FontSize * FontKoef * 2 + 0.001) | 0) / 2) / FontSize;
+     }
+ 
+     return FontKoef;
+-- 
+2.55.0
+

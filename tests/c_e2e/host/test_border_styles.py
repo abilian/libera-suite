@@ -1,9 +1,11 @@
-"""A border's style and size, kept by a save (sdkjs 0048)."""
+"""A border's style and size, kept by a save (sdkjs 0048), and drawn."""
 
 from __future__ import annotations
 
 import re
+import time
 
+from support import render
 from support.blank import DOCUMENT, edited_and_saved, with_body
 
 STYLES = ("double", "dotted", "dashed", "thick", "thinThickSmallGap", "wave")
@@ -41,3 +43,33 @@ def test_a_save_keeps_border_styles(editor_with, tmp_path):
         ("bottom", "dashed"),
         ("left", "dotted"),
     ]
+
+
+def test_a_double_border_is_two_lines_on_screen(editor_with, tmp_path):
+    """Word draws a double border as two lines with a gap between them; the
+    editor drew one line three times as wide, the room the two take (sdkjs
+    0080 drew the two in a PDF only)."""
+    body = (
+        f"<w:p><w:pPr><w:pBdr><w:bottom {border('double')}/></w:pBdr></w:pPr>"
+        "<w:r><w:t>double</w:t></w:r></w:p>"
+    )
+    editor = editor_with([], document=with_body(tmp_path, body))
+    shot = tmp_path / "page.png"
+
+    deadline = time.monotonic() + 30
+    lines: list[list[int]] = []
+    while time.monotonic() < deadline:
+        editor.frame.locator("#id_main_view").screenshot(path=str(shot))
+        rows = render.red_rows(str(shot))
+        lines = [[]]
+        for y, count in enumerate(rows):
+            if count > 100:
+                lines[-1].append(y)
+            elif lines[-1]:
+                lines.append([])
+        lines = [line for line in lines if line]
+        if lines:
+            break
+        time.sleep(1)
+
+    assert len(lines) == 2, lines

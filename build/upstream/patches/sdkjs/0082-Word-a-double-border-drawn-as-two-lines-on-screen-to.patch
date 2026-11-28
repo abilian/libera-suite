@@ -1,0 +1,52 @@
+From 082ab370ab7ff3597895c46467db4bfcf4fa91b3 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sat, 28 Nov 2026 10:41:51 +0100
+Subject: [PATCH] Word: a double border drawn as two lines on screen too
+
+The screen draws a paragraph's and a table's borders with a drawHorLineExt
+of its own, which drew a double border as one line three times as wide;
+it now draws its two lines, as the PDF does.
+---
+ common/Drawings/GraphicsBase.js | 7 ++++---
+ word/Drawing/Graphics.js        | 2 ++
+ 2 files changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/common/Drawings/GraphicsBase.js b/common/Drawings/GraphicsBase.js
+index e085fa9..7c82fc3 100644
+--- a/common/Drawings/GraphicsBase.js
++++ b/common/Drawings/GraphicsBase.js
+@@ -911,14 +911,15 @@
+ 	};
+ 	// A double border, `penW` wide (CDocumentBorder.isDouble), as its two lines of a third each, centred on
+ 	// `at`, the middle of the band the rule (top, centre, bottom) puts it in, as Word prints a table's;
+-	// `draw` is drawHorLine or drawVerLine. False for any other line.
++	// `draw` is drawHorLine, drawHorLineExt or drawVerLine, given what follows `penW` as it is. False for any other line.
+ 	CGraphicsBase.prototype.drawDoubleBorder = function(draw, at, from, to, penW)
+ 	{
+ 		if (!this.borderDouble)
+ 			return false;
++		var rest = Array.prototype.slice.call(arguments, 5);
+ 		this.borderDouble = false;
+-		draw.call(this, 1, at - penW / 3, from, to, penW / 3);
+-		draw.call(this, 1, at + penW / 3, from, to, penW / 3);
++		draw.apply(this, [1, at - penW / 3, from, to, penW / 3].concat(rest));
++		draw.apply(this, [1, at + penW / 3, from, to, penW / 3].concat(rest));
+ 		this.borderDouble = true;
+ 		return true;
+ 	};
+diff --git a/word/Drawing/Graphics.js b/word/Drawing/Graphics.js
+index f7374c7..202182e 100644
+--- a/word/Drawing/Graphics.js
++++ b/word/Drawing/Graphics.js
+@@ -2425,6 +2425,8 @@
+ 	// мега крутые функции для таблиц
+ 	CGraphics.prototype.drawHorLineExt = function(align, y, x, r, penW, leftMW, rightMW)
+ 	{
++		if (this.drawDoubleBorder(this.drawHorLineExt, y + (1 - align) * penW / 2, x, r, penW, leftMW, rightMW))
++			return;
+ 		var _check_transform = global_MatrixTransformer.IsIdentity2(this.m_oTransform);
+ 		if (!this.m_bIntegerGrid || !_check_transform)
+ 		{
+-- 
+2.55.0
+
