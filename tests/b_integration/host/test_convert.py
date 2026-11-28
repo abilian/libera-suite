@@ -45,7 +45,7 @@ from support.pictures import (
     write_pic_bullet_docx,
 )
 from support.protected import make_protected
-from support.render import colour_box
+from support.render import bands, colour_box, ink_rows
 
 from libera import payload as payload_mod
 from libera.host import apps, hooks, language, opening, session as sessions
@@ -3043,6 +3043,58 @@ def test_a_dashed_or_dotted_border_is_printed_with_words_dashes(tmp_path):
     dashes = _dashes(pdf)
     assert [3.0, 1.0] in dashes
     assert [1.0, 1.0] in dashes
+
+
+def test_a_double_border_is_printed_as_words_two_lines(tmp_path):
+    """Word prints a double border as two lines of its size with a gap of the
+    same (2026-11-28, a table's): here two lines of 1.5 points whose middles
+    are 3 points apart, 6 pixels at 144 dpi. It was printed as one line."""
+    pdftoppm = shutil.which("pdftoppm")
+    if pdftoppm is None:
+        pytest.skip("no pdftoppm to draw the PDF's page")
+    body = (
+        '<w:p><w:pPr><w:pBdr><w:bottom w:val="double" w:sz="12" w:space="4"'
+        ' w:color="000000"/></w:pBdr></w:pPr><w:r><w:t>double</w:t></w:r></w:p>'
+    )
+    words = open_in(apps.WORDS, with_body(tmp_path, body), tmp_path / "session")
+    pdf = tmp_path / "double.pdf"
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+    subprocess.run(
+        [pdftoppm, "-png", "-r", "144", "-singlefile", str(pdf), str(tmp_path / "p")],
+        check=True,
+    )
+
+    *_, (first, first_h), (second, second_h) = bands(ink_rows(str(tmp_path / "p.png")))
+
+    assert first_h <= 4
+    assert second_h <= 4
+    assert 5 <= second - first <= 7
+
+
+def test_text_turned_down_in_a_cell_is_printed_turned(tmp_path):
+    """Word writes `tbRlV` for a cell's text turned downwards (its
+    `Range.Orientation = 1`), and prints its Latin text as `tbRl`'s, turned a
+    quarter clockwise. It was printed flat."""
+    body = (
+        '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr>'
+        '<w:tblGrid><w:gridCol w:w="1500"/></w:tblGrid>'
+        '<w:tr><w:trPr><w:trHeight w:val="2500"/></w:trPr><w:tc><w:tcPr>'
+        '<w:tcW w:w="1500" w:type="dxa"/><w:textDirection w:val="tbRlV"/></w:tcPr>'
+        "<w:p><w:r><w:t>Downwards</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>"
+    )
+    words = open_in(apps.WORDS, with_body(tmp_path, body), tmp_path / "session")
+    pdf = tmp_path / "turned.pdf"
+    export(words, pdf, apps.WORDS.ids_by_ext["pdf"], None)
+
+    x0, y0, x1, y1 = (
+        float(v)
+        for v in re.search(
+            r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">Downwards<',
+            word_boxes(pdf),
+        ).groups()
+    )
+
+    assert y1 - y0 > 2 * (x1 - x0)
 
 
 WPS = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape"

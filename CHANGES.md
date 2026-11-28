@@ -48,6 +48,8 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **A bar chart's axis counts as Office's**: by the step a column chart would have, wider only where the labels would crowd. Bars went by twice Office's step, and a short axis's labels crowded; a 100 % bar chart could reach 150 %.
 - **Legends are drawn as in Office**: smaller keys, nearer their text, and entries in a column further apart; a legend at the side is centred under the title. A scatter chart's legend shows a marker without a line where its series have none.
 - **Pies and doughnuts are of Office's size**: a doughnut was a third larger than a pie beside it, and a pie with labels slightly smaller than Office's.
+- **A double border is two lines**, as Word prints it, and takes the room of three: a table's, a paragraph's or a page's was one line.
+- **Text turned downwards in a table's cell is turned**, as in Word: of the two ways Word writes it, one was printed flat.
 - **A sheet fitted to its page's width prints at Excel's scale**: it was made smaller, by the width of row headings it does not print.
 - **Columns of a workbook print as wide as in Excel**, to the printer's dot: a page took a column more than Excel's, where the columns were counted in whole pixels. Pages are cut where Excel cuts them in 86 % of the sheets measured.
 - **A workbook's footer prints its file name** where it asks for it (`&F`), in a PDF made by converting or saving; it printed nothing.

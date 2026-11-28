@@ -1,4 +1,4 @@
-"""A border's style, kept by a save (sdkjs 0048)."""
+"""A border's style and size, kept by a save (sdkjs 0048)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ def border(style: str) -> str:
 
 
 def test_a_save_keeps_border_styles(editor_with, tmp_path):
-    """Every one was saved as a single line."""
+    """Every one was saved as a single line. A double border's size is the
+    room its two lines and their gap take (sdkjs 0080), and the file's again
+    when saved."""
     paragraphs = "".join(
         f"<w:p><w:pPr><w:pBdr><w:bottom {border(style)}/></w:pBdr></w:pPr>"
         f"<w:r><w:t>{style}</w:t></w:r></w:p>"
@@ -30,6 +32,8 @@ def test_a_save_keeps_border_styles(editor_with, tmp_path):
     saved = edited_and_saved(
         editor_with, with_body(tmp_path, paragraphs + table), DOCUMENT
     )
+    tags = re.findall(r"<w:(?:top|bottom|left) [^>]*/>", saved)
+    assert [re.search(r'w:sz="(\d+)"', tag)[1] for tag in tags] == ["12"] * len(tags)
     found = re.findall(r'<w:(top|bottom|left) w:val="(\w+)"', saved)
     assert found[: len(STYLES)] == [("bottom", style) for style in STYLES]
     assert found[len(STYLES) :] == [

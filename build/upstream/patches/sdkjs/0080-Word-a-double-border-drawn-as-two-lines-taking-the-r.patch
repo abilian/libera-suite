@@ -1,0 +1,238 @@
+From 68ec0bed7ae2253f2df9a713871641c8959c0d03 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sat, 28 Nov 2026 07:50:18 +0100
+Subject: [PATCH] Word: a double border drawn as two lines, taking the room of
+ three
+
+Word prints a double border as two lines of its size with a gap of the
+same, and lays out the three: a table's row below one starts lower. The
+border's Size is now the three, read and written as the file's one, and
+the renderers draw it as its two lines, on screen and in a PDF; page
+borders are given their style, dashes too.
+---
+ common/Drawings/GraphicsBase.js | 24 +++++++++++++++++++++---
+ common/Drawings/Metafile.js     |  1 +
+ word/Drawing/Graphics.js        |  6 ++++++
+ word/Editor/Document.js         |  8 ++++++++
+ word/Editor/Styles.js           | 17 +++++++++++++++--
+ 5 files changed, 51 insertions(+), 5 deletions(-)
+
+diff --git a/common/Drawings/GraphicsBase.js b/common/Drawings/GraphicsBase.js
+index 1beeb11..e085fa9 100644
+--- a/common/Drawings/GraphicsBase.js
++++ b/common/Drawings/GraphicsBase.js
+@@ -514,6 +514,8 @@
+ 
+ 	CGraphicsBase.prototype.drawHorLine = function(align, y, x, r, penW)
+ 	{
++		if (this.drawDoubleBorder(this.drawHorLine, y + (1 - align) * penW / 2, x, r, penW))
++			return;
+ 		this.p_width(1000 * penW);
+ 		this._s();
+ 
+@@ -580,9 +582,6 @@
+ 
+ 	CGraphicsBase.prototype.drawVerLine = function(align, x, y, b, penW)
+ 	{
+-		this.p_width(1000 * penW);
+-		this._s();
+-
+ 		var _x = x;
+ 		switch (align)
+ 		{
+@@ -600,6 +599,11 @@
+ 				_x = x - penW / 2;
+ 			}
+ 		}
++		if (this.drawDoubleBorder(this.drawVerLine, _x, y, b, penW))
++			return;
++
++		this.p_width(1000 * penW);
++		this._s();
+ 		this._m(_x, y);
+ 		this._l(_x, b);
+ 
+@@ -903,6 +907,20 @@
+ 	CGraphicsBase.prototype.SetBorder = function(border)
+ 	{
+ 		this.borderDash = border && border.getDash ? border.getDash() : null;
++		this.borderDouble = !!(border && border.isDouble && border.isDouble());
++	};
++	// A double border, `penW` wide (CDocumentBorder.isDouble), as its two lines of a third each, centred on
++	// `at`, the middle of the band the rule (top, centre, bottom) puts it in, as Word prints a table's;
++	// `draw` is drawHorLine or drawVerLine. False for any other line.
++	CGraphicsBase.prototype.drawDoubleBorder = function(draw, at, from, to, penW)
++	{
++		if (!this.borderDouble)
++			return false;
++		this.borderDouble = false;
++		draw.call(this, 1, at - penW / 3, from, to, penW / 3);
++		draw.call(this, 1, at + penW / 3, from, to, penW / 3);
++		this.borderDouble = true;
++		return true;
+ 	};
+ 	CGraphicsBase.prototype.strokeBorder = function(penW)
+ 	{
+diff --git a/common/Drawings/Metafile.js b/common/Drawings/Metafile.js
+index 9ecfa0d..2003fd3 100644
+--- a/common/Drawings/Metafile.js
++++ b/common/Drawings/Metafile.js
+@@ -3172,6 +3172,7 @@
+ 	{
+ 		// A line that is no border's: the border's dashes are not its (CGraphicsBase.SetBorder)
+ 		this.borderDash = null;
++		this.borderDouble = false;
+ 		if (0 != this.m_lPagesCount)
+ 			this.m_arrayPages[this.m_lPagesCount - 1].p_color(r, g, b, a);
+ 	};
+diff --git a/word/Drawing/Graphics.js b/word/Drawing/Graphics.js
+index 3abe02b..f7374c7 100644
+--- a/word/Drawing/Graphics.js
++++ b/word/Drawing/Graphics.js
+@@ -261,6 +261,8 @@
+ 	// pen methods
+ 	CGraphics.prototype.p_color = function(r,g,b,a)
+ 	{
++		// A line that is no border's (CGraphicsBase.SetBorder)
++		this.borderDouble = false;
+ 		var _c = this.m_oPen.Color;
+ 		if (this.m_bPenColorInit && _c.R === r && _c.G === g && _c.B === b && _c.A === a)
+ 			return;
+@@ -2170,6 +2172,8 @@
+ 	// smart methods for horizontal / vertical lines
+ 	CGraphics.prototype.drawHorLine = function(align, y, x, r, penW)
+ 	{
++		if (this.drawDoubleBorder(this.drawHorLine, y + (1 - align) * penW / 2, x, r, penW))
++			return;
+ 		var _check_transform = global_MatrixTransformer.IsIdentity2(this.m_oTransform);
+ 		if (!this.m_bIntegerGrid || !_check_transform)
+ 		{
+@@ -2335,6 +2339,8 @@
+ 	};
+ 	CGraphics.prototype.drawVerLine = function(align, x, y, b, penW)
+ 	{
++		if (this.drawDoubleBorder(this.drawVerLine, x + (1 - align) * penW / 2, y, b, penW))
++			return;
+ 		var _check_transform = global_MatrixTransformer.IsIdentity2(this.m_oTransform);
+ 		if (!this.m_bIntegerGrid || !_check_transform)
+ 		{
+diff --git a/word/Editor/Document.js b/word/Editor/Document.js
+index 63e7d10..a30cde4 100644
+--- a/word/Editor/Document.js
++++ b/word/Editor/Document.js
+@@ -5727,6 +5727,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
+ 			var Y1 = ( border_None !== BBorder.Value ? H - BBorder.Space - BBorder.Size / 2 : H );
+ 
+ 			Graphics.p_color(LBorder.Color.r, LBorder.Color.g, LBorder.Color.b, 255);
++			Graphics.SetBorder(LBorder);
+ 			Graphics.drawVerLine(c_oAscLineDrawingRule.Center, X, Y0, Y1, LBorder.Size);
+ 		}
+ 
+@@ -5738,6 +5739,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
+ 			var Y1 = ( border_None !== BBorder.Value ? H - BBorder.Space - BBorder.Size / 2 : H );
+ 
+ 			Graphics.p_color(RBorder.Color.r, RBorder.Color.g, RBorder.Color.b, 255);
++			Graphics.SetBorder(RBorder);
+ 			Graphics.drawVerLine(c_oAscLineDrawingRule.Center, X, Y0, Y1, RBorder.Size);
+ 		}
+ 
+@@ -5749,6 +5751,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
+ 			var X1 = ( border_None !== RBorder.Value ? W - RBorder.Space - RBorder.Size / 2 : W );
+ 
+ 			Graphics.p_color(TBorder.Color.r, TBorder.Color.g, TBorder.Color.b, 255);
++			Graphics.SetBorder(TBorder);
+ 			Graphics.drawHorLineExt(c_oAscLineDrawingRule.Top, Y, X0, X1, TBorder.Size, ( border_None !== LBorder.Value ? -LBorder.Size / 2 : 0 ), ( border_None !== RBorder.Value ? RBorder.Size / 2 : 0 ));
+ 		}
+ 
+@@ -5760,6 +5763,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
+ 			var X1 = ( border_None !== RBorder.Value ? W - RBorder.Space - RBorder.Size / 2 : W );
+ 
+ 			Graphics.p_color(BBorder.Color.r, BBorder.Color.g, BBorder.Color.b, 255);
++			Graphics.SetBorder(BBorder);
+ 			Graphics.drawHorLineExt(c_oAscLineDrawingRule.Bottom, Y, X0, X1, BBorder.Size, ( border_None !== LBorder.Value ? -LBorder.Size / 2 : 0 ), ( border_None !== RBorder.Value ? RBorder.Size / 2 : 0 ));
+ 		}
+ 	}
+@@ -5780,6 +5784,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
+ 			var Y1 = ( border_None !== BBorder.Value ? _Y1 + BBorder.Space + BBorder.Size / 2 : _Y1 );
+ 
+ 			Graphics.p_color(LBorder.Color.r, LBorder.Color.g, LBorder.Color.b, 255);
++			Graphics.SetBorder(LBorder);
+ 			Graphics.drawVerLine(c_oAscLineDrawingRule.Right, X, Y0, Y1, LBorder.Size);
+ 		}
+ 
+@@ -5791,6 +5796,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
+ 			var Y1 = ( border_None !== BBorder.Value ? _Y1 + BBorder.Space + BBorder.Size / 2 : _Y1 );
+ 
+ 			Graphics.p_color(RBorder.Color.r, RBorder.Color.g, RBorder.Color.b, 255);
++			Graphics.SetBorder(RBorder);
+ 			Graphics.drawVerLine(c_oAscLineDrawingRule.Left, X, Y0, Y1, RBorder.Size);
+ 		}
+ 
+@@ -5802,6 +5808,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
+ 			var X1 = ( border_None !== RBorder.Value ? _X1 + RBorder.Space : _X1 );
+ 
+ 			Graphics.p_color(TBorder.Color.r, TBorder.Color.g, TBorder.Color.b, 255);
++			Graphics.SetBorder(TBorder);
+ 			Graphics.drawHorLineExt(c_oAscLineDrawingRule.Bottom, Y, X0, X1, TBorder.Size, ( border_None !== LBorder.Value ? -LBorder.Size : 0 ), ( border_None !== RBorder.Value ? RBorder.Size : 0 ));
+ 		}
+ 
+@@ -5813,6 +5820,7 @@ CDocument.prototype.DrawPageBorders = function(Graphics, oSectPr, nPageIndex)
+ 			var X1 = ( border_None !== RBorder.Value ? _X1 + RBorder.Space : _X1 );
+ 
+ 			Graphics.p_color(BBorder.Color.r, BBorder.Color.g, BBorder.Color.b, 255);
++			Graphics.SetBorder(BBorder);
+ 			Graphics.drawHorLineExt(c_oAscLineDrawingRule.Top, Y, X0, X1, BBorder.Size, ( border_None !== LBorder.Value ? -LBorder.Size : 0 ), ( border_None !== RBorder.Value ? RBorder.Size : 0 ));
+ 		}
+ 	}
+diff --git a/word/Editor/Styles.js b/word/Editor/Styles.js
+index 1f287fd..a751577 100644
+--- a/word/Editor/Styles.js
++++ b/word/Editor/Styles.js
+@@ -10661,15 +10661,24 @@ CDocumentBorder.prototype.GetSize = function()
+ {
+ 	return this.Size;
+ };
++/**
++ * Word prints a double border as two lines of its size with a gap of the same between them: its Size here is
++ * the three together, which is what it takes of the page; the file says one.
++ * @returns {boolean}
++ */
++CDocumentBorder.prototype.isDouble = function()
++{
++	return AscWord.BorderType.double === this.Style;
++};
+ CDocumentBorder.prototype.setSizeIn8Point = function(val)
+ {
+ 	if(null !== val && undefined !== val) {
+-		this.Size = g_dKoef_pt_to_mm * val / 8;
++		this.Size = g_dKoef_pt_to_mm * val / 8 * (this.isDouble() ? 3 : 1);
+ 	}
+ };
+ CDocumentBorder.prototype.getSizeIn8Point = function()
+ {
+-	return undefined !== this.Size ? Math.round(8 * this.Size * g_dKoef_mm_to_pt) : undefined;
++	return undefined !== this.Size ? Math.round(8 * this.Size * g_dKoef_mm_to_pt / (this.isDouble() ? 3 : 1)) : undefined;
+ };
+ CDocumentBorder.prototype.setSpaceInPoint = function(val)
+ {
+@@ -10684,6 +10693,7 @@ CDocumentBorder.prototype.getSpaceInPoint = function(val)
+ CDocumentBorder.prototype.setValue = function(value)
+ {
+ 	// Laid out as a single line, and the style kept to be written back
++	var wasDouble = this.isDouble();
+ 	this.Style = undefined;
+ 	if (value === AscWord.BorderType.nil || value === AscWord.BorderType.none || value === 0xFFFFFFFF)
+ 		this.Value = AscWord.BorderType.none;
+@@ -10693,6 +10703,9 @@ CDocumentBorder.prototype.setValue = function(value)
+ 		if (value !== AscWord.BorderType.single)
+ 			this.Style = value;
+ 	}
++	// The size may have been read first (isDouble)
++	if (undefined !== this.Size && wasDouble !== this.isDouble())
++		this.Size *= this.isDouble() ? 3 : 1 / 3;
+ };
+ CDocumentBorder.prototype.getValue = function()
+ {
+-- 
+2.55.0
+

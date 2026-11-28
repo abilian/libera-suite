@@ -1,0 +1,30 @@
+From c319e13f4855cd44c9bdde37e9a77fcead1a95ab Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sat, 28 Nov 2026 07:50:18 +0100
+Subject: [PATCH] Word: text turned down in a cell drawn as Word draws it
+
+Word writes tbRlV for a cell's text turned downwards (Range.Orientation
+1), and prints its Latin text as tbRl's, a quarter turn clockwise. It was
+drawn flat. The cell's own property is kept, and saved as it was.
+---
+ word/Editor/Table/TableCell.js | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/word/Editor/Table/TableCell.js b/word/Editor/Table/TableCell.js
+index 4433935..1b948c0 100644
+--- a/word/Editor/Table/TableCell.js
++++ b/word/Editor/Table/TableCell.js
+@@ -1616,7 +1616,9 @@ CTableCell.prototype =
+ 
+     Get_TextDirection : function()
+     {
+-        return this.Get_CompiledPr(false).TextDirection;
++        // Word turns the Latin text of tbRlV as it does tbRl's; the file keeps what it said.
++        var TextDirection = this.Get_CompiledPr(false).TextDirection;
++        return textdirection_TBRLV === TextDirection ? textdirection_TBRL : TextDirection;
+     },
+ 
+ 	Set_TextDirection : function(Value)
+-- 
+2.55.0
+
