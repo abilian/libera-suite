@@ -2852,20 +2852,14 @@ def test_a_saved_presentation_has_nothing_for_a_handout_master_it_lacks(tmp_path
 def test_text_from_right_to_left_is_found_in_the_pdf(tmp_path):
     """Its letters came out from the first to the last where they are drawn
     from the last to the first, and some as others' (sdkjs 0060). With marks of
-    one byte among letters of two, and a ligature of two letters.
-
-    In Verdana, whose stand-in is the one shipped font with Arabic: a family
-    stands in for a script only when all its styles have it (allfontsgen), and
-    Verdana Metric's italics have no Arabic, so the blank's Arial would draw
-    none."""
+    one byte among letters of two, and a ligature of two letters."""
     words = ("الحديقة", "مرتين", "(البداية)", "שלום", "גינה,")
     document = tmp_path / "garden.docx"
     write_docx_body(
         payload_mod.resolve().root / "empty" / apps.WORDS.blank,
         document,
         "".join(
-            f"<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr>"
-            f'<w:rFonts w:ascii="Verdana" w:hAnsi="Verdana" w:cs="Verdana"/><w:rtl/></w:rPr>'
+            f"<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr>"
             f"<w:t>{word}</w:t></w:r></w:p>"
             for word in words
         ),

@@ -256,7 +256,9 @@ stage_fonts() {
         [ -f "$list" ] || { echo "FATAL: no font list $list" >&2; exit 1; }
         for name in $(grep -vE '^[[:space:]]*#|^[[:space:]]*$' "$list"); do
             [ -e "$CORE_FONTS/$name" ] || { echo "FATAL: no font $name in $CORE_FONTS" >&2; exit 1; }
-            cp -R "$CORE_FONTS/$name" "$dest/"
+            # A file out of a folder keeps its folder, beside the licence listed with it.
+            mkdir -p "$dest/$(dirname "$name")"
+            cp -R "$CORE_FONTS/$name" "$dest/$name"
         done
         # Licence files travel with the fonts they cover.
         for f in "$CORE_FONTS"/LICENSE* "$CORE_FONTS"/README*; do

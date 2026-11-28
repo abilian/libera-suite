@@ -5,7 +5,8 @@
 # wqy-zenhei 17, arphic-ukai 17. Users who need it take fonts-full, or the
 # system fonts via allfontsgen --use-system.
 #
-# One name per line, relative to the core-fonts checkout.
+# One name per line, relative to the core-fonts checkout; a file out of a
+# folder lands in that folder, so list the folder's licence with it.
 ASC.ttf
 liberation
 crosextra
@@ -13,3 +14,11 @@ caladea
 opensans
 openoffice
 asana
+# Arabic, where the machine has none: a family stands in for a script only
+# when all its styles have it, and Verdana's stand-in has it in two of four.
+# The UI variant, whose lines are 1.36 em where the book face's are 1.70:
+# Arabic decks and documents scored best with it, and it is OFL, where
+# KACST One, which scored near it, is GPL without the font exception.
+noto/NotoNaskhArabic-hinted/NotoNaskhArabicUI-Regular.ttf
+noto/NotoNaskhArabic-hinted/NotoNaskhArabicUI-Bold.ttf
+noto/NotoNaskhArabic-hinted/LICENSE_OFL.txt

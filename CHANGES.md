@@ -51,6 +51,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **A double border is two lines**, as Word prints it, and takes the room of three, on screen and on paper: a table's, a paragraph's or a page's was one line.
 - **Text turned downwards in a table's cell is turned**, as in Word: of the two ways Word writes it, one was printed flat.
 - **Georgia, Century Gothic, Verdana, Tahoma, Segoe UI and other Office fonts have stand-ins**, free fonts with their line heights and nearly their widths, from ElixirOffice's font pack, where the machine has not got them: on Linux, Georgia was drawn in Caladea and Century Gothic in Liberation Sans, and lines broke elsewhere. A Wingdings symbol is drawn where there is no Wingdings.
+- **Arabic is drawn where the machine has no Arabic font**, in Noto Naskh Arabic UI, which now ships: a document in Arial or Times New Roman had its Arabic left out of its PDF.
 - **A chart or picture across a workbook's page break prints where Excel prints it** on the second page: it was a row or more higher, by what the rows above the page lose on paper against the screen.
 - **An equation's scripts are of Office's sizes**: an exponent or a fraction's parts in a line of text were half a point larger than Word's, and its lines taller.
 - **A sheet fitted to its page's width prints at Excel's scale**: it was made smaller, by the width of row headings it does not print.
