@@ -93,12 +93,13 @@ def bundles(ctx: Context) -> None:
     for b in made:
         host = ctx.host_for(b)
         # Only this version's, so nothing else can be packaged; and every
-        # other candidate's goes, which a check a day would otherwise pile
-        # up there, 160 MB each (the arm64 builder's /tmp filled once).
+        # other version's goes, a candidate's or a release's, which a check a
+        # day would otherwise pile up there, 300 MB each with its origin (the
+        # arm64 builder's /tmp filled once; the x86_64 one kept four).
         there = wheels_there(app)
         host.capture(
             f'find "$HOME/{staging.STAGE_ROOT}" -mindepth 1 -maxdepth 1'
-            f" -name '*+*' ! -name '{app}' -exec rm -rf {{}} + 2>/dev/null;"
+            f" ! -name '{app}' -exec rm -rf {{}} + 2>/dev/null;"
             f' rm -rf "$HOME/{there}"'
         )
         if problem := staging.send_wheels(host, b, ctx.files / "pypi", app, there):

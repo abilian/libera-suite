@@ -54,6 +54,13 @@ def run(ctx: Context) -> None:
     out = f"{PYPI_DIR}/{payload}"
     dest = ctx.run / "pypi"
     if ctx.remotes:
+        # Only this version's wheels stay there: a builder kept one folder of
+        # them per release, 110 MB each.
+        for b in ctx.remotes:
+            ctx.host_for(b).capture(
+                f"find {remote_path(b.repo)}/{PYPI_DIR} -mindepth 1 -maxdepth 1"
+                f" ! -name '{payload}' -exec rm -rf {{}} + 2>/dev/null; true"
+            )
 
         def verify(b: Builder, host: Host) -> str | None:
             name = core_wheel_name(payload, TAGS[b.platform])

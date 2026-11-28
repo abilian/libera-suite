@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from libera_build import repo
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from pathlib import Path
 
 # A core tarball is tens of megabytes.
@@ -59,6 +60,16 @@ def run_dir(root: Path) -> Path:
     can read nothing another commit made: a libera-core wheel or a bundle left
     by an earlier run of the same version used to stage as this one's."""
     return root / RELEASE_DIR / repo.head(root)
+
+
+def stale_runs(root: Path, keep: Collection[str]) -> list[Path]:
+    """The run directories of commits not in `keep`: a gigabyte each, which
+    nothing reads once its run is over (run_dir), and which piled up, six
+    of them, until someone looked at the disk."""
+    runs = root / RELEASE_DIR
+    if not runs.is_dir():
+        return []
+    return sorted(d for d in runs.iterdir() if d.is_dir() and d.name not in keep)
 
 
 def run_pypi(root: Path) -> Path:

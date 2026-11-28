@@ -278,6 +278,8 @@ def test_bundles_makes_the_installer_on_windows_and_brings_it_here(driver, home)
     )
     old = home / "libera-stage" / "9.9.8+0000000"
     old.mkdir(parents=True)
+    released = home / "libera-stage" / "9.9.8"
+    released.mkdir()
     made = home / "checkout" / "build" / "out" / "bundles"
     made.mkdir(parents=True)
     setup = made / "Libera-Suite-Setup-9.9.9.exe"
@@ -294,6 +296,7 @@ def test_bundles_makes_the_installer_on_windows_and_brings_it_here(driver, home)
         "libera_web-9.9.9-py3-none-any.whl",
     ]
     assert not old.exists(), "another candidate's wheels stayed there"
+    assert not released.exists(), "a release's stage stayed there"
     here = ctx.files / "bundles"
     assert (here / setup.name).stat().st_size == MIN_BUNDLE_BYTES
     assert (here / f"{setup.name}.sha256").read_text() == f"0  {setup.name}\n"
@@ -376,6 +379,39 @@ def test_a_dry_run_names_the_builders_and_runs_nothing(driver, home, capsys):
     assert "linux-arm64    arm:~/checkout" in out
     assert "publish cannot be undone" in out
     assert not (home / "checkout").exists()
+
+
+def test_a_check_removes_the_runs_of_other_commits_than_its_own_and_the_release(
+    driver, home, capsys
+):
+    """Six runs of a gigabyte each had piled up under build/out/release. A
+    check keeps its own and the last release's: the commit the tag names and
+    the one before, which is the one that was checked."""
+    builders_toml(driver)
+    commits = {"old": repo.head(driver)}
+    for name in ("checked", "released", "head"):
+        git(driver, "commit", "-q", "--allow-empty", "-m", name)
+        commits[name] = repo.head(driver)
+    git(driver, "tag", "9.9.9", commits["released"])
+    git(driver, "tag", "9.9.10rc1", commits["head"])
+    runs = driver / RELEASE_DIR
+    for commit in [*commits.values(), "0" * 40]:
+        (runs / commit / "pypi").mkdir(parents=True)
+
+    def kept() -> set[str]:
+        return {d.name for d in runs.iterdir()}
+
+    publish = RunOptions("publish", version="9.9.10", root=driver)
+    release_run.prune_runs(publish, commits["head"])
+    assert len(kept()) == 5
+
+    check = RunOptions("check", root=driver, dry_run=True)
+    release_run.prune_runs(check, commits["head"])
+    assert "would remove the run of 0000000" in capsys.readouterr().out
+    assert len(kept()) == 5
+
+    release_run.prune_runs(replace(check, dry_run=False), commits["head"])
+    assert kept() == {commits["checked"], commits["released"], commits["head"]}
 
 
 def test_on_runs_a_command_there_and_returns_its_status(driver, home, capsys):
@@ -624,11 +660,15 @@ WIN = Builder("windows-x86_64", "win", "~/checkout")
 
 def test_the_components_phase_brings_each_builders_core_wheel_here(driver, home):
     """`lb components build` run there, its wheel looked for there, then
-    fetched into this commit's run directory here, where stage gathers from."""
+    fetched into this commit's run directory here, where stage gathers from.
+    Another version's wheels go from there: a builder kept a folder of them
+    per release."""
     ctx = replace(context(driver, home, ["update", "components"]), builders=[WIN])
     update.run(ctx)
     made = home / "checkout" / "build" / "out" / "pypi" / "9.9.9"
     made.mkdir(parents=True)
+    older = made.parent / "9.9.8"
+    older.mkdir()
     wheel = made / "libera_core-9.9.9-py3-none-win_amd64.whl"
     with wheel.open("wb") as f:
         f.truncate(MIN_CORE_BYTES)
@@ -639,6 +679,7 @@ def test_the_components_phase_brings_each_builders_core_wheel_here(driver, home)
     assert "stand-in lb components build --out build/out/pypi/9.9.9" in log
     here = ctx.run / "pypi" / wheel.name
     assert here.stat().st_size == MIN_CORE_BYTES
+    assert not older.exists(), "another version's wheels stayed there"
 
 
 def test_the_components_phase_fails_when_a_wheel_was_not_made(driver, home):

@@ -7,6 +7,7 @@ rather than on an exit status, and checks for its own artifact.
 
 from __future__ import annotations
 
+import shutil
 import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
@@ -98,8 +99,10 @@ def run(options: RunOptions) -> int:
     )
     if options.dry_run:
         show_plan(ctx)
+        prune_runs(options, checked)
         return 0
     precheck.run(ctx)
+    prune_runs(options, checked)
     started = time.monotonic()
     head = repo.head(options.root)
     took = []
@@ -136,6 +139,34 @@ def run(options: RunOptions) -> int:
         say("    the last word is a window, on a machine that never built it:")
         say(f"        pipx install {pre}libera=={app} && libera")
     return 0
+
+
+def prune_runs(options: RunOptions, checked: str) -> None:
+    """A check removes the run directories of other commits than its own and
+    the last release's (kept_runs); a dry run says which it would."""
+    if options.verb != "check":
+        return
+    for old in artifacts.stale_runs(options.root, kept_runs(options.root, checked)):
+        if options.dry_run:
+            say(f"    would remove the run of {old.name[:7]}, another commit's")
+        else:
+            say(f"    removing the run of {old.name[:7]}, another commit's")
+            shutil.rmtree(old)
+
+
+def kept_runs(root: Path, checked: str) -> set[str]:
+    """The commits whose run directories a check keeps: the one it checks,
+    and the last release's, the commit its tag names and the one before it,
+    which was the one checked (`release` commits the version on top of it)."""
+    keep = {checked}
+    tags = repo.git(root, "tag", "--list", "--sort=-v:refname").split()
+    releases = [t for t in tags if not versions.is_prerelease(t)]
+    if releases:
+        tagged = repo.git(root, "rev-list", "-n", "1", releases[0]).strip()
+        keep.add(tagged)
+        parents = repo.git(root, "rev-list", "--parents", "-n", "1", tagged).split()
+        keep.update(parents[1:2])
+    return keep
 
 
 def moved_problem(root: Path, head: str, phase: str) -> None:
