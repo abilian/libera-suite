@@ -4368,7 +4368,6 @@ calls asc_CreateInstructionLine
 calls asc_Cut
 calls asc_DeleteLayout
 calls asc_DeleteMaster
-calls asc_DeleteVerticalScroll
 calls asc_DistributeSelectedDrawingObjectHor
 calls asc_DistributeSelectedDrawingObjectVer
 calls asc_DistributeTableCells

@@ -83,7 +83,13 @@ function interfaceText() {
   const texts = [];
   for (const entry of fs.readdirSync(apps, { recursive: true }).sort()) {
     if (!entry.endsWith(".js")) continue;
-    if (/(^|\/)(mobile|locale)\/|resources\/help\//.test(entry)) continue;
+    // What a build tree has and dist.sh drops: an editor's other entry points.
+    if (
+      /(^|\/)(mobile|locale)\/|resources\/help\/|^\w+editor\/(embed|forms)\//.test(
+        entry,
+      )
+    )
+      continue;
     texts.push(fs.readFileSync(path.join(apps, entry), "utf8"));
   }
   return texts.join("\n");
