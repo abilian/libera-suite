@@ -1,0 +1,72 @@
+From 79c238450d75d565d7f2eeeb203030c768e48be7 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sat, 28 Nov 2026 12:34:12 +0100
+Subject: [PATCH] Cell: a page's drawings placed by the rows as they print
+
+Within a page, pictures and charts are placed on the rows as they print,
+and the page's own offset took off the top of its first row as the screen
+has it. A row of Arial 10 is 17 pixels on screen, 12.75 points, and prints
+at 12.36: on the second page of a sheet at 80 %, a chart across the break
+printed 21 points higher than Excel's. The rows and columns before the
+page are taken at their printed sizes.
+---
+ cell/view/WorksheetView.js | 36 +++++++++++++++++++++++++++++++++++-
+ 1 file changed, 35 insertions(+), 1 deletion(-)
+
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index d09c3f4..9cae007 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -1530,6 +1530,40 @@ function isAllowPasteLink(pastedWb) {
+ 			t.cols = cols;
+ 		};
+ 	};
++	/**
++	 * What the rows (or columns) before each gain on paper over the screen, in pixels: `count` of them have sizes of
++	 * their own, the rest the default's, whose gain is the same for each
++	 */
++	WorksheetView.prototype._makePrintGain = function (count, onScreen, onPaper) {
++		let sums = [0];
++		for (let i = 0; i < count; ++i) {
++			sums.push(sums[i] + (onPaper(i) || onScreen(i)) - onScreen(i));
++		}
++		let beyond = (onPaper(count) || onScreen(count)) - onScreen(count);
++		return function (i) {
++			return i <= count ? sums[i] : sums[count] + (i - count) * beyond;
++		};
++	};
++	/**
++	 * The transform that places the drawings of a page, `base`, which puts the page's first row and column where
++	 * the screen has them, moved to where they print: a chart on the second page of a sheet of Arial 10 printed 21
++	 * points higher than Excel's, by what 73 rows lose on paper. Within the page, the drawings are placed on the
++	 * rows as they print already.
++	 */
++	WorksheetView.prototype._onPaperGrid = function (base, range, printScale) {
++		let t = this;
++		let rowGain = this._makePrintGain(this.rows.length, function (i) {return t._getRowHeight(i);},
++			function (i) {return t._getHeightForPrint(i);});
++		let colGain = this._makePrintGain(this.cols.length, function (i) {return t._getColumnWidth(i);},
++			function (i) {return t._getWidthForPrint(i);});
++		let pxToMm = asc_getcvt(0/*px*/, 3/*mm*/, this._getPPIX());
++		let transform = base.CreateDublicate();
++		if (!this.getRightToLeft()) {
++			transform.tx -= colGain(range.c1) * pxToMm * printScale;
++		}
++		transform.ty -= rowGain(range.r1) * pxToMm * printScale;
++		return transform;
++	};
+ 	WorksheetView.prototype._getHeightForPrint = function (i) {
+ 		//_heightForPrint и defaultRowHeightForPrintPt всегда в пунктах, здесь перевожу в px
+ 		var height;
+@@ -4349,7 +4383,7 @@ function isAllowPasteLink(pastedWb) {
+ 					}
+ 
+ 					if (oDocRenderer.SetBaseTransform) {
+-						oDocRenderer.SetBaseTransform(oBaseTransform);
++						oDocRenderer.SetBaseTransform(t._onPaperGrid(oBaseTransform, range, printScale));
+ 					}
+ 					
+ 					t.objectRender.print(drawingPrintOptions);
+-- 
+2.55.0
+

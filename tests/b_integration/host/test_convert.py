@@ -2098,6 +2098,115 @@ def test_numbers_on_paper_are_the_regions(tmp_path, monkeypatch):
     assert _read_text(pdf).decode().split() == ["7,25"]
 
 
+XDR = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+DRAWINGML = "http://schemas.openxmlformats.org/drawingml/2006/main"
+
+
+def _red_box(pdf: pathlib.Path, page: int, out: pathlib.Path) -> tuple[int, ...]:
+    """Where page `page` of `pdf` is red, in points."""
+    pdftoppm = shutil.which("pdftoppm")
+    if pdftoppm is None:
+        pytest.skip("no pdftoppm to draw the PDF's pages")
+    stem = out / f"page{page}"
+    subprocess.run(
+        [
+            pdftoppm,
+            "-png",
+            "-r",
+            "72",
+            "-f",
+            str(page),
+            "-l",
+            str(page),
+            "-singlefile",
+            str(pdf),
+            str(stem),
+        ],
+        check=True,
+    )
+    box = colour_box(f"{stem}.png", (255, 0, 0))
+    assert box is not None, f"nothing red on page {page}"
+    return box
+
+
+def _boxed_workbook(tmp_path: pathlib.Path, rows: tuple[int, int]) -> pathlib.Path:
+    """A sheet numbering its rows 1 to 120 in column F, a red box anchored
+    over columns A to C from row `rows[0]` to row `rows[1]`, printed."""
+    workbook = tmp_path / "book.xlsx"
+    blank_of(apps.TABLES, workbook)
+    with zipfile.ZipFile(workbook) as z:
+        parts = {n: z.read(n) for n in z.namelist()}
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    numbers = "".join(
+        f'<row r="{n}"><c r="F{n}"><v>{n}</v></c></row>' for n in range(1, 121)
+    )
+    parts["xl/worksheets/sheet1.xml"] = (
+        f'<worksheet xmlns="{ns}" xmlns:r="{RELATIONSHIPS}"><sheetData>{numbers}'
+        '</sheetData><drawing r:id="rIdBox"/></worksheet>'
+    ).encode()
+    parts["xl/worksheets/_rels/sheet1.xml.rels"] = (
+        b'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        b'<Relationship Id="rIdBox" Type="http://schemas.openxmlformats.org/officeDocument/'
+        b'2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'
+    )
+    box = (
+        '<xdr:sp><xdr:nvSpPr><xdr:cNvPr id="2" name="box"/><xdr:cNvSpPr/></xdr:nvSpPr>'
+        '<xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+        '<a:solidFill><a:srgbClr val="FF0000"/></a:solidFill><a:ln><a:noFill/></a:ln>'
+        "</xdr:spPr></xdr:sp>"
+    )
+    anchor = (
+        "<xdr:{0}><xdr:col>{1}</xdr:col><xdr:colOff>0</xdr:colOff>"
+        "<xdr:row>{2}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:{0}>"
+    )
+    parts["xl/drawings/drawing1.xml"] = (
+        f'<xdr:wsDr xmlns:xdr="{XDR}" xmlns:a="{DRAWINGML}"><xdr:twoCellAnchor>'
+        + anchor.format("from", 0, rows[0] - 1)
+        + anchor.format("to", 3, rows[1] - 1)
+        + box
+        + "<xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>"
+    ).encode()
+    types = parts["[Content_Types].xml"].decode()
+    parts["[Content_Types].xml"] = types.replace(
+        "</Types>",
+        '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/'
+        'vnd.openxmlformats-officedocument.drawing+xml"/></Types>',
+    ).encode()
+    with zipfile.ZipFile(workbook, "w") as z:
+        for name, data in parts.items():
+            z.writestr(name, data)
+    tables = open_in(apps.TABLES, workbook, tmp_path / "session")
+    pdf = tmp_path / "book.pdf"
+    export(tables, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+    return pdf
+
+
+def test_a_drawing_across_a_page_break_keeps_to_its_rows(tmp_path):
+    """Pictures and charts are placed on the rows as they print, which are
+    not the screen's whole pixels; the second page's drawings were moved by
+    the screen's rows above the page instead: a chart across the break printed
+    21 points higher than Excel's on its second page. Here a red box anchored
+    from row 41 to row 56, across the break after row 50, starts on its row on
+    the first page and ends on its row on the second, the same way."""
+    pdf = _boxed_workbook(tmp_path, (41, 56))
+
+    pages = word_boxes(pdf).split("<page ")[1:]
+    tops = [
+        {
+            int(w): float(y)
+            for y, w in re.findall(r'yMin="([\d.]+)"[^>]*>(\d+)</word>', p)
+        }
+        for p in pages
+    ]
+    first, second = tops[0], tops[1]
+    assert 41 in first, "the box does not start on the first page"
+    assert 56 in second, "the box does not end on the second page"
+    top_on_first = _red_box(pdf, 1, tmp_path)[1]
+    bottom_on_second = _red_box(pdf, 2, tmp_path)[3]
+    # To a pixel at each edge, at 72 dpi.
+    assert abs((top_on_first - first[41]) - (bottom_on_second - second[56])) <= 3
+
+
 def test_decimal_tabs_align_on_the_decimal_separator(tmp_path):
     """A table cell's amounts, on a decimal stop with no tab character, as Word
     aligns them, and a body's, after a tab: all on their comma (sdkjs 0034)."""
