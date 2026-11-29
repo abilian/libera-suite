@@ -1,0 +1,40 @@
+From ac8f232dd5655c716daafed85c0091f3ac1e6862 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sun, 29 Nov 2026 14:49:28 +0100
+Subject: [PATCH] Cell: an unwrapped line break printed on one line
+
+A line break in a cell that does not wrap is not drawn, and Excel
+prints its row at one line of its font, whatever height the sheet
+gives its rows: asked of Excel, rows of Arial 10 under a custom
+default of 15.75 points print at 12.34. Such a row kept the sheet's
+height, as if it had lines the view could not count.
+---
+ cell/view/WorksheetView.js | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index 8811d1c..26a76de 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -3029,7 +3029,7 @@ function isAllowPasteLink(pastedWb) {
+ 	/**
+ 	 * A row as Excel prints it: of the tallest of its fonts and the workbook's, a wrapped cell's line as many times as
+ 	 * it has lines, as laid out or else as its row's height on screen counts them. Null for a row with no text, which
+-	 * is the sheet's, and where a font is not known, or a cell turns its text, breaks it without wrapping or is merged,
++	 * is the sheet's, and where a font is not known, or a cell turns its text or is merged,
+ 	 * or a wrapped cell not laid out has lines its row's height does not count (a height of the file's, or of another
+ 	 * font's), which keeps its height
+ 	 */
+@@ -3043,7 +3043,8 @@ function isAllowPasteLink(pastedWb) {
+ 			text = true;
+ 			let align = cell.getAlign();
+ 			let wrap = align && align.getWrap();
+-			if ((align && align.getAngle()) || (!wrap && -1 !== cell.getValueWithoutFormat().indexOf("\n"))) {
++			// Unwrapped, a line break is not drawn: the cell is one line, as in Excel
++			if (align && align.getAngle()) {
+ 				known = false;
+ 				return;
+ 			}
+-- 
+2.55.0
+

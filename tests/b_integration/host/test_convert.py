@@ -3121,6 +3121,35 @@ def test_a_sheets_blank_pages_are_not_printed(tmp_path):
     assert (_page_of(pdf, "topleft"), _page_of(pdf, "bottomright")) == (1, 2)
 
 
+def test_an_unwrapped_line_break_is_printed_on_one_line(tmp_path):
+    """A line break in a cell that does not wrap is not drawn, and Excel
+    prints its row at one line, the sheet's default height notwithstanding
+    (2026-11-29, a Google Sheets export: a custom default of 15.75 points,
+    rows of Arial 10 printed at 12.36). Such a row kept the sheet's height,
+    a page holding a fifth fewer rows (sdkjs 0090)."""
+    rows = "".join(
+        f'<row r="{i}"><c r="A{i}" t="inlineStr"><is><t>row{i}&#10;more</t></is></c></row>'
+        for i in range(1, 11)
+    )
+    document = tmp_path / "breaks.xlsx"
+    _workbook(
+        document,
+        '<sheetFormatPr customHeight="1" defaultRowHeight="15.75"/>'
+        f"<sheetData>{rows}</sheetData>",
+        '<sz val="10"/><name val="Arial"/>',
+    )
+    table = open_in(apps.TABLES, document, tmp_path / "session")
+    pdf = tmp_path / "breaks.pdf"
+
+    export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    tops = {
+        int(m[2]): float(m[1])
+        for m in re.finditer(r'yMin="([\d.]+)"[^>]*>row(\d+)', word_boxes(pdf))
+    }
+    assert (tops[10] - tops[1]) / 9 == pytest.approx(103 * 72 / 600, abs=0.01)
+
+
 def test_a_printed_sheet_names_its_workbook_where_its_footer_says(tmp_path):
     """&F, the file's name, was printed as nothing: converting, the engine
     is told no name. It is now given the document's (sdkjs 0068)."""
