@@ -1,0 +1,39 @@
+From 0567185ef57f38422189ae8da40d4a639815ca92 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sun, 29 Nov 2026 15:28:41 +0100
+Subject: [PATCH] Fonts: text shaped in Unicode after a tab
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+HarfBuzz reads the text through the face's charmap, which is whichever
+the glyph cache last set. A character a font maps in its Mac Roman
+table alone, as Liberation Sans maps the tab and the carriage return,
+left that table set, and the text shaped after it was read through it:
+é, U+00E9, as Mac Roman's 0xE9, È. A workbook with tabs in its cells
+printed its accented letters wrong where Arial is not installed. A face
+left on Mac Roman is set back to Unicode before shaping.
+---
+ DesktopEditor/fontengine/TextShaper.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/DesktopEditor/fontengine/TextShaper.cpp b/DesktopEditor/fontengine/TextShaper.cpp
+index ce6998a..ad0b928 100644
+--- a/DesktopEditor/fontengine/TextShaper.cpp
++++ b/DesktopEditor/fontengine/TextShaper.cpp
+@@ -732,6 +732,12 @@ namespace NSShaper
+ 		hb_buffer_add_utf8(hbBuffer, text_str, text_len, 0, text_len);
+ 		hb_buffer_guess_segment_properties(hbBuffer);
+ 
++		// HarfBuzz reads the text through the face's charmap, which is whichever the glyph cache last set: a tab or a
++		// carriage return, which a font may map in its Mac Roman table alone, leaves that one, and through it é is È
++		FT_Face pFace = hb_ft_font_get_face(pFont);
++		if (pFace && pFace->charmap && FT_ENCODING_APPLE_ROMAN == pFace->charmap->encoding)
++			FT_Select_Charmap(pFace, FT_ENCODING_UNICODE);
++
+ 		// shape
+ 		hb_shape(pFont, hbBuffer, g_userfeatures, g_userfeatures_count);
+ 
+-- 
+2.55.0
+

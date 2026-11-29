@@ -3150,6 +3150,64 @@ def test_an_unwrapped_line_break_is_printed_on_one_line(tmp_path):
     assert (tops[10] - tops[1]) / 9 == pytest.approx(103 * 72 / 600, abs=0.01)
 
 
+def test_a_tab_in_a_cell_changes_no_letter_after_it(tmp_path):
+    """A tab, which Liberation Sans maps in its Mac Roman table alone, left
+    the font on that table, and the text shaped after it was read through
+    it: é, U+00E9, as Mac Roman's 0xE9, È (2026-11-29, a public workbook's
+    "Création", core 0223). The same rows apart by tabs and by spaces draw
+    the row after them alike."""
+    pdftoppm = shutil.which("pdftoppm")
+    if pdftoppm is None:
+        pytest.skip("no pdftoppm to draw the PDF's page")
+    pictures = []
+    for name, between in (("tabs", "&#9;"), ("spaces", " ")):
+        rows = "".join(
+            f'<row r="{i}"><c r="A{i}" t="inlineStr"><is><t xml:space="preserve">'
+            f"{text}</t></is></c></row>"
+            for i, text in enumerate(
+                (f"one{between}tab", f"two{between}tabs", "Création été"), 1
+            )
+        )
+        document = tmp_path / f"{name}.xlsx"
+        _workbook(
+            document,
+            f"<sheetData>{rows}</sheetData>",
+            '<sz val="10"/><name val="Arial"/>',
+        )
+        table = open_in(apps.TABLES, document, tmp_path / name)
+        pdf = tmp_path / f"{name}.pdf"
+        export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+        box = re.search(
+            r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">Création<',
+            word_boxes(pdf),
+        )
+        x0, y0, x1, y1 = (round(float(v) * 2) for v in box.groups())
+        pictures.append(
+            subprocess.run(
+                [
+                    pdftoppm,
+                    "-gray",
+                    "-r",
+                    "144",
+                    "-singlefile",
+                    "-x",
+                    str(x0),
+                    "-y",
+                    str(y0),
+                    "-W",
+                    str(x1 - x0),
+                    "-H",
+                    str(y1 - y0),
+                    str(pdf),
+                ],
+                capture_output=True,
+                check=True,
+            ).stdout
+        )
+
+    assert pictures[0] == pictures[1]
+
+
 def test_a_printed_sheet_names_its_workbook_where_its_footer_says(tmp_path):
     """&F, the file's name, was printed as nothing: converting, the engine
     is told no name. It is now given the document's (sdkjs 0068)."""
