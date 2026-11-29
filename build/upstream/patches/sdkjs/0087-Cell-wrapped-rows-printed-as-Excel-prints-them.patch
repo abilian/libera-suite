@@ -1,0 +1,198 @@
+From 1993a3da9754fecc11665c66426a99eaeb696142 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sun, 29 Nov 2026 10:57:47 +0100
+Subject: [PATCH] Cell: wrapped rows printed as Excel prints them
+
+Excel prints a wrapped row at its lines times the line it prints its
+font at, and its lines as far apart: Verdana 10 at 108 dots a line at
+600 dpi, a row of four at 432. They were printed as the screen has
+them, 18 pixels a line, and a sheet of wrapped text ran onto a page
+more. Printed, a wrapped cell in a font whose printed line is known has
+its lines that far apart, not rounded to a pixel, and its row is that
+line times the lines its height on screen counts; a row whose height
+counts no whole number of them keeps it. The screen's cache of a font's
+line is not given the printed one.
+---
+ cell/view/StringRender.js  | 20 ++++++++++++++-----
+ cell/view/WorksheetView.js | 41 +++++++++++++++++++++++++++++---------
+ 2 files changed, 47 insertions(+), 14 deletions(-)
+
+diff --git a/cell/view/StringRender.js b/cell/view/StringRender.js
+index c105a49..3ffb69b 100644
+--- a/cell/view/StringRender.js
++++ b/cell/view/StringRender.js
+@@ -280,6 +280,8 @@
+ 			this.charProps = [];
+ 			this.lines = [];
+ 			this.angle = 0;
++			/** While a page is printed: a wrapped line's height in a font, as Excel prints it; null where not known */
++			this.printedLine = null;
+ 
+ 			this.codesNL = {0xD: 1, 0xA: 1};
+ 
+@@ -713,7 +715,7 @@
+ 			return tw;
+ 		};
+ 
+-		StringRender.prototype._calcLineMetrics = function (f, va, fm) {
++		StringRender.prototype._calcLineMetrics = function (f, va, fm, font) {
+ 			var l = new lineMetrics();
+ 
+ 			if (!va) {
+@@ -724,6 +726,13 @@
+ 				l.bl = _a;
+ 				l.a = _a;
+ 				l.d = _d;
++				// Printed, the lines of a wrapped cell are as far apart as Excel prints them
++				var printed = this.printedLine && this.flags && this.flags.wrapText && font && f === font.getSize() ?
++					this.printedLine(font) : null;
++				if (null !== printed) {
++					l.th = printed;
++					l.d = printed - l.bl;
++				}
+ 			} else {
+ 				var ppi = 96;
+ 				var hpt = f * 1.275;
+@@ -816,7 +825,7 @@
+ 			if (0 >= this.chars.length) {
+ 				p = this.charProps[0];
+ 				if (p && p.font) {
+-					lm = this._calcLineMetrics(p.fsz !== undefined ? p.fsz : p.font.getSize(), p.va, p.fm);
++					lm = this._calcLineMetrics(p.fsz !== undefined ? p.fsz : p.font.getSize(), p.va, p.fm, p.font);
+ 					l.assign(lm);
+ 					addLine(-1, -1);
+ 					l.beg = l.end = 0;
+@@ -827,7 +836,7 @@
+ 
+ 					// if font has been changed than calc and update line height and etc.
+ 					if (p && p.font) {
+-						lm = this._calcLineMetrics(p.fsz !== undefined ? p.fsz : p.font.getSize(), p.va, p.fm);
++						lm = this._calcLineMetrics(p.fsz !== undefined ? p.fsz : p.font.getSize(), p.va, p.fm, p.font);
+ 						if (i === 0) {
+ 							l.assign(lm);
+ 						} else {
+@@ -849,7 +858,7 @@
+ 					if (p && (p.nl || p.hp)) {
+ 						addLine(beg, i);
+ 						beg = i + (p.nl ? 1 : 0);
+-						lm = this._calcLineMetrics(p_.fsz !== undefined ? p_.fsz : p_.font.getSize(), p_.va, p_.fm);
++						lm = this._calcLineMetrics(p_.fsz !== undefined ? p_.fsz : p_.font.getSize(), p_.va, p_.fm, p_.font);
+ 						l = new LineInfo(lm);
+ 					}
+ 				}
+@@ -1265,7 +1274,8 @@
+ 					}
+ 					if (p.nl || p.hp) {
+ 						drawState.endLine();
+-						y1 += asc_round(l.th * zoom);
++						// Printed, a line is not rounded to the screen's pixel
++						y1 += self.printedLine ? l.th * zoom : asc_round(l.th * zoom);
+ 						l = self.lines[++n];
+ 						let la = self._getJustifyLastLineAlign(align, n === self.lines.length - 1);
+ 						drawState.x = self.initStartX(i, l, x, maxWidth, false, la);
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index 4be50fb..9fe13bd 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -1527,9 +1527,14 @@ function isAllowPasteLink(pastedWb) {
+ 		};
+ 		this.rows = sized(rows, function (i) {return t._getHeightForPrint(i);}, rows.length ? rows[0].top : this.cellsTop, "top", "height");
+ 		this.cols = sized(cols, function (i) {return t._getWidthForPrint(i);}, cols.length ? cols[0].left : 0, "left", "width");
++		this.stringRender.printedLine = function (font) {
++			let line = t._getPrintedLine(font);
++			return null === line ? null : line * 96 / 72 * t.getZoom();
++		};
+ 		return function () {
+ 			t.rows = rows;
+ 			t.cols = cols;
++			t.stringRender.printedLine = null;
+ 		};
+ 	};
+ 	/**
+@@ -3022,25 +3027,32 @@ function isAllowPasteLink(pastedWb) {
+ 	};
+ 
+ 	/**
+-	 * A row of one line as Excel prints it: of the tallest of its fonts and the workbook's. Null for a row with no
+-	 * text, which is the sheet's, and where a font is not known or a cell wraps or turns its text, which keeps its
+-	 * height (Excel prints a wrapped row at its lines times its line, which the view does not count as Excel does)
++	 * A row as Excel prints it: of the tallest of its fonts and the workbook's, a wrapped cell's line as many times as
++	 * it has lines. Null for a row with no text, which is the sheet's, and where a font is not known, or a cell turns
++	 * its text or breaks it without wrapping, or a wrapped cell's lines are not what its row's height on screen counts
++	 * (a height of the file's, or of another font's), which keeps its height
+ 	 */
+-	WorksheetView.prototype._getPrintedRowHeight = function (row) {
++	WorksheetView.prototype._getPrintedRowHeight = function (index, height) {
+ 		let t = this, line = this._getPrintedLine(AscCommonExcel.g_oDefaultFormat.Font), known = null !== line;
+ 		let text = false;
+-		this.model.getRange3(row.index, 0, row.index, gc_nMaxCol0)._foreachNoEmpty(function (cell) {
++		this.model.getRange3(index, 0, index, gc_nMaxCol0)._foreachNoEmpty(function (cell) {
+ 			if (!known || cell.isNullTextString()) {
+ 				return;
+ 			}
+ 			text = true;
+ 			let align = cell.getAlign();
+-			if ((align && (align.getWrap() || align.getAngle())) || -1 !== cell.getValueWithoutFormat().indexOf("\n")) {
++			let wrap = align && align.getWrap();
++			if ((align && align.getAngle()) || (!wrap && -1 !== cell.getValueWithoutFormat().indexOf("\n"))) {
+ 				known = false;
+ 				return;
+ 			}
+ 			let printed = t._getPrintedLine(cell.getFont());
+ 			known = null !== printed;
++			if (known && wrap) {
++				let lines = height / t._getScreenLine(cell.getFont());
++				known = height > 0 && Math.abs(lines - Math.round(lines)) < 0.01;
++				printed *= Math.round(lines);
++			}
+ 			if (known && printed > line) {
+ 				line = printed;
+ 			}
+@@ -3048,6 +3060,12 @@ function isAllowPasteLink(pastedWb) {
+ 		return known && text ? line : null;
+ 	};
+ 
++	/** A line of this font on screen, in points: as high as the screen fits a row of it */
++	WorksheetView.prototype._getScreenLine = function (font) {
++		let fragment = new AscCommonExcel.Fragment({text: "A", format: font});
++		return AscCommonExcel.convertPxToPt(this._roundTextMetrics(this.stringRender.measureString([fragment])).height);
++	};
++
+ 	WorksheetView.prototype._calcHeightRow = function (y, i) {
+ 		var r, hR, printed = null, t = this;
+ 		this.model._getRowNoEmptyWithAll(i, function (row) {
+@@ -3064,7 +3082,7 @@ function isAllowPasteLink(pastedWb) {
+ 				}
+ 				// On paper, Excel fits it again
+ 				if (!row.getCustomHeight() && row.index >= 0) {
+-					printed = t._getPrintedRowHeight(row);
++					printed = t._getPrintedRowHeight(row.index, row.h);
+ 				}
+ 			}
+ 		});
+@@ -9836,7 +9854,10 @@ function isAllowPasteLink(pastedWb) {
+                         strCopy = strCopy.clone();
+                         strCopy.setFragmentText('A');
+                         tm = this._roundTextMetrics(this.stringRender.measureString([strCopy], fl));
+-                        AscCommonExcel.g_oCacheMeasureEmpty.add(strCopy.format, tm);
++                        // Printed, a wrapped line is the printer's, which the screen must not take
++                        if (!this.stringRender.printedLine) {
++                            AscCommonExcel.g_oCacheMeasureEmpty.add(strCopy.format, tm);
++                        }
+                     }
+ 					let cache = this._fetchCellCache(col, row);
+ 					cache.metrics = tm;
+@@ -10176,7 +10197,9 @@ function isAllowPasteLink(pastedWb) {
+ 				var _rowHeight = this.workbook.printPreviewState.isStart() ? newHeight * this.getZoom() : Asc.round(newHeight * this.getZoom());
+ 				if (rowInfo) {
+ 					rowInfo.setHeight(_rowHeight);
+-					rowInfo._heightForPrint = AscCommonExcel.convertPxToPt(_rowHeight);
++					// On paper, Excel fits it again
++					let printed = this._getPrintedRowHeight(row, AscCommonExcel.convertPxToPt(newHeight));
++					rowInfo._heightForPrint = null !== printed ? printed : AscCommonExcel.convertPxToPt(_rowHeight);
+ 				}
+ 				History.TurnOff();
+ 				res = newHeight;
+-- 
+2.55.0
+

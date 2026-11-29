@@ -2877,14 +2877,21 @@ def test_text_from_right_to_left_is_found_in_the_pdf(tmp_path):
 
 
 def _rows_workbook(
-    path: pathlib.Path, styles: str | None, footer: str = "", alignment: str = ""
+    path: pathlib.Path,
+    styles: str | None,
+    footer: str = "",
+    alignment: str = "",
+    lines: int = 1,
 ) -> None:
     """Ten rows of a word each, none given a height; no theme. `alignment`
-    is the cells' `<alignment>`, which needs `styles`."""
+    is the cells' `<alignment>`, which needs `styles`; `lines` repeats each
+    row's word on as many lines."""
     main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
     rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     rows = "".join(
-        f'<row r="{i}"><c r="A{i}" t="inlineStr"><is><t>row{i}</t></is></c></row>'
+        f'<row r="{i}"><c r="A{i}" t="inlineStr"><is><t>'
+        + "&#10;".join([f"row{i}"] * lines)
+        + "</t></is></c></row>"
         for i in range(1, 11)
     )
     parts = {
@@ -2983,6 +2990,32 @@ def test_text_turned_in_a_cell_is_printed(tmp_path):
     flat, turned = inks
 
     assert turned > flat / 2
+
+
+def test_a_wrapped_rows_lines_are_printed_as_in_excel(tmp_path):
+    """Excel prints a wrapped row at its lines times the line it prints its
+    font at, and its lines as far apart: Verdana 10 at 108 dots a line, a
+    row of four at 432 (2026-11-29, a workbook made by Excel). They were
+    printed as far apart as the screen has them, whole pixels, and a sheet
+    of wrapped text ran onto a page more (sdkjs 0087). Arial 10 is 103."""
+    document = tmp_path / "wrapped.xlsx"
+    _rows_workbook(
+        document,
+        '<sz val="10"/><name val="Arial"/>',
+        alignment='<alignment wrapText="1"/>',
+        lines=3,
+    )
+    table = open_in(apps.TABLES, document, tmp_path / "session")
+    pdf = tmp_path / "wrapped.pdf"
+
+    export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    tops: dict[int, list[float]] = {}
+    for m in re.finditer(r'yMin="([\d.]+)"[^>]*>row(\d+)<', word_boxes(pdf)):
+        tops.setdefault(int(m[2]), []).append(float(m[1]))
+    line = 103 * 72 / 600
+    assert tops[1][1] - tops[1][0] == pytest.approx(line, abs=0.01)
+    assert (tops[10][0] - tops[1][0]) / 9 == pytest.approx(3 * line, abs=0.01)
 
 
 def test_a_printed_sheet_names_its_workbook_where_its_footer_says(tmp_path):
