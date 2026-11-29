@@ -1,0 +1,99 @@
+From cfd7d6bed7376bf701dfde27592b841d9ecf4757 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sun, 29 Nov 2026 12:56:19 +0100
+Subject: [PATCH] Cell: pages cut and ordered as Excel prints them
+
+Three things Excel does with a sheet on paper, all in one public
+workbook. It prints its pages down, then over, which is what a sheet
+says when it says nothing; they were printed over, then down. It fits
+a row again on paper whatever height the file gives it, unless the
+height is the row's own: a wrapped row is its lines, as laid out,
+times its line, where the file's height was kept. And it prints a
+column wider than the page on one page, cut at its edge, where the
+rest of it went on to pages of its own.
+---
+ cell/view/WorksheetView.js | 33 ++++++++++++++++++++++++++-------
+ 1 file changed, 26 insertions(+), 7 deletions(-)
+
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index 9fe13bd..49bf42e 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -3028,9 +3028,10 @@ function isAllowPasteLink(pastedWb) {
+ 
+ 	/**
+ 	 * A row as Excel prints it: of the tallest of its fonts and the workbook's, a wrapped cell's line as many times as
+-	 * it has lines. Null for a row with no text, which is the sheet's, and where a font is not known, or a cell turns
+-	 * its text or breaks it without wrapping, or a wrapped cell's lines are not what its row's height on screen counts
+-	 * (a height of the file's, or of another font's), which keeps its height
++	 * it has lines, as laid out or else as its row's height on screen counts them. Null for a row with no text, which
++	 * is the sheet's, and where a font is not known, or a cell turns its text, breaks it without wrapping or is merged,
++	 * or a wrapped cell not laid out has lines its row's height does not count (a height of the file's, or of another
++	 * font's), which keeps its height
+ 	 */
+ 	WorksheetView.prototype._getPrintedRowHeight = function (index, height) {
+ 		let t = this, line = this._getPrintedLine(AscCommonExcel.g_oDefaultFormat.Font), known = null !== line;
+@@ -3049,8 +3050,9 @@ function isAllowPasteLink(pastedWb) {
+ 			let printed = t._getPrintedLine(cell.getFont());
+ 			known = null !== printed;
+ 			if (known && wrap) {
+-				let lines = height / t._getScreenLine(cell.getFont());
+-				known = height > 0 && Math.abs(lines - Math.round(lines)) < 0.01;
++				let ct = t._getCellTextCache(cell.nCol, index);
++				let lines = ct && ct.state ? ct.state.lines.length : height / t._getScreenLine(cell.getFont());
++				known = !(ct && ct.flags.isMerged()) && lines > 0 && Math.abs(lines - Math.round(lines)) < 0.01;
+ 				printed *= Math.round(lines);
+ 			}
+ 			if (known && printed > line) {
+@@ -3539,6 +3541,7 @@ function isAllowPasteLink(pastedWb) {
+ 			this._prepareCellTextMetricsCache(_range);
+ 			prepareTextMetricsRowMax = range.r1 + step;
+ 		}
++		let firstPage = arrPages.length;
+ 		while (AscCommonExcel.c_kMaxPrintPages > arrPages.length) {
+ 			if(isOnlyFirstPage && nCountPages > 0) {
+ 				break;
+@@ -3632,8 +3635,7 @@ function isAllowPasteLink(pastedWb) {
+ 						}
+ 
+ 						if (currentWidth > pageWidthWithFieldsHeadings && colIndex === currentColIndex) {
+-							// Смещаем в селедующий раз ячейку
+-							bIsAddOffset = true;
++							// Excel prints a column wider than a page cut at its edge, and nothing of the rest
+ 							++colIndex;
+ 							break;
+ 						} else {
+@@ -3757,6 +3759,17 @@ function isAllowPasteLink(pastedWb) {
+ 				}
+ 			}
+ 		}
++
++		// Excel prints a sheet down, then over, unless it says over, then down. The pages are cut over, then down, and
++		// every band of rows by the same columns: put each column's pages together, from the top
++		if (pageSetup && AscCommonExcel.ST_PageOrder.overThenDown !== pageSetup.pageOrder) {
++			let pages = arrPages.splice(firstPage);
++			pages.sort(function (a, b) {
++				return a.pageRange.c1 - b.pageRange.c1 || (a.startOffset || 0) - (b.startOffset || 0) ||
++					a.pageRange.r1 - b.pageRange.r1;
++			});
++			Array.prototype.push.apply(arrPages, pages);
++		}
+     };
+ 
+ 	WorksheetView.prototype._checkPrintRange = function (range, doNotRecalc/*, _checkLargeRange*/) {
+@@ -10223,6 +10236,12 @@ function isAllowPasteLink(pastedWb) {
+ 
+ 				this.isChanged = true;
+ 			}
++		} else if (!isCustomHeight && isFileHeight && rowInfo && cache.flags && cache.flags.wrapText && !mergeType) {
++			// On paper, Excel fits it again to its lines, whatever height the file gives it
++			let printed = this._getPrintedRowHeight(row, this.model.getRowHeight(row));
++			if (null !== printed) {
++				rowInfo._heightForPrint = printed;
++			}
+ 		}
+ 		return res;
+ 	};
+-- 
+2.55.0
+

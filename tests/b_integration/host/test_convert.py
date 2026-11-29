@@ -2886,14 +2886,23 @@ def _rows_workbook(
     """Ten rows of a word each, none given a height; no theme. `alignment`
     is the cells' `<alignment>`, which needs `styles`; `lines` repeats each
     row's word on as many lines."""
-    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     rows = "".join(
         f'<row r="{i}"><c r="A{i}" t="inlineStr"><is><t>'
         + "&#10;".join([f"row{i}"] * lines)
         + "</t></is></c></row>"
         for i in range(1, 11)
     )
+    _workbook(path, f"<sheetData>{rows}</sheetData>{footer}", styles, alignment)
+
+
+def _workbook(
+    path: pathlib.Path, sheet: str, styles: str | None, alignment: str = ""
+) -> None:
+    """A workbook of one sheet, `sheet` the inside of its `<worksheet>`, its
+    cells of one style: the font `styles`, or none, and `alignment`; no
+    theme."""
+    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     parts = {
         "[Content_Types].xml": (
             '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -2923,10 +2932,7 @@ def _rows_workbook(
             )
             + "</Relationships>"
         ),
-        "xl/worksheets/sheet1.xml": (
-            f'<worksheet xmlns="{main}"><sheetData>{rows}</sheetData>'
-            f"{footer}</worksheet>"
-        ),
+        "xl/worksheets/sheet1.xml": f'<worksheet xmlns="{main}">{sheet}</worksheet>',
     }
     if styles:
         parts["xl/styles.xml"] = (
@@ -3016,6 +3022,81 @@ def test_a_wrapped_rows_lines_are_printed_as_in_excel(tmp_path):
     line = 103 * 72 / 600
     assert tops[1][1] - tops[1][0] == pytest.approx(line, abs=0.01)
     assert (tops[10][0] - tops[1][0]) / 9 == pytest.approx(3 * line, abs=0.01)
+
+
+def _page_of(pdf: pathlib.Path, word: str) -> int:
+    """The number of the PDF's page `word` is printed on."""
+    pages = word_boxes(pdf).split("<page ")[1:]
+    return next(n for n, page in enumerate(pages, 1) if f">{word}<" in page)
+
+
+def test_a_sheet_is_printed_down_then_over(tmp_path):
+    """Excel prints a sheet's pages down, then over, which is what a sheet
+    says when it says nothing (ECMA-376's `pageOrder`): the rows below
+    before the columns to the right. They were printed over, then down
+    (sdkjs 0088)."""
+    cols = '<cols><col min="1" max="2" width="60" customWidth="1"/></cols>'
+    rows = (
+        '<row r="1"><c r="A1" t="inlineStr"><is><t>topleft</t></is></c>'
+        '<c r="B1" t="inlineStr"><is><t>topright</t></is></c></row>'
+        '<row r="200"><c r="A200" t="inlineStr"><is><t>bottomleft</t></is></c></row>'
+    )
+    document = tmp_path / "pages.xlsx"
+    _workbook(document, f"{cols}<sheetData>{rows}</sheetData>", None)
+    table = open_in(apps.TABLES, document, tmp_path / "session")
+    pdf = tmp_path / "pages.pdf"
+
+    export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    assert _page_of(pdf, "topleft") == 1
+    assert _page_of(pdf, "bottomleft") < _page_of(pdf, "topright")
+
+
+def test_a_wrapped_rows_height_from_its_file_is_printed_fitted_again(tmp_path):
+    """Excel fits a row again on paper unless its height is its own (a
+    custom one), whatever height the file gives it: a wrapped row at its
+    lines times its line (2026-11-29, a public workbook whose every row the
+    file made 25.5 points, printed at 14.5 and 26.2). Such a row kept the
+    file's height, and a sheet of them ran onto pages more (sdkjs 0088)."""
+    rows = "".join(
+        f'<row r="{i}" ht="60"><c r="A{i}" t="inlineStr"><is><t>'
+        + "&#10;".join([f"row{i}"] * 2)
+        + "</t></is></c></row>"
+        for i in range(1, 11)
+    )
+    document = tmp_path / "fitted.xlsx"
+    _workbook(
+        document,
+        f"<sheetData>{rows}</sheetData>",
+        '<sz val="10"/><name val="Arial"/>',
+        '<alignment wrapText="1"/>',
+    )
+    table = open_in(apps.TABLES, document, tmp_path / "session")
+    pdf = tmp_path / "fitted.pdf"
+
+    export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    tops: dict[int, list[float]] = {}
+    for m in re.finditer(r'yMin="([\d.]+)"[^>]*>row(\d+)<', word_boxes(pdf)):
+        tops.setdefault(int(m[2]), []).append(float(m[1]))
+    assert (tops[10][0] - tops[1][0]) / 9 == pytest.approx(2 * 103 * 72 / 600, abs=0.01)
+
+
+def test_a_column_wider_than_the_page_is_printed_cut_at_its_edge(tmp_path):
+    """Excel prints a column wider than the page on one page, cut at its
+    edge, and nothing of the rest (2026-11-29, a public workbook's column of
+    513 points on 494). It was printed on as many pages as it took (sdkjs
+    0088)."""
+    cols = '<cols><col min="1" max="1" width="150" customWidth="1"/></cols>'
+    rows = '<row r="1"><c r="A1" t="inlineStr"><is><t>wide</t></is></c></row>'
+    document = tmp_path / "wide.xlsx"
+    _workbook(document, f"{cols}<sheetData>{rows}</sheetData>", None)
+    table = open_in(apps.TABLES, document, tmp_path / "session")
+    pdf = tmp_path / "wide.pdf"
+
+    export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    assert word_boxes(pdf).count("<page ") == 1
 
 
 def test_a_printed_sheet_names_its_workbook_where_its_footer_says(tmp_path):
