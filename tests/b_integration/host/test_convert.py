@@ -2876,8 +2876,11 @@ def test_text_from_right_to_left_is_found_in_the_pdf(tmp_path):
         assert re.sub(r"\W", "", word) in found
 
 
-def _rows_workbook(path: pathlib.Path, styles: str | None, footer: str = "") -> None:
-    """Ten rows of a word each, none given a height; no theme."""
+def _rows_workbook(
+    path: pathlib.Path, styles: str | None, footer: str = "", alignment: str = ""
+) -> None:
+    """Ten rows of a word each, none given a height; no theme. `alignment`
+    is the cells' `<alignment>`, which needs `styles`."""
     main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
     rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
     rows = "".join(
@@ -2923,7 +2926,8 @@ def _rows_workbook(path: pathlib.Path, styles: str | None, footer: str = "") -> 
             f'<styleSheet xmlns="{main}"><fonts count="1"><font>{styles}</font></fonts>'
             '<fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
             '<borders count="1"><border/></borders>'
-            '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellXfs>'
+            '<cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0">'
+            f"{alignment}</xf></cellXfs>"
             "</styleSheet>"
         )
     with zipfile.ZipFile(path, "w") as z:
@@ -2958,6 +2962,27 @@ def test_the_rows_of_a_printed_sheet_are_as_high_as_in_excel(tmp_path, styles, d
         for m in re.finditer(r'yMin="([\d.]+)"[^>]*>row(\d+)<', word_boxes(pdf))
     }
     assert (tops[10] - tops[1]) / 9 == pytest.approx(dots * 72 / 600, abs=0.01)
+
+
+def test_text_turned_in_a_cell_is_printed(tmp_path):
+    """A cell's text turned by 45° is clipped to its row's band, and printed
+    that band was as wide as the screen's canvas, a sliver beside the page:
+    the text was in the PDF, and nothing showed (sdkjs 0086). The same rows,
+    flat and turned, leave about as much ink."""
+    inks = []
+    for name, alignment in (("flat", ""), ("turned", '<alignment textRotation="45"/>')):
+        document = tmp_path / f"{name}.xlsx"
+        _rows_workbook(
+            document, '<sz val="10"/><name val="Arial"/>', alignment=alignment
+        )
+        table = open_in(apps.TABLES, document, tmp_path / name)
+        pdf = tmp_path / f"{name}.pdf"
+        export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+        inks.append(dark_pixels(pdf))
+
+    flat, turned = inks
+
+    assert turned > flat / 2
 
 
 def test_a_printed_sheet_names_its_workbook_where_its_footer_says(tmp_path):

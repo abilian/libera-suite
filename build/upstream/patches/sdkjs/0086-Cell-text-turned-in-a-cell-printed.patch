@@ -1,0 +1,47 @@
+From 4c3bab5983326afe75781a61d84444b5a71097da Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sun, 29 Nov 2026 10:01:39 +0100
+Subject: [PATCH] Cell: text turned in a cell printed
+
+Text turned by an angle other than a quarter is clipped to its row's
+band, as wide as the screen's canvas. Printed, the canvas is not the
+page and the printer has no width: the band was a sliver beside the
+page, and the text, in the PDF, never showed. Printed, the band now
+bounds the row's height alone, the page clipping its sides.
+---
+ cell/view/WorksheetView.js | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index 9cae007..4be50fb 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -133,6 +133,8 @@
+ 	var kRowsCacheSize = 64;
+ 
+     var gridlineSize = 1;
++    // Wider than any page, in pixels: a clip that bounds nothing sideways.
++    var printBandWidth = 1e5;
+ 
+     var filterSizeButton = 17;
+     var collapsePivotSizeButton = 10;
+@@ -6709,7 +6711,15 @@ function isAllowPasteLink(pastedWb) {
+ 			} else {
+ 				// клип по строке
+ 				if (!isMerged) {
+-					this._AddClipRect(ctx, 0, y1, this.drawingCtx.getWidth(), h);
++					if (drawingCtx) {
++						// Printed, the band is the row's height alone: the page clips
++						// the sides, a printer has no width (getWidth is 0) and the
++						// screen's canvas is not the page, so the band was a sliver
++						// beside it and turned text never printed.
++						this._AddClipRect(ctx, -printBandWidth, y1, 2 * printBandWidth, h, true);
++					} else {
++						this._AddClipRect(ctx, 0, y1, this.drawingCtx.getWidth(), h);
++					}
+ 					clipUse = true;
+ 				}
+ 
+-- 
+2.55.0
+
