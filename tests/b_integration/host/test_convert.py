@@ -3099,6 +3099,28 @@ def test_a_column_wider_than_the_page_is_printed_cut_at_its_edge(tmp_path):
     assert word_boxes(pdf).count("<page ") == 1
 
 
+def test_a_sheets_blank_pages_are_not_printed(tmp_path):
+    """Excel prints no page that nothing is drawn on (2026-11-29, a public
+    workbook: of a column of pages the overflow of a heading ran into, the
+    one it ran into, not the two below). Two words in opposite corners of a
+    sheet two columns and some bands of rows big: two pages, where every
+    page of the grid was printed (sdkjs 0089)."""
+    cols = '<cols><col min="1" max="2" width="60" customWidth="1"/></cols>'
+    rows = (
+        '<row r="1"><c r="A1" t="inlineStr"><is><t>topleft</t></is></c></row>'
+        '<row r="200"><c r="B200" t="inlineStr"><is><t>bottomright</t></is></c></row>'
+    )
+    document = tmp_path / "blank.xlsx"
+    _workbook(document, f"{cols}<sheetData>{rows}</sheetData>", None)
+    table = open_in(apps.TABLES, document, tmp_path / "session")
+    pdf = tmp_path / "blank.pdf"
+
+    export(table, pdf, apps.TABLES.ids_by_ext["pdf"], None)
+
+    assert word_boxes(pdf).count("<page ") == 2
+    assert (_page_of(pdf, "topleft"), _page_of(pdf, "bottomright")) == (1, 2)
+
+
 def test_a_printed_sheet_names_its_workbook_where_its_footer_says(tmp_path):
     """&F, the file's name, was printed as nothing: converting, the engine
     is told no name. It is now given the document's (sdkjs 0068)."""

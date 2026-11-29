@@ -1,0 +1,91 @@
+From 05e3a75a59a93dfc9e47f339265aef5a3ba2fc93 Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sun, 29 Nov 2026 13:51:35 +0100
+Subject: [PATCH] Cell: no blank page printed
+
+Excel prints no page that nothing is drawn on. Every page of a sheet's
+grid was printed, a column of them where only the first had what a
+heading's overflow ran into. A page is left out when no cell of it has
+text, a fill or a border, no merged cells reach into it and no text
+runs into it from beside it; never on a sheet that prints its
+gridlines or headings or has drawings, sparklines, a header or a
+footer, which keeps all its pages as before.
+---
+ cell/view/WorksheetView.js | 54 ++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 52 insertions(+), 2 deletions(-)
+
+diff --git a/cell/view/WorksheetView.js b/cell/view/WorksheetView.js
+index 49bf42e..8811d1c 100644
+--- a/cell/view/WorksheetView.js
++++ b/cell/view/WorksheetView.js
+@@ -3722,8 +3722,11 @@ function isAllowPasteLink(pastedWb) {
+ 				newPagePrint.scale = scale;
+ 			}
+ 			recalculatePageMargins(newPagePrint);
+-			arrPages.push(newPagePrint);
+-			nCountPages++;
++			// Excel prints no page that nothing is drawn on
++			if (!this._isPrintPageBlank(pageRange, newPagePrint)) {
++				arrPages.push(newPagePrint);
++				nCountPages++;
++			}
+ 
+ 			if (bIsAddOffset) {
+ 				// Мы еще не дорисовали колонку
+@@ -3772,6 +3775,53 @@ function isAllowPasteLink(pastedWb) {
+ 		}
+     };
+ 
++	/**
++	 * Whether nothing would be drawn on a page of these cells: no cell with text, a fill or a border, no merged cells,
++	 * and no text running into it from the nearest cell on either side of each of its rows. Never on a sheet that
++	 * prints its gridlines or headings or has drawings, sparklines, a header or a footer
++	 */
++	WorksheetView.prototype._isPrintPageBlank = function (range, pagePrint) {
++		let ws = this.model, hf = ws.headerFooter;
++		if (pagePrint.pageGridLines || pagePrint.pageHeadings || ws.Drawings.length || ws.aSparklineGroups.length ||
++			(hf && (hf.oddHeader || hf.oddFooter || hf.evenHeader || hf.evenFooter || hf.firstHeader || hf.firstFooter))) {
++			return false;
++		}
++		let drawn = ws.getRange3(range.r1, range.c1, range.r2, range.c2)._foreachNoEmpty(function (cell) {
++			let style = cell.getStyle();
++			if (!cell.isEmptyTextString() ||
++				(style && ((style.fill && style.fill.notEmpty()) || (style.border && style.border.notEmpty())))) {
++				return true;
++			}
++		});
++		let merged = ws.mergeManager.getAll();
++		for (let i = 0; !drawn && merged && i < merged.length; ++i) {
++			drawn = merged[i].bbox && merged[i].bbox.isIntersect(range);
++		}
++		let t = this;
++		let runsInto = function (cell, reaches) {
++			if (!cell || cell.isEmptyTextString()) {
++				return false;
++			}
++			let ct = t._getCellTextCache(cell.nCol, cell.nRow) || t._addCellTextToCache(cell.nCol, cell.nRow, true);
++			return "object" === typeof ct && reaches(ct);
++		};
++		for (let row = range.r1; !drawn && row <= range.r2; ++row) {
++			let left = null, right = null;
++			if (range.c1 > 0) {
++				ws.getRange3(row, 0, row, range.c1 - 1)._foreachNoEmpty(function (cell) {
++					left = cell;
++				});
++			}
++			ws.getRange3(row, range.c2 + 1, row, gc_nMaxCol0)._foreachNoEmpty(function (cell) {
++				right = cell;
++				return true;
++			});
++			drawn = runsInto(left, function (ct) {return left.nCol + ct.sideR >= range.c1;}) ||
++				runsInto(right, function (ct) {return right.nCol - ct.sideL <= range.c2;});
++		}
++		return !drawn;
++	};
++
+ 	WorksheetView.prototype._checkPrintRange = function (range, doNotRecalc/*, _checkLargeRange*/) {
+ 		let t = this;
+ 		let isLargeRange = false;
+-- 
+2.55.0
+
