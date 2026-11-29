@@ -1,0 +1,40 @@
+From e315fa275f095bd17e117af0cc34e364fab7893d Mon Sep 17 00:00:00 2001
+From: Stefane Fermigier <sf@abilian.com>
+Date: Sun, 29 Nov 2026 16:15:14 +0100
+Subject: [PATCH] Fonts: control characters shaped as spaces, on screen
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The engine sdkjs ships, built from core upstream, maps a character a
+font has not in Unicode through its Mac Roman table, and reads the rest
+of the text through it, in that string and those shaped after it.
+Liberation Sans has the tab and the carriage return there alone: after
+a cell with a tab, é, U+00E9, was drawn as Mac Roman's 0xE9, È. A
+control character but the line feed, which the text breaks lines at,
+is shaped as a space, as print draws a tab.
+---
+ common/libfont/engine.js | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/common/libfont/engine.js b/common/libfont/engine.js
+index 6124d83..0aaa7e0 100644
+--- a/common/libfont/engine.js
++++ b/common/libfont/engine.js
+@@ -506,6 +506,13 @@ function onLoadFontsModule(window, undefined)
+ 		let arrBuffer   = STRING_POINTER.getBuffer();
+ 		let nClusterLen = -1;
+ 
++		// A control character but the line feed, which the text breaks lines at, is shaped as a space. The engine sdkjs
++		// ships, built upstream, maps a character a font has not in Unicode through its Mac Roman table, and goes on
++		// reading the text through it: Liberation Sans has the tab and the carriage return there alone, and é after
++		// them was drawn È (in print, core's own shaper is mended)
++		if ((code < 0x20 && code !== 0x0A) || (0x7F <= code && code <= 0x9F))
++			code = 0x20;
++
+ 		if (code < 0x80)
+ 		{
+ 			arrBuffer[STRING_LEN++] = code;
+-- 
+2.55.0
+
