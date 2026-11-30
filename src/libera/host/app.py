@@ -15,6 +15,7 @@ Putting the runner above both leaves every import pointing one way. See
 from __future__ import annotations
 
 import logging
+import shutil
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -224,6 +225,7 @@ def run(
     # own: start() does not return until the last window closes, and on macOS
     # a quit ends the process without its returning at all.
     native.on_quit(_let_go_of_everything)
+    forget_another_payloads_cache(payload_mod.get_state_dir(), locate.PAYLOAD_VERSION)
     try:
         webview.start(
             func=native.complete_startup,
@@ -238,6 +240,28 @@ def run(
     finally:
         threading.excepthook = previous_hook
         _let_go_of_everything()
+
+
+def forget_another_payloads_cache(state: Path, version: str) -> None:
+    """The web view's HTTP cache, dropped unless this payload filled it.
+
+    WebKitGTK keeps it in `state`/cache, where pywebview puts it, and nothing
+    else is there: the editor's preferences are in localStorage, beside it. A
+    version from before the server said no-cache left copies there dated 1970,
+    a Flatpak's date and nothing else to go by, which WebKit took as fresh for
+    decades: after an upgrade the Word editor ran the old sdk-all-min.js with
+    the new sdk-all.js, and never opened. Kept otherwise, for the compiled
+    scripts it holds. On macOS and Windows it is only the stamp.
+    """
+    cache = state / "cache"
+    stamp = cache / "libera-payload"
+    if stamp.is_file() and stamp.read_text(encoding="utf-8") == version:
+        return
+    if cache.exists():
+        logger.info("the web view's cache is another payload's: dropped")
+        shutil.rmtree(cache)
+    cache.mkdir(parents=True)
+    stamp.write_text(version, encoding="utf-8")
 
 
 def translate_pywebview() -> dict[str, str]:
