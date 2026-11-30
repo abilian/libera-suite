@@ -5,6 +5,7 @@ them; and our own service worker.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import mimetypes
 import pathlib
@@ -34,10 +35,10 @@ def serve_file(
     editor's iframe included.
 
     Any other file revalidates by ETag before it is reused. Not by
-    modification time: files unpacked from the release archives keep the
-    archive's times, so two payloads can hold the same name with the same
-    Last-Modified. The tag is the file's full path, size and nanosecond mtime,
-    so a different payload root, or a regenerated file, is a different tag.
+    modification time: files unpacked from archives keep the archive's times,
+    and a Flatpak dates every file 1970 at the same path, so a new version can
+    hold the same name with the same size and time. The tag is a hash of the
+    file's bytes.
 
     The font list and the font menu's pictures are the fonts' index's.
     """
@@ -78,8 +79,16 @@ def serve_file(
 
 def _make_etag(path: pathlib.Path) -> str:
     st = path.stat()
-    identity = f"{path}|{st.st_size}|{st.st_mtime_ns}".encode()
-    return '"' + hashlib.sha256(identity).hexdigest()[:24] + '"'
+    return _content_tag(path, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+
+
+@functools.cache
+def _content_tag(path: pathlib.Path, _size: int, _mtime_ns: int, _ctime_ns: int) -> str:
+    """The file's bytes, hashed once a process for as long as its size and
+    times say it is the same file: a write changes its ctime, which nothing
+    sets back."""
+    with path.open("rb") as f:
+        return '"' + hashlib.file_digest(f, "sha256").hexdigest()[:24] + '"'
 
 
 @endpoint("GET", "fonts", prefix=True)

@@ -7,8 +7,9 @@ installed payload with 32 web fonts was driven by an index of 188, the editor
 asked for fonts that were not there, and the document never rendered.
 
 Modification time cannot settle it either -- archives keep their files' times,
-so two payloads can serve the same name with the same Last-Modified -- hence an
-ETag over the file's full path, size and nanosecond mtime.
+and a Flatpak dates every file 1970 at one path, so two versions can serve the
+same name with the same size and Last-Modified -- hence an ETag over the
+file's bytes.
 """
 
 from __future__ import annotations
@@ -119,6 +120,27 @@ def test_another_payload_with_the_same_file_times_is_not_a_304(serve, tmp_path):
             # From a cache filled before the server stopped sending dates.
             "If-Modified-Since": email.utils.formatdate(stamp.st_mtime, usegmt=True),
         },
+    )
+
+    assert fresh.status == 200
+    assert body == b"fonts = 032"
+
+
+def test_a_file_changed_in_place_with_its_size_and_time_is_not_a_304(serve, tmp_path):
+    """What a Flatpak upgrade does: the same path, every file dated 1970, and
+    a file whose size did not change. WebKit kept the old sdk-all-min.js and
+    the Word editor never opened."""
+    root = tmp_path / "payload"
+    port = serve(root)
+    f = root / "sdkjs" / "common" / "api.js"
+    f.write_text("fonts = 188", "utf-8")
+    os.utime(f, ns=(0, 0))
+    cached, _ = get(port, "/sdkjs/common/api.js")
+    f.write_text("fonts = 032", "utf-8")
+    os.utime(f, ns=(0, 0))
+
+    fresh, body = get(
+        port, "/sdkjs/common/api.js", {"If-None-Match": cached.getheader("ETag")}
     )
 
     assert fresh.status == 200
