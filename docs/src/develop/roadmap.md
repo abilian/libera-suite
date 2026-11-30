@@ -43,7 +43,7 @@ Euro-Office publishes a desktop application of its own, built on the same editor
 
 **Tabs, every language, PDF and passwords** are done, above.
 
-**Creating forms** is done too: File ▸ New ▸ Form, in 0.7.5.
+**Creating forms** is done too: File ▸ New ▸ Form, in 0.7.4.
 
 **Plugins, including the AI assistant**, in 0.8. Upstream's plugin system, and the plugins it carries, AI assistant included. The AI assistant is off until it is configured, and it talks only to a provider the user chooses, which may run on their own machine. [What leaves your machine](../index.md#what-leaves-your-machine) will say so beside everything else.
 

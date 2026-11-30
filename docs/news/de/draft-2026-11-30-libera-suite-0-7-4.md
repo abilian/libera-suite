@@ -1,11 +1,11 @@
 ---
 date: 2026-11-30
-description: Libera Suite 0.7.5 erstellt ausfüllbare PDF-Formulare in Libera Words, trennt Wörter am Zeilenende und druckt Dokumente, Präsentationen und Arbeitsmappen viel näher an Office, gemessen an Office selbst.
+description: Libera Suite 0.7.4 erstellt ausfüllbare PDF-Formulare in Libera Words, trennt Wörter am Zeilenende und druckt Dokumente, Präsentationen und Arbeitsmappen viel näher an Office, gemessen an Office selbst.
 ---
 
-# Libera Suite 0.7.5: Formulare, Silbentrennung und Seiten wie in Office
+# Libera Suite 0.7.4: Formulare, Silbentrennung und Seiten wie in Office
 
-Libera Suite 0.7.5 ist erschienen. Sie erstellt ausfüllbare PDF-Formulare, trennt Wörter am Zeilenende in sechs Sprachen und setzt und druckt vor allem Dokumente aus Word, Excel und PowerPoint viel mehr so, wie Office es tut. Jede Korrektur wurde an Office für Windows gemessen, an Dokumenten, die wir selbst erstellt haben, und an Dokumenten aus dem Netz, wie [dieselbe Seite wie Word](2026-11-25-the-same-page-as-word.md) erzählt hat.
+Libera Suite 0.7.4 ist erschienen. Sie erstellt ausfüllbare PDF-Formulare, trennt Wörter am Zeilenende in sechs Sprachen und setzt und druckt vor allem Dokumente aus Word, Excel und PowerPoint viel mehr so, wie Office es tut. Jede Korrektur wurde an Office für Windows gemessen, an Dokumenten, die wir selbst erstellt haben, und an Dokumenten aus dem Netz, wie [dieselbe Seite wie Word](2026-11-25-the-same-page-as-word.md) erzählt hat.
 
 [Libera Suite installieren](../main/install.md){ .md-button .md-button--primary }
 

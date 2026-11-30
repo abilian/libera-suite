@@ -1,11 +1,11 @@
 ---
 date: 2026-11-30
-description: Libera Suite 0.7.5 crea formularios PDF rellenables en Libera Words, divide palabras a final de línea e imprime documentos, presentaciones y libros mucho más cerca de Office, medidos contra el propio Office.
+description: Libera Suite 0.7.4 crea formularios PDF rellenables en Libera Words, divide palabras a final de línea e imprime documentos, presentaciones y libros mucho más cerca de Office, medidos contra el propio Office.
 ---
 
-# Libera Suite 0.7.5: formularios, guiones y páginas como las de Office
+# Libera Suite 0.7.4: formularios, guiones y páginas como las de Office
 
-Libera Suite 0.7.5 ya está disponible. Crea formularios PDF rellenables, divide palabras a final de línea en seis idiomas y, sobre todo, compone e imprime los documentos de Word, Excel y PowerPoint mucho más como lo hace Office. Cada corrección se ha medido contra Office para Windows, en documentos hechos por nosotros y en documentos encontrados en la red, como contó [la misma página que Word](2026-11-25-the-same-page-as-word.md).
+Libera Suite 0.7.4 ya está disponible. Crea formularios PDF rellenables, divide palabras a final de línea en seis idiomas y, sobre todo, compone e imprime los documentos de Word, Excel y PowerPoint mucho más como lo hace Office. Cada corrección se ha medido contra Office para Windows, en documentos hechos por nosotros y en documentos encontrados en la red, como contó [la misma página que Word](2026-11-25-the-same-page-as-word.md).
 
 [Instalar Libera Suite](../main/install.md){ .md-button .md-button--primary }
 

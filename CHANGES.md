@@ -10,6 +10,11 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 
 - **Fillable PDF forms, made, filled in and changed in Libera Words.** File ▸ New ▸ Form, or Form in the start window, opens a blank form on the editor's Forms tab: text fields, combo boxes, dropdowns, checkboxes, radio buttons, pictures and the rest. It saves as a PDF whose fields are ordinary PDF form fields, and which also carries the form as written. Such a form, made in Libera Suite or Euro-Office, opens to be filled in, with Next Field and Clear Fields, and saves what was filled in to both; File ▸ Edit Form changes it. Any other PDF form is still filled in in Libera PDF. The editors are built with Euro-Office's forms addon, `sdkjs-forms`, for this, and the editor's page fills a form in and saves it with a patch of ours (web-apps 0013).
 
+### Changed
+
+- **The payload follows Euro-Office's main branch of 2026-11-21**, two days on from 0.7.3's: nine commits to the converter and nine translation updates to the editors. Our Crypto++ fix for Visual Studio 18 is now upstream's own (Euro-Office/core#411), so it leaves our patch queue, and three of our DOCX patches were rebased on upstream's clean-up of the same code.
+- **The editors' translations are updated** in Danish, German, Dutch, Spanish, Polish, Hungarian and Korean, from Euro-Office. Estonian, which upstream added without any translated text yet, is left out until it has some.
+
 ### Fixed
 
 - **Words hyphenates.** Layout ▸ Hyphenation did nothing, and a document that asks for automatic hyphenation was neither shown nor printed with it: the patterns did not ship, the editor asked for them at a wrong address, and the converter was not told where they are. English, French, German, Spanish, Italian and Dutch, 1.5 MB. In columns it hyphenates as often as Word.
@@ -70,16 +75,6 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 - **Columns go from right to left in a right-to-left section**, Arabic's for example, and the drop cap of such a text is on its right.
 - **Hidden text is hidden.** Text a Word document marks as hidden was shown and printed, a worksheet's answers for example. It now takes no room and is not printed, and the formatting marks show it. A paragraph hidden whole keeps its empty line.
 - **On macOS, the question about unsaved changes is shown in front** when a document is opened from a terminal. It stayed behind every window, and the launch looked hung, deaf to Ctrl-C.
-
-## [0.7.4] - 2026-11-23
-
-### Changed
-
-- **The payload follows Euro-Office's main branch of 2026-11-21**, two days on from 0.7.3's: nine commits to the converter and nine translation updates to the editors. Our Crypto++ fix for Visual Studio 18 is now upstream's own (Euro-Office/core#411), so it leaves our patch queue, and three of our DOCX patches were rebased on upstream's clean-up of the same code.
-- **The editors' translations are updated** in Danish, German, Dutch, Spanish, Polish, Hungarian and Korean, from Euro-Office. Estonian, which upstream added without any translated text yet, is left out until it has some.
-
-### Fixed
-
 - **An older Word drawing shape that gives its size only by its margins is drawn at that size.** The fallback that reads the margins never ran. From Euro-Office.
 - **Text stored in UTF-16 is decoded correctly** where an operator-precedence slip in the decoder read some characters wrongly. From Euro-Office.
 

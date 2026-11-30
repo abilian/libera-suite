@@ -1,11 +1,11 @@
 ---
 date: 2026-11-30
-description: Libera Suite 0.7.5 crea moduli PDF compilabili in Libera Words, divide le parole a fine riga e stampa documenti, presentazioni e cartelle di lavoro molto più vicini a Office, misurati contro Office stesso.
+description: Libera Suite 0.7.4 crea moduli PDF compilabili in Libera Words, divide le parole a fine riga e stampa documenti, presentazioni e cartelle di lavoro molto più vicini a Office, misurati contro Office stesso.
 ---
 
-# Libera Suite 0.7.5: moduli, sillabazione e pagine come quelle di Office
+# Libera Suite 0.7.4: moduli, sillabazione e pagine come quelle di Office
 
-Libera Suite 0.7.5 è disponibile. Crea moduli PDF compilabili, divide le parole a fine riga in sei lingue e soprattutto impagina e stampa i documenti di Word, Excel e PowerPoint molto più come fa Office. Ogni correzione è stata misurata contro Office per Windows, su documenti fatti da noi e su documenti trovati in rete, come ha raccontato [la stessa pagina di Word](2026-11-25-the-same-page-as-word.md).
+Libera Suite 0.7.4 è disponibile. Crea moduli PDF compilabili, divide le parole a fine riga in sei lingue e soprattutto impagina e stampa i documenti di Word, Excel e PowerPoint molto più come fa Office. Ogni correzione è stata misurata contro Office per Windows, su documenti fatti da noi e su documenti trovati in rete, come ha raccontato [la stessa pagina di Word](2026-11-25-the-same-page-as-word.md).
 
 [Installare Libera Suite](../main/install.md){ .md-button .md-button--primary }
 

@@ -1,11 +1,11 @@
 ---
 date: 2026-11-30
-description: Libera Suite 0.7.5 makes fillable PDF forms in Libera Words, hyphenates, and prints documents, decks and workbooks much closer to Office, measured against Office itself.
+description: Libera Suite 0.7.4 makes fillable PDF forms in Libera Words, hyphenates, and prints documents, decks and workbooks much closer to Office, measured against Office itself.
 ---
 
-# Libera Suite 0.7.5: forms, hyphenation, and pages that match Office
+# Libera Suite 0.7.4: forms, hyphenation, and pages that match Office
 
-Libera Suite 0.7.5 is out. It makes fillable PDF forms, hyphenates in six languages, and above all lays out and prints documents from Word, Excel and PowerPoint much more as Office does. Each fix was measured against Office for Windows, on documents we made and on documents found in the wild, as [the same page as Word](2026-11-25-the-same-page-as-word.md) told.
+Libera Suite 0.7.4 is out. It makes fillable PDF forms, hyphenates in six languages, and above all lays out and prints documents from Word, Excel and PowerPoint much more as Office does. Each fix was measured against Office for Windows, on documents we made and on documents found in the wild, as [the same page as Word](2026-11-25-the-same-page-as-word.md) told.
 
 [Install Libera Suite](../main/install.md){ .md-button .md-button--primary }
 

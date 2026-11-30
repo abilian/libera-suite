@@ -1,11 +1,11 @@
 ---
 date: 2026-11-30
-description: Libera Suite 0.7.5 crée des formulaires PDF à remplir dans Libera Words, coupe les mots en fin de ligne, et imprime documents, présentations et classeurs bien plus près d'Office, mesurés contre Office lui-même.
+description: Libera Suite 0.7.4 crée des formulaires PDF à remplir dans Libera Words, coupe les mots en fin de ligne, et imprime documents, présentations et classeurs bien plus près d'Office, mesurés contre Office lui-même.
 ---
 
-# Libera Suite 0.7.5 : formulaires, coupure de mots, et des pages comme celles d'Office
+# Libera Suite 0.7.4 : formulaires, coupure de mots, et des pages comme celles d'Office
 
-Libera Suite 0.7.5 est disponible. Elle crée des formulaires PDF à remplir, coupe les mots en fin de ligne en six langues, et surtout met en page et imprime les documents de Word, Excel et PowerPoint bien plus comme Office le fait. Chaque correction a été mesurée contre Office pour Windows, sur des documents faits par nous et sur des documents trouvés en ligne, comme l'a raconté [la même page que Word](2026-11-25-the-same-page-as-word.md).
+Libera Suite 0.7.4 est disponible. Elle crée des formulaires PDF à remplir, coupe les mots en fin de ligne en six langues, et surtout met en page et imprime les documents de Word, Excel et PowerPoint bien plus comme Office le fait. Chaque correction a été mesurée contre Office pour Windows, sur des documents faits par nous et sur des documents trouvés en ligne, comme l'a raconté [la même page que Word](2026-11-25-the-same-page-as-word.md).
 
 [Installer Libera Suite](../main/install.md){ .md-button .md-button--primary }
 

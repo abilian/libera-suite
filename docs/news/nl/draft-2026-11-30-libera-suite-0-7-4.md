@@ -1,11 +1,11 @@
 ---
 date: 2026-11-30
-description: Libera Suite 0.7.5 maakt invulbare pdf-formulieren in Libera Words, breekt woorden af aan het eind van een regel en drukt documenten, presentaties en werkmappen veel dichter bij Office af, gemeten tegen Office zelf.
+description: Libera Suite 0.7.4 maakt invulbare pdf-formulieren in Libera Words, breekt woorden af aan het eind van een regel en drukt documenten, presentaties en werkmappen veel dichter bij Office af, gemeten tegen Office zelf.
 ---
 
-# Libera Suite 0.7.5: formulieren, woordafbreking en pagina's zoals die van Office
+# Libera Suite 0.7.4: formulieren, woordafbreking en pagina's zoals die van Office
 
-Libera Suite 0.7.5 is uit. Ze maakt invulbare pdf-formulieren, breekt woorden af in zes talen, en zet en drukt vooral documenten uit Word, Excel en PowerPoint veel meer zoals Office dat doet. Elke correctie is gemeten tegen Office voor Windows, op documenten die we zelf maakten en op documenten van het web, zoals [dezelfde pagina als Word](2026-11-25-the-same-page-as-word.md) vertelde.
+Libera Suite 0.7.4 is uit. Ze maakt invulbare pdf-formulieren, breekt woorden af in zes talen, en zet en drukt vooral documenten uit Word, Excel en PowerPoint veel meer zoals Office dat doet. Elke correctie is gemeten tegen Office voor Windows, op documenten die we zelf maakten en op documenten van het web, zoals [dezelfde pagina als Word](2026-11-25-the-same-page-as-word.md) vertelde.
 
 [Libera Suite installeren](../main/install.md){ .md-button .md-button--primary }
 
