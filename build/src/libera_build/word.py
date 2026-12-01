@@ -5,11 +5,11 @@ and what the fidelity score's reference PDFs are made with.
 
 Opens each document of the corpus in Word, hides its tracked changes and
 comments, and saves it as `<id>.pdf`, for `lb fidelity --ref DIR`. Word is
-started and stopped for each, so it must not be in use: it is refused if it
-is open, and left alone if anything else is opened in it meanwhile. About ten
-minutes; run again, it makes what is missing. SOURCE.json beside the PDFs says
-which Word made them, and a folder made by another version is refused, since
-a reference that moves with Word measures Word.
+started hidden once and stopped at the end, so it must not be in use: it is
+refused if it is open, and left alone if anything else is opened in it meanwhile.
+A few minutes, a second or so for each; run again, it makes what is missing.
+SOURCE.json beside the PDFs says which Word made them, and a folder made by
+another version is refused, since a reference that moves with Word measures Word.
 """
 
 from __future__ import annotations
@@ -151,12 +151,37 @@ def check(document: Path, pdf: Path) -> str | None:
     return None
 
 
-def export(name: str, document: Path, pdf: Path) -> None:
-    """Saves the document as a PDF. Stops here, with Word as it is, on anything
-    unexpected: it may be asking something, or hold a document of the user's."""
+def start() -> None:
+    """Word started hidden (`open -g -j`: in the background, with no window in
+    sight), once it answers a script. It must not be in use: it is stopped at the
+    end."""
     if is_running():
-        msg = "Word is open: quit it first, since this stops it after each document"
+        msg = "Word is open: quit it first, since this starts and stops it"
         raise SystemExit(msg)
+    subprocess.run(["open", "-g", "-j", "-a", str(APP)], check=True)
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        asked = subprocess.run(
+            [
+                "osascript",
+                "-e",
+                'tell application "Microsoft Word" to count of documents',
+            ],
+            capture_output=True,
+            check=False,
+        )
+        if asked.returncode == 0:
+            return
+        time.sleep(0.5)
+    msg = "Word did not answer a script in 60 s after it started; see what it shows"
+    raise SystemExit(msg)
+
+
+def export(name: str, document: Path, pdf: Path, opened: int) -> None:
+    """Saves the document as a PDF, in the Word `start` started, which then holds
+    `opened` documents, this one the last: Word closes none for a script (see `stop`),
+    so they stay open until it is stopped. Stops here, with Word as it is, on anything
+    unexpected: it may be asking something, or hold a document of the user's."""
     FOLDER.mkdir(parents=True, exist_ok=True)
     copy, made = FOLDER / f"{name}.docx", FOLDER / f"{name}.pdf"
     made.unlink(missing_ok=True)
@@ -175,17 +200,15 @@ def export(name: str, document: Path, pdf: Path) -> None:
     if done.returncode != 0:
         msg = f"{name}: {done.stderr.strip()}; see what Word shows, quit it"
         raise SystemExit(msg)
-    opened = done.stdout.strip()
-    if opened != "1":
-        msg = f"{name}: {opened} documents open in Word, not only ours; left as it is"
+    found = done.stdout.strip()
+    if found != str(opened):
+        msg = f"{name}: {found} documents open in Word, not our {opened}; left as it is"
         raise SystemExit(msg)
-    stop()
     wrong = check(document, made)
     if wrong:
         msg = f"{name}: {wrong}"
         raise SystemExit(msg)
     shutil.move(made, pdf)
-    copy.unlink()
 
 
 def read_source(out: Path) -> dict[str, object]:
@@ -242,12 +265,20 @@ def main(argv: list[str]) -> int:
     (args.out / "SOURCE.json").write_text(
         json.dumps(read_source(args.out), indent=2) + "\n", encoding="utf-8"
     )
-    for name, document in corpus:
-        pdf = args.out / f"{name}.pdf"
-        if pdf.is_file() or (args.ids and name not in args.ids):
-            continue
-        export(name, document, pdf)
-        print(f"{name}  {pdf}", flush=True)
+    todo = [
+        (name, document)
+        for name, document in corpus
+        if not (args.out / f"{name}.pdf").is_file()
+        and (not args.ids or name in args.ids)
+    ]
+    if todo:
+        start()
+        for opened, (name, document) in enumerate(todo, 1):
+            export(name, document, args.out / f"{name}.pdf", opened)
+            print(f"{name}  {args.out / name}.pdf", flush=True)
+        stop()
+        for name, _ in todo:
+            (FOLDER / f"{name}.docx").unlink()
     made = sum((args.out / f"{name}.pdf").is_file() for name, _ in corpus)
     print(f"\n{made} of {len(corpus)} references in {args.out}")
     if made == len(corpus):

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import zipfile
+from pathlib import Path
 
 import pytest
 from libera_build import cli, word
@@ -33,8 +34,8 @@ def driven(monkeypatch, tmp_path):
     monkeypatch.setattr(word, "check", lambda *_: None)
 
     def run(command, **_):
-        (tmp_path / "word" / "t01.pdf").write_bytes(b"%PDF")
-        return subprocess.CompletedProcess(command, *answers[0])
+        Path(command[4]).write_bytes(b"%PDF")  # the PDF the script was asked for
+        return subprocess.CompletedProcess(command, *answers.pop(0))
 
     monkeypatch.setattr(word.subprocess, "run", run)
     return answers, stops
@@ -59,12 +60,16 @@ def test_a_pdf_word_never_wrote_is_a_failure(document, tmp_path):
     assert word.check(document, tmp_path / "t01.pdf") == "Word saved no PDF"
 
 
-def test_a_reference_is_kept_and_word_stopped(driven, document, tmp_path):
+def test_references_are_kept_and_word_left_running(driven, document, tmp_path):
+    """Word closes no document for a script: each stays open, and Word is stopped
+    once, after the last."""
     answers, stops = driven
-    answers.append((0, "1\n", ""))
-    word.export("t01", document, tmp_path / "t01.pdf")
+    answers.extend([(0, "1\n", ""), (0, "2\n", "")])
+    word.export("t01", document, tmp_path / "t01.pdf", 1)
+    word.export("t02", document, tmp_path / "t02.pdf", 2)
     assert (tmp_path / "t01.pdf").read_bytes() == b"%PDF"
-    assert stops == [1]
+    assert (tmp_path / "t02.pdf").read_bytes() == b"%PDF"
+    assert stops == []
 
 
 @pytest.mark.parametrize("answer", [(0, "2\n", ""), (1, "", "-128")])
@@ -72,15 +77,15 @@ def test_a_word_not_only_ours_is_left_alone(driven, document, tmp_path, answer):
     answers, stops = driven
     answers.append(answer)
     with pytest.raises(SystemExit):
-        word.export("t01", document, tmp_path / "t01.pdf")
+        word.export("t01", document, tmp_path / "t01.pdf", 1)
     assert stops == []
     assert not (tmp_path / "t01.pdf").exists()
 
 
-def test_an_open_word_is_refused(driven, document, tmp_path, monkeypatch):
+def test_an_open_word_is_refused(monkeypatch):
     monkeypatch.setattr(word, "is_running", lambda: True)
     with pytest.raises(SystemExit, match="Word is open"):
-        word.export("t01", document, tmp_path / "t01.pdf")
+        word.start()
 
 
 def test_references_of_two_words_are_not_mixed(tmp_path, monkeypatch):
