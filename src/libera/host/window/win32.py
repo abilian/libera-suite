@@ -31,7 +31,6 @@ from libera.host.window.portable import (
     prepare,
     run_on_gui_thread,
     run_save_panel,
-    set_fullscreen,
     show_edited,
     stay_open,
 )
@@ -124,6 +123,31 @@ def fit_on_screen(
         width,
         height,
     )
+
+
+def set_fullscreen(window: Window, on: bool) -> None:
+    """Full screen as sdkjs asks for it, on or off, with the menu bar gone.
+
+    pywebview's toggle takes the border off and fills the screen, but the
+    menu bar is a MenuStrip it added to the form, and it stayed: a slideshow
+    ran under File, Edit, View and Help. And unlike GTK's, this form says
+    whether it is full screen, so an on that is already on changes nothing.
+    """
+    form = window.native
+    if form is not None and sys.platform == "win32":
+        from System import Action
+
+        form.Invoke(Action(lambda: show_fullscreen(form, on)))
+
+
+def show_fullscreen(form: Any, on: bool) -> None:
+    """On the form's own thread: pywebview's toggle, if it is wanted, and the
+    menu bar hidden in full screen and shown out of it."""
+    if bool(form.is_fullscreen) != on:
+        form.toggle_fullscreen()
+    for control in form.Controls:
+        if control.GetType().Name == "MenuStrip":
+            control.Visible = not on
 
 
 def ask(question: Question, parent: Window | None) -> Answer:
