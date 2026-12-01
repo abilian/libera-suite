@@ -1,6 +1,6 @@
-"""libera-core's files, made with its wheel: x2t, allfontsgen and their
-libraries, for the platform it is built on, and the platform's tag, which
-hatchling cannot know.
+"""libera-core's files, made with its wheel: x2t, allfontsgen, allthemesgen
+and their libraries, for the platform it is built on, and the platform's tag,
+which hatchling cannot know.
 """
 
 from __future__ import annotations

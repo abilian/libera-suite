@@ -682,10 +682,12 @@ cmd_build() {
         fi
         exit 1
     fi
-    # The installer runs allfontsgen out of the payload, so it has to sit with
-    # the libraries it links and be relocated along with them.
+    # The installer runs allfontsgen out of the payload, and libera-web's build
+    # allthemesgen, which draws the slide themes' previews, so both have to sit
+    # with the libraries they link and be relocated along with them.
     mkdir -p "$OUT/core/bin/tools"
-    cp "$OUT/core/tools/allfontsgen$EXE" "$OUT/core/bin/tools/"
+    cp "$OUT/core/tools/allfontsgen$EXE" "$OUT/core/tools/allthemesgen$EXE" \
+        "$OUT/core/bin/tools/"
     if on_windows; then copy_msvc_runtime; fi
     echo "==> relocatable check"
     relocate "$OUT/core/bin"

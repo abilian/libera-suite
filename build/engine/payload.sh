@@ -351,6 +351,7 @@ echo "    $count languages"
 # x2t form writes. So generate both.
 echo "==> slide themes"
 THEMES="$PAYLOAD/sdkjs/slide/themes"
+THEME_COUNT=0
 if [ -d "$THEMES/src" ]; then
     rm -rf "$THEMES"/theme[0-9]* "$THEMES/themes.js"
     n=0
@@ -375,6 +376,7 @@ if [ -d "$THEMES/src" ]; then
     printf 'window["AscCommon"] = window["AscCommon"] || {};\nwindow["AscCommon"]["g_defaultThemes"] = [%s];\n' \
         "$(printf '%s' "$names" | sed 's/,$//')" > "$THEMES/themes.js"
     echo "    $n themes"
+    THEME_COUNT=$n
 else
     echo "    no themes/src in the payload -- skipped"
 fi
@@ -396,6 +398,43 @@ cat > "$CORE_BIN/DoctRenderer.config" <<CONF
 <dictionaries>$P/dictionaries</dictionaries>
 </Settings>
 CONF
+
+# The Design tab's gallery draws the stock themes from one picture, a column
+# of 88x40 previews in themes.js order, at eleven scales:
+# sdkjs/common/Images/themes_thumbnail[@Nx].png, which web-apps' stylesheet
+# names and nothing in the sources contains. Without it every cell is white
+# and only the document's own theme, which sdkjs draws itself, shows.
+# allthemesgen draws them, through doctrenderer, so after the config above.
+# It also rewrites the theme folders and themes.js under --src, in its own
+# way, so it works on a copy and only the pictures are kept.
+if [ "$THEME_COUNT" -gt 0 ]; then
+    echo "==> theme previews"
+    previews="$(mktemp -d)"
+    mkdir -p "$previews/src" "$previews/out"
+    cp "$THEMES"/src/*.pptx "$previews/src/"
+    built tools/allthemesgen \
+        --converter-dir="$(winpath "$CORE_BIN")" \
+        --src="$(winpath "$previews/src")" \
+        --output="$(winpath "$previews/out")" \
+        --allfonts="$(winpath "$PAYLOAD/AllFonts.js")" >"$previews/log" 2>&1 || true
+    # The picture's height, not the exit code: allthemesgen drops a theme it
+    # cannot draw, says so on stdout and exits 0, and every preview after it
+    # would then sit under the wrong name. PNG keeps the height in bytes 20-23.
+    sprite="$previews/out/themes_thumbnail.png"
+    height=0
+    [ -f "$sprite" ] && height="$(od -An -tu1 -j20 -N4 "$sprite" |
+        awk 'NF { print (($1 * 256 + $2) * 256 + $3) * 256 + $4; exit }')"
+    [ "$height" -eq $((THEME_COUNT * 40)) ] || {
+        cat "$previews/log" >&2
+        echo "FATAL: theme previews are ${height}px high, not $THEME_COUNT x 40" >&2; exit 1; }
+    count="$(ls "$previews/out"/themes_thumbnail*.png | wc -l | tr -d ' ')"
+    [ "$count" -eq 11 ] || {
+        echo "FATAL: allthemesgen drew $count of 11 theme preview scales" >&2; exit 1; }
+    mkdir -p "$PAYLOAD/sdkjs/common/Images"
+    cp "$previews/out"/themes_thumbnail*.png "$PAYLOAD/sdkjs/common/Images/"
+    rm -rf "$previews"
+    echo "    $THEME_COUNT previews, $count scales"
+fi
 
 echo
 echo "payload: $PAYLOAD"

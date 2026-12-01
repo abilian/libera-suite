@@ -103,7 +103,7 @@ echo "==> core ($PLATFORM)"
 mkdir -p "$STAGE/bin/tools"
 cp -R "$OUT/core/bin/." "$STAGE/bin/"
 rm -f "$STAGE/bin/DoctRenderer.config"
-cp "$OUT/core/tools/allfontsgen$EXE" "$STAGE/bin/tools/"
+cp "$OUT/core/tools/allfontsgen$EXE" "$OUT/core/tools/allthemesgen$EXE" "$STAGE/bin/tools/"
 # ICU's i18n, io, test and tool-utility libraries, which no core binary names,
 # dynamically or as a string (measured on 0.5, all three platforms): only
 # icuuc and icudata are used. 4.4 MB on macOS, 8.9 on Linux, 3.7 on Windows.
@@ -181,6 +181,8 @@ rm -rf "$STAGE/web-apps/vendor/monaco"
 rm -rf "$STAGE/sdkjs/slide/themes/src"
 [ -f "$STAGE/sdkjs/slide/themes/themes.js" ] || {
     echo "FATAL: no slide themes -- run payload.sh" >&2; exit 1; }
+[ -f "$STAGE/sdkjs/common/Images/themes_thumbnail.png" ] || {
+    echo "FATAL: no slide theme previews -- run payload.sh" >&2; exit 1; }
 # The generated font files travel with the fonts, not the editors.
 rm -f "$STAGE/sdkjs/common/AllFonts.js" "$STAGE/sdkjs/common/font_selection.bin"
 rm -rf "$STAGE/sdkjs/common/Images/fonts_thumbnail"*

@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import shutil
+import struct
 import sys
 import urllib.error
 import urllib.parse
@@ -129,6 +130,26 @@ def test_slides_can_load_its_themes(live: LiveHost):
     for index in range(1, len(names) + 1):
         binary = live.get_static(f"/sdkjs/slide/themes/theme{index}/theme.bin")
         assert binary, f"theme{index} ({names[index - 1]}) has an empty theme.bin"
+
+
+def test_slides_can_show_its_themes(live: LiveHost):
+    """The Design tab's previews: one picture per scale, a column of 88x40
+    cells in themes.js order, which web-apps' stylesheet asks for by name.
+
+    Missing, every cell of the gallery is white and nothing reports it. The
+    size is the check: allthemesgen leaves out a theme it cannot draw, and the
+    previews under it then sit beside the wrong names.
+    """
+    themes = live.get_static("/sdkjs/slide/themes//themes.js").decode()
+    tail = themes.split("g_defaultThemes")[-1]
+    count = len(json.loads(tail[tail.index("[") : tail.rindex("]") + 1]))
+
+    for suffix, scale in [("", 1), ("@1.5x", 1.5), ("@2x", 2), ("@5x", 5)]:
+        png = live.get_static(f"/sdkjs/common/Images/themes_thumbnail{suffix}.png")
+        assert png.startswith(b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", png[16:24])
+        assert width == int(88 * scale)
+        assert height == int(40 * scale) * count
 
 
 def test_dictionaries_are_served(live: LiveHost):

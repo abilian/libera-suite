@@ -8,6 +8,7 @@ The **application** is this package, `libera`. The **editor payload** is the Eur
 
 ### Fixed
 
+- **Slides' Design tab shows the themes.** Every stock theme's cell in the gallery was white, and only the document's own theme could be seen before it was applied. The previews are now drawn when the editors are built.
 - **A slideshow on Windows fills the whole screen.** The window's menu bar, File, Edit, View and Help, stayed across the top of it.
 
 ## [0.7.4] - 2026-12-01
