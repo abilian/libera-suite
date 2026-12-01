@@ -45,17 +45,19 @@ Euro-Office publishes a desktop application of its own, built on the same editor
 
 **Creating forms** is done too: File ▸ New ▸ Form, in 0.7.4.
 
-**Plugins, including the AI assistant**, in 0.8. Upstream's plugin system, and the plugins it carries, AI assistant included. The AI assistant is off until it is configured, and it talks only to a provider the user chooses, which may run on their own machine. [What leaves your machine](../index.md#what-leaves-your-machine) will say so beside everything else.
+**An assistant, and plugins**, in 0.8. The assistant is our own, a first version to try: off until it is configured, a model running on your own machine offered first, nothing sent before you agree to what goes where, and its edits arriving as tracked changes you accept or reject. The editor's plugin system comes with it, each plugin served apart from the editor so it cannot reach your files; there is no plugin store. Euro-Office Desktop ships no plugins. [What leaves your machine](../index.md#what-leaves-your-machine) will list the assistant beside everything else.
 
-**Documents on a Nextcloud, ownCloud or Seafile server**, in 0.9, with the check that lets us say parity. As in Euro-Office Desktop, a window on the server's own editors: the documents stay on that server, and editing with other people is that server's work. It is off until the user adds a server, and a local document's window never reaches the network either way.
+**Editing with other people**, in 0.9, with the check that lets us say parity. A Libera Suite window edits a document together with others through a server that only coordinates them. Then, if it is still wanted, documents on a Nextcloud, ownCloud or Seafile server, as Euro-Office Desktop opens them. Both are off until the user chooses a server, and a local document's window never reaches the network either way.
 
-**Installs without a warning.** Three things still wait on accounts and keys, and each ships as soon as it is ready: signing and notarisation on macOS, where Gatekeeper's prompt is a poor first five minutes; a `.flatpakref`, then Flathub; and code signing on Windows, so SmartScreen stops warning about the installer.
+**Installs without a warning**, planned for 0.8. Three things still wait on accounts and keys, and each ships as soon as it is ready: signing and notarisation on macOS, where Gatekeeper's prompt is a poor first five minutes; a `.flatpakref`, then Flathub; and code signing on Windows, so SmartScreen stops warning about the installer.
 
 ## Alongside
 
 **The host becomes a runtime.** The package splits in two: a host that runs apps, and the editors as one app among others. Nothing changes for a user. It comes when a second app does, or earlier if the boundary between the Apache-licensed host and the AGPL editors has to be shown in the code.
 
-**Fidelity, measured.** A document from outside that looks wrong is the third reason on the list. The editor is mature, so a wrong layout is more often our packaging (a font, a resource) than the engine. Only a measurement finds those: a corpus of test documents, reference PDFs exported from Word, Excel and PowerPoint on Windows, a score per page, and a harness that gives the same pixels twice. All four exist, and most fixes since 0.7 came out of them. What is left is for the score to gate releases, and for every document a user reports to go into the corpus.
+**Fidelity, measured.** A document from outside that looks wrong is the third reason on the list. The editor is mature, so a wrong layout is more often our packaging (a font, a resource) than the engine. Only a measurement finds those: a corpus of test documents, reference PDFs exported from Word, Excel and PowerPoint on Windows, a score per page, and a harness that gives the same pixels twice. All four exist, and most fixes since 0.7 came out of them. From 0.8 the score gates releases: one that makes a document worse does not ship. What is left is for every document a user reports to go into the corpus.
+
+**Accessibility**, in 0.8. The editors' screen-reader support comes from upstream; whether it works in Libera Suite's windows has not been tested. 0.8 tests it with VoiceOver, NVDA and Orca, fixes what is ours (the start window, the menus, the dialogs), and keeps alternative text and headings when a document is converted between Word's and OpenDocument's formats, which today loses them. The aim is EN 301 549, the standard public buyers in Europe are held to.
 
 ## Later, towards 1.0
 
@@ -81,11 +83,11 @@ One feature at a time, each measured before it is promised. Most exist in the ed
 
 These are outside the current product. Each could arrive one day, in the shape described here. None is being worked on.
 
-**A collaboration server of our own, and accounts.** Libera Suite edits files on your disk, and opens the ones on a server you already use (see above). Running such a server is a separate product, which may reuse the host. Nothing in the local application waits on it.
+**Accounts, team spaces, a web service.** Libera Suite edits files on your disk, and from 0.9 edits them with others through a server that coordinates them (see above). Accounts, team spaces and editing in a browser are a separate product, which runs the same editors. Nothing in the local application waits on it.
 
 **Telemetry, analytics, crash reporting.** There is none. Anything of the kind would be opt-in and off until you turn it on. [What leaves your machine](../index.md#what-leaves-your-machine) would list it beside everything else the application does on the network.
 
-**Forking the document engine.** The patch queue makes upstream build on macOS and Windows, brands it, and fixes the converter, mostly for OpenDocument files. It also carries a few fixes to the editors themselves: missing fonts substituted the way Word does, Markdown headings kept through a save, the PDF editor able to open a PDF, and two cross-site scripting holes closed (see [the patch queue](patches.md)). Each is one small patch that says what it is for, so following upstream means rebasing a short series, not maintaining a fork. A further change to the engine goes in the same way: one reviewable patch, offered upstream first.
+**Forking the document engine.** The patch queue makes upstream build on macOS and Windows, brands it, and fixes the converter, mostly for OpenDocument files. It also carries fixes to the editors themselves: missing fonts substituted the way Word does, Markdown headings kept through a save, the PDF editor able to open a PDF, two cross-site scripting holes closed, and since 0.7.4 many changes to how pages are laid out, each measured against Microsoft Office (see [the patch queue](patches.md)). Each is one small patch that says what it is for, so following upstream means rebasing a short series, not maintaining a fork. A further change to the engine goes in the same way: one reviewable patch, offered upstream first.
 
 ## How to influence this
 
